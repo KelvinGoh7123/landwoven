@@ -12,7 +12,9 @@ Cinematic, scroll-driven 3D storytelling site about Malaysian heritage. It's fro
 - A **woven gold thread** is the visual motif connecting the UI, every scene and all three chapters.
 
 ## Stack
-Vite · React 18 · TypeScript (strict) · three · @react-three/fiber · @react-three/drei · gsap + ScrollTrigger · Tailwind CSS v4 · Vitest + RTL · Playwright + axe · npm
+Node.js 24 LTS (`.nvmrc`) · npm (commit `package-lock.json`) · Vite · React 19 · TypeScript (strict) · Tailwind CSS v4 · Vitest + RTL · Playwright + axe
+
+From Phase 2: three · @react-three/fiber v9 · @react-three/drei · gsap + ScrollTrigger. **Don't add these, or use them, before Phase 2.**
 
 ## Commands (from Phase 1)
 - `npm run dev`: dev server
@@ -26,6 +28,9 @@ Vite · React 18 · TypeScript (strict) · three · @react-three/fiber · @react
 - Chapter content and camera keyframes live in typed config files under `src/content/`. Scenes are `React.lazy` and must dispose their resources on unmount.
 - Respect the quality tier and the reduced-motion preference in every scene.
 - Use design tokens only (`src/styles/tokens.css` / `tokens.ts`). No hard-coded colours.
+- The site is served from the `/landwoven/` base path. Never hard-code root-relative URLs (`/assets/...`). Import assets through Vite, or build paths from `import.meta.env.BASE_URL`.
+- The site must stay fully functional and readable without WebGL.
+- Load fonts sparingly: Latin subset only, and only the styles in use.
 - Mobile performance is a first-class target: stay within the budgets in `PROJECT_PLAN.md` §5 and keep the poster fallback working.
 - All interactions must be keyboard- and screen-reader-accessible (WCAG 2.2 AA).
 - Background audio is **off by default and never autoplays**. It's an optional Phase 6 enhancement that loads only after the user opts in.

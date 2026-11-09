@@ -2,12 +2,12 @@
 
 _Last updated: 2026-11-09_
 
-## Current phase: **1 — Foundation** (awaiting approval to start)
+## Current phase: **1 — Foundation** (in progress)
 
 | # | Phase | Branch | Status |
 |---|---|---|---|
 | 0 | Planning & repository setup | `feat/phase-0-planning` | 🟢 Complete (fast-forward merged into `main`) |
-| 1 | Foundation | `feat/phase-1-foundation` | ⚪ Not started (awaiting approval) |
+| 1 | Foundation | `feat/phase-1-foundation` | 🟡 In progress (Step 1 of 10: docs) |
 | 2 | Cinematic hero & scroll engine | `feat/phase-2-cinematic-hero` | ⚪ Not started |
 | 3 | Penang — The Streets of Memory | `feat/phase-3-penang` | ⚪ Not started |
 | 4 | Perak — The Echoes of Time | `feat/phase-4-perak` | ⚪ Not started |
@@ -39,7 +39,9 @@ _Last updated: 2026-11-09_
 
 | Date | Decision |
 |---|---|
-| 2026-11-09 | Stack: Vite + React 18 + TS, three/R3F/drei, GSAP ScrollTrigger, Tailwind v4, npm |
+| 2026-11-09 | Stack: Vite + React + TS, three/R3F/drei, GSAP ScrollTrigger, Tailwind v4, npm |
+| 2026-11-09 | React 19 (approved); React Three Fiber v9 + drei + GSAP installed in Phase 2 |
+| 2026-11-09 | Node.js 24 LTS via `.nvmrc` (`24`) and `engines` `>=24 <25`; npm with `package-lock.json` committed (approved) |
 | 2026-11-09 | One persistent Canvas plus a semantic DOM story layer; no router (hash anchors) |
 | 2026-11-09 | Assets are procedural first with a few Blender hero props; no paid AI generation |
 | 2026-11-09 | The deploy workflow starts as manual (`workflow_dispatch`) only |

@@ -22,11 +22,12 @@ See also: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · [PROJECT_STATUS.md](PROJECT_ST
 | Concern | Choice | Notes |
 |---|---|---|
 | Build | Vite | Fast dev server, code-splitting, `base` set for GitHub Pages |
-| UI | React 18 + TypeScript (strict) | `noUncheckedIndexedAccess` on |
-| 3D | three, @react-three/fiber, @react-three/drei | One persistent `<Canvas>` |
+| Runtime / tooling | Node.js 24 LTS + npm | `.nvmrc` = `24`; `package.json` `engines.node` = `>=24 <25`; `package-lock.json` committed; CI uses `npm ci` |
+| UI | React 19 + TypeScript (strict) | `noUncheckedIndexedAccess` on |
+| 3D | three, @react-three/fiber **v9**, @react-three/drei (the release compatible with R3F v9) | One persistent `<Canvas>`. Installed in **Phase 2**, not Phase 1 |
 | Motion | gsap + ScrollTrigger | The only source of scroll progress |
 | Styling | Tailwind CSS v4 | Theme driven by CSS-variable tokens (`@theme`) |
-| Fonts | `@fontsource-variable/*` | Self-hosted, OFL, no third-party requests |
+| Fonts | `@fontsource-variable/*` | Self-hosted, OFL, no third-party requests. Import only the Latin subset and only the needed styles (Fraunces normal and italic; Inter and JetBrains Mono normal), never every weight or style file |
 | Unit tests | Vitest + React Testing Library (jsdom) | |
 | E2E tests | Playwright (Chromium) + `@axe-core/playwright` | |
 | Lint/format | ESLint (typescript-eslint, react-hooks) + Prettier | |
@@ -224,8 +225,8 @@ Each phase runs on its own branch. At the end of each phase I report: **(1)** th
 | # | Branch | Scope | Exit criteria |
 |---|---|---|---|
 | 0 | `feat/phase-0-planning` | Git init, `.gitignore`, `.gitattributes`, README, CLAUDE.md, PROJECT_PLAN, DESIGN_SYSTEM, PROJECT_STATUS | Docs reviewed and approved |
-| 1 | `feat/phase-1-foundation` | Vite + React + TS scaffold, Tailwind with tokens, fonts, ESLint/Prettier, Vitest/RTL, Playwright, `ci.yml`, layout shell (Header, ChapterRail, SkipLink, sections with placeholder content), MotionPreference provider, empty `<Stage>` | lint, typecheck, test, build and e2e all green; layout responsive at 360/768/1440 |
-| 2 | `feat/phase-2-cinematic-hero` | scrollStore, ScrollTrigger wiring, cameraPath and CameraRig, quality tiers, Preloader, hero thread-to-peninsula scene, knot navigation | Smooth scrubbed camera; reduced-motion path; unit tests for the engine |
+| 1 | `feat/phase-1-foundation` | Docs updated for React 19 and Node 24, Vite + React 19 + TS scaffold, Tailwind with tokens, fonts, ESLint/Prettier, Vitest/RTL, Playwright, `ci.yml`, layout shell (Header, ChapterRail, SkipLink, sections with placeholder content), MotionPreference provider, an empty `<Stage>` placeholder (a plain `div`; no three.js, R3F or GSAP yet) | lint, typecheck, test, build and e2e all green; layout responsive at 360/768/1440 |
+| 2 | `feat/phase-2-cinematic-hero` | Install three, R3F v9, drei, gsap and maath; scrollStore, ScrollTrigger wiring, cameraPath and CameraRig, quality tiers, Preloader, hero thread-to-peninsula scene, knot navigation | Smooth scrubbed camera; reduced-motion path; unit tests for the engine |
 | 3 | `feat/phase-3-penang` | Penang scene, beats, hotspots, palette swap, poster | Scene within budget; hotspots reachable by keyboard |
 | 4 | `feat/phase-4-perak` | Karst, cave light shaft, mist, dredge model, poster | Within budget; mist disabled on low tier |
 | 5 | `feat/phase-5-kuala-lumpur` | Confluence, old city, ascent, skyline, day-to-night transition, epilogue braid | Within budget; continuous flight across all chapters |
@@ -253,7 +254,7 @@ Scripts (planned): `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test
 
 ### 7.3 CI: `.github/workflows/ci.yml`
 - Triggers: `pull_request`, and `push` to `main`.
-- Job `verify` on `ubuntu-latest` with Node 22 LTS (`actions/setup-node` with `cache: npm`):
+- Job `verify` on `ubuntu-latest` with Node 24 LTS (`actions/setup-node` with `node-version-file: .nvmrc` and `cache: npm`):
   `npm ci` → `npm run lint` → `npm run typecheck` → `npm run test -- --run` → `npm run build` → bundle-size check → `npx playwright install --with-deps chromium` → `npm run e2e`
 - Artifacts: the Playwright report, uploaded on failure.
 - `concurrency` cancels superseded runs. Permissions are `contents: read`.
@@ -274,6 +275,7 @@ Scripts (planned): `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test
 ## 8. Decisions
 - Repo name / Pages URL: `landwoven`, giving `https://<user>.github.io/landwoven/` (**approved**).
 - Branding `LANDWOVEN.` · tagline `Every Land Has a Story.` · Volume 01 `Threads of the Peninsula`.
-- Package manager: npm.
+- Runtime: Node.js 24 LTS (`.nvmrc`, `engines`). Package manager: npm, with `package-lock.json` committed (**approved**).
+- UI: React 19, with React Three Fiber v9 in Phase 2 (**approved**).
 - Background audio: off by default, never autoplays; optional Phase 6 enhancement.
 - Author name and portfolio links: **placeholders** until provided.
