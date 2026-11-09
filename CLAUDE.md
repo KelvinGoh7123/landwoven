@@ -18,6 +18,7 @@ From Phase 2: three · @react-three/fiber v9 · @react-three/drei · gsap + Scro
 
 ## Commands (from Phase 1)
 - `npm run dev`: dev server
+- `npm run tokens`: regenerate `src/styles/tokens.css` from `src/styles/tokens.ts` (the token source of truth; never edit the CSS by hand). `npm run tokens:check` verifies they're in sync. The generated `tokens.css` must be excluded from Prettier (`.prettierignore`, set up in Step 4).
 - `npm run lint` / `npm run typecheck` / `npm run test -- --run` / `npm run build` / `npm run e2e`
 - `npm run check`: runs lint, typecheck, test and build. **This must pass before you propose any commit.**
 

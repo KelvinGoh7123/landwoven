@@ -25,7 +25,7 @@ The experience is one continuous, scroll-driven 3D camera journey, and the woven
 
 ## 2. Colour
 
-All colours are CSS custom properties in `src/styles/tokens.css`, exposed to Tailwind through `@theme` and mirrored in `src/styles/tokens.ts` for three.js materials.
+**Single source of truth:** all tokens (colour, type, space, motion, radii, layers, focus) are defined once in `src/styles/tokens.ts`. Running `npm run tokens` generates `src/styles/tokens.css`, which holds the CSS custom properties named in this document plus the Tailwind `@theme` mapping. Never edit the generated file by hand. `npm run build` runs `tokens:check` and fails if the CSS is stale. Three.js materials import the same values from `tokens.ts`.
 
 ### 2.1 Core
 
@@ -76,6 +76,19 @@ The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpu
 | `--kl-tungsten` | `#E3A857` | Window light (emissive) |
 | `--kl-night` | `#0D1424` | Night sky |
 
+**Semantic chapter roles (approved)**
+
+These are defined in `chapterThemes` / `defaultTheme` in `src/styles/tokens.ts`. They reference the palette tokens above and never introduce new values.
+
+| Context (`data-chapter`) | `--chapter-bg` | `--chapter-fg` | `--chapter-accent` | `--chapter-accent-2` | `--chapter-shadow` |
+|---|---|---|---|---|---|
+| *(none: volume / hero)* | `paper` | `ink` | `thread-gold` | `bone` | `ink-soft` |
+| `penang` | `pg-indigo` | `paper` | `pg-lantern` | `pg-ochre` | `pg-sea` |
+| `perak` | `pk-cave` | `paper` | `pk-shaft` | `pk-jade` | `ink` |
+| `kuala-lumpur` | `kl-night` | `paper` | `kl-tungsten` | `kl-glass` | `ink` |
+
+Every `bg`/`fg` pair is an approved AA text pair (§2.3). **Accents are not automatically accessible.** When an accent colour is used for text, borders, buttons or any other meaningful UI element, check its contrast against the actual background it sits on: 4.5:1 for body text, 3:1 for large text and non-text UI (WCAG 1.4.3 and 1.4.11). Add the pair to `approvedTextPairs` in `tokens.ts` once it's verified.
+
 ### 2.3 Contrast rules (WCAG 2.2 AA)
 - Body text needs 4.5:1 or better, and large text (24px+, or 18.66px+ bold) needs 3:1 or better.
 - Approved text pairs: `ink/paper`, `paper/ink`, `bone/ink`, `paper/kl-night`, `paper/pg-indigo`, `paper/pk-cave`, `ink/pk-limestone`, `ink/kl-dome`.
@@ -89,11 +102,22 @@ The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpu
 
 | Role | Family | Fallback | Notes |
 |---|---|---|---|
-| Display | **Fraunces** (variable: `opsz`, `wght`, `SOFT`) | Georgia, serif | Optical size high and weight 300–500 for titles; italic for chapter subtitles |
+| Display | **Fraunces** (variable: `opsz`, `wght`) | Georgia, serif | Optical size high and weight 300–500 for titles; italic for chapter subtitles |
 | Body / UI | **Inter** (variable) | system-ui, sans-serif | Weights 400 and 500 |
 | Caption / meta | **JetBrains Mono** | ui-monospace, monospace | Uppercase, `letter-spacing: 0.08em` |
 
 All three are under the SIL Open Font License, self-hosted through `@fontsource-variable/*`, with `font-display: swap` and a preload for Fraunces.
+
+**Font files (approved).** These are declared in `src/styles/fonts.css`, Latin subset only:
+
+| Face | Fontsource file | Axes | Size |
+|---|---|---|---|
+| Fraunces, normal | `fraunces-latin-standard-normal.woff2` | `opsz`, `wght` | 67 KB |
+| Fraunces, italic | `fraunces-latin-standard-italic.woff2` | `opsz`, `wght` | 82 KB |
+| Inter, normal | `inter-latin-wght-normal.woff2` | `wght` | 48 KB |
+| JetBrains Mono, normal | `jetbrains-mono-latin-wght-normal.woff2` | `wght` | 40 KB |
+
+The Fraunces `SOFT` axis is intentionally **not** used. It ships only in Fontsource's "full" files, which cost about +54 KB (normal) and +68 KB (italic) and add an unused `WONK` axis. Optical sizing (`font-optical-sizing: auto`, the browser default) supplies the display contrast at large sizes. Don't add other subsets, styles or "full" files without a design decision.
 
 ### 3.1 Fluid type scale (min 360px → max 1440px)
 
@@ -187,6 +211,21 @@ All three are under the SIL Open Font License, self-hosted through `@fontsource-
 | **Toggle** (Sound, Motion) | Pill, icon + label | `role="switch"`, `aria-checked`, 44px target. Sound defaults to **off** and audio never autoplays |
 | **Preloader** | Thread line + percentage (mono) + Begin button | `aria-live="polite"` progress; a "Continue without 3D" escape appears after 8s |
 | **Button** | Text + thread underline that draws on hover | Variants `primary` (ink fill) and `ghost`; focus ring `2px --thread-gold`, offset 3px |
+
+### Focus indicator (approved)
+
+All focusable elements share one global `:focus-visible` style (`src/styles/globals.css`, tokens in `focus` in `tokens.ts`):
+
+```css
+outline: var(--focus-width) solid var(--focus-color);       /* 2px thread-gold ring */
+outline-offset: var(--focus-offset);                         /* 3px */
+box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo);     /* ink band filling the gap */
+```
+
+- **Why it's layered:** `thread-gold` on `paper` is only about **2.06:1**, below the **3:1** that WCAG 1.4.11 requires for focus indicators. The solid ink band sits between the element and the gold ring. Gold against ink is about **7.84:1** and ink against paper about **16.13:1**, so the indicator stays clearly visible on light surfaces (where the ink band carries it) and dark surfaces (where the gold ring carries it).
+- The ring appears for keyboard focus only (`:focus-visible`). Mouse focus shows no outline.
+- Components must not override or remove this style. If an element needs `box-shadow` for something else, keep the focus layers on top.
+- Actual focus behaviour is verified when interactive components land (Phase 1 Step 6) and with the Playwright accessibility checks (Step 8).
 
 ---
 

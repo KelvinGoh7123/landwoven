@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 /** Default public path for GitHub Pages: https://<user>.github.io/landwoven/ */
 const DEFAULT_BASE = '/landwoven/';
@@ -20,7 +21,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: resolveBase(env.VITE_BASE),
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     build: {
       target: 'es2022',
       sourcemap: false,

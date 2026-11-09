@@ -1,13 +1,23 @@
 /**
- * Temporary title screen for Phase 1 Step 2.
- * Design tokens, typography and the full layout shell arrive in Steps 3 and 6.
+ * Design-system preview for Phase 1 Step 3 (not the homepage).
+ * The responsive layout shell and chapter navigation arrive in Steps 6–7.
  */
 export function App() {
   return (
-    <main className="threshold">
-      <h1 className="threshold__wordmark">LANDWOVEN.</h1>
-      <p className="threshold__tagline">Every Land Has a Story.</p>
-      <p className="threshold__volume">Volume 01 — Threads of the Peninsula</p>
+    <main className="grid min-h-svh place-content-center px-gutter py-section text-center">
+      {/* Written in title case and uppercased with CSS so screen readers say the name, not letters. */}
+      <h1 className="font-display text-[min(var(--step-7),12.5vw)] leading-display tracking-display uppercase">
+        Landwoven<span className="text-thread-gold">.</span>
+      </h1>
+
+      <p className="mt-5 font-display text-step-3 italic">Every Land Has a Story.</p>
+
+      <hr className="thread-rule mx-auto my-7 w-9" />
+
+      <p className="flex flex-col items-center gap-2">
+        <span className="eyebrow">Volume 01</span>
+        <span className="font-display text-step-2">Threads of the Peninsula</span>
+      </p>
     </main>
   );
 }
