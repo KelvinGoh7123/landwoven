@@ -1,0 +1,279 @@
+# LANDWOVEN — Project Plan
+
+> **Every Land Has a Story.**
+> Volume 01 — *Threads of the Peninsula*
+
+An immersive, cinematic, scroll-driven 3D storytelling site exploring Malaysia's cultural heritage, ancient landscapes and modern identity. Frontend-only and hosted free on GitHub Pages.
+
+| Chapter | Place | Title |
+|---|---|---|
+| 01 | Penang | The Streets of Memory |
+| 02 | Perak | The Echoes of Time |
+| 03 | Kuala Lumpur | Between Two Worlds |
+
+See also: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · [PROJECT_STATUS.md](PROJECT_STATUS.md) · [CLAUDE.md](CLAUDE.md)
+
+---
+
+## 1. Architecture
+
+### 1.1 Stack
+
+| Concern | Choice | Notes |
+|---|---|---|
+| Build | Vite | Fast dev server, code-splitting, `base` set for GitHub Pages |
+| UI | React 18 + TypeScript (strict) | `noUncheckedIndexedAccess` on |
+| 3D | three, @react-three/fiber, @react-three/drei | One persistent `<Canvas>` |
+| Motion | gsap + ScrollTrigger | The only source of scroll progress |
+| Styling | Tailwind CSS v4 | Theme driven by CSS-variable tokens (`@theme`) |
+| Fonts | `@fontsource-variable/*` | Self-hosted, OFL, no third-party requests |
+| Unit tests | Vitest + React Testing Library (jsdom) | |
+| E2E tests | Playwright (Chromium) + `@axe-core/playwright` | |
+| Lint/format | ESLint (typescript-eslint, react-hooks) + Prettier | |
+| CI/CD | GitHub Actions → GitHub Pages | Deploy is gated on manual approval |
+
+**Dependency policy:** add a package only when a phase needs it. Prefer the platform and small in-house code (for example, a `useSyncExternalStore` store instead of zustand). Every new runtime dependency is justified in the phase report.
+
+### 1.2 Runtime model: one Canvas plus a DOM story layer
+
+```
+┌──────────────────────────── viewport ─────────────────────────────┐
+│  <Stage> fixed, aria-hidden  ← R3F Canvas (z-0)                   │
+│     CameraRig ← reads scrollStore every frame (useFrame)          │
+│     <ActiveScenes> ← lazy: current chapter ± 1 neighbour          │
+│                                                                   │
+│  <main> normal document flow (z-10)                               │
+│     <section id="hero">          ScrollTrigger → scrollStore      │
+│     <section id="penang">        ScrollTrigger → scrollStore      │
+│     <section id="perak">         ScrollTrigger → scrollStore      │
+│     <section id="kuala-lumpur">  ScrollTrigger → scrollStore      │
+│     <section id="epilogue">                                       │
+│  <ChapterRail>, <Header>, toggles (z-20)                          │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+- **Native scroll is preserved.** ScrollTrigger only *reads* scroll position; there is no scroll hijacking.
+- **`scrollStore`** is a tiny external store holding `{ activeChapter, chapterProgress, globalProgress, beatIndex }`. React DOM subscribes with `useSyncExternalStore`, and the Canvas reads it imperatively inside `useFrame`, so there are no React re-renders per frame.
+- **CameraRig** turns each chapter's `cameraKeyframes` into a `CatmullRomCurve3` for position and a second curve for the look-at target. It samples them by eased progress and damps toward the target (`maath/easing` via drei). The chapter boundaries share keyframes, so the camera flight is continuous with no cuts.
+- **Scene lifecycle:** each chapter scene is a `React.lazy` module. `ActiveScenes` mounts the current chapter and its nearest neighbour, and unmounting disposes geometries, materials and textures. The next chapter preloads at about 70% progress through the current one.
+- **Quality tiers** (`high | medium | low`) are chosen once from a WebGL2 check, `hardwareConcurrency`, `devicePixelRatio`, a viewport heuristic and saved-data hints. The tier is then adjusted live by drei `<PerformanceMonitor>`. It controls DPR cap, shadows, post-processing, particle and instance counts, and fog quality.
+- **No router.** It's one page with hash anchors (`#penang`, `#perak`, `#kuala-lumpur`), which avoids SPA 404 handling on GitHub Pages. The anchor syncs with `history.replaceState` as chapters change.
+
+### 1.3 Data-driven content
+
+Each chapter is a typed config, and both the DOM and the scene read from it:
+
+```ts
+interface Chapter {
+  id: 'penang' | 'perak' | 'kuala-lumpur';
+  number: string;            // "01"
+  place: string;             // "Penang"
+  title: string;             // "The Streets of Memory"
+  palette: ChapterPalette;   // tokens mirrored for three.js
+  beats: Beat[];             // story text blocks, each mapped to a progress range
+  cameraKeyframes: CameraKeyframe[]; // { at: 0..1, position, target, fov? }
+  hotspots: Hotspot[];       // 3D anchor + DOM twin (label, caption, beatId)
+  poster: string;            // static fallback image
+}
+```
+
+### 1.4 Folder layout
+
+```
+src/
+  app/            App.tsx, providers (Quality, MotionPreference, Sound)
+  content/        volume01.ts, chapters/{penang,perak,kualaLumpur}.ts
+  engine/         scrollStore.ts, useChapterProgress.ts, cameraPath.ts,
+                  CameraRig.tsx, quality.ts, preload.ts
+  scenes/         Stage.tsx, ActiveScenes.tsx
+                  shared/ (Thread, Atmosphere, Lighting, Grain)
+                  hero/, penang/, perak/, kualaLumpur/, epilogue/
+  components/     ui/ (Button, Eyebrow, Rule, Toggle)
+                  layout/ (Header, ChapterRail, Footer, SkipLink)
+                  story/ (ChapterTitle, Beat, Caption, HotspotList, Preloader)
+  styles/         tokens.css, globals.css
+  lib/            math.ts, dispose.ts, a11y.ts, webgl.ts
+  test/           setup.ts, utils.tsx
+public/
+  assets/models/      *.glb (meshopt-compressed)
+  assets/textures/    *.ktx2 / *.webp
+  assets/posters/     per-chapter fallback stills
+  assets/audio/       optional CC0 ambience
+assets-src/       Blender sources and raw exports (not served)
+e2e/              Playwright specs
+.github/workflows/ ci.yml, deploy.yml
+```
+
+---
+
+## 2. Design system
+
+The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+
+---
+
+## 3. Sections and interactions
+
+### 3.0 Preloader / threshold
+- A single gold thread draws across a paper-coloured screen. Its length tracks real loading progress from drei `useProgress` for the hero assets only.
+- The text reads "LANDWOVEN — Every Land Has a Story." The visitor begins by scrolling, pressing **Enter** or using the **Begin** button, and the thread then pulls taut and leads into the hero.
+- If loading takes more than 8s, a "Continue without 3D" option appears.
+
+### 3.1 Hero: Volume 01, *Threads of the Peninsula*
+- The thread loops and weaves (a songket-like over-and-under pattern) into a stylised outline of Peninsular Malaysia, while the camera pulls back from macro to an atlas view.
+- Three glowing knots mark Penang, Perak and Kuala Lumpur. Each knot is a link: hover or focus shows the chapter title, and click or Enter jumps to the chapter.
+- The display type is very large serif ("Threads of the Peninsula"), with a mono caption giving the coordinates.
+
+### 3.2 Chapter 01: Penang, *The Streets of Memory*
+- **Scene:** a George Town shophouse street at dusk, with parametric shophouse rows (pastel façades, timber shutters, clay roof tiles), a covered five-foot way, swaying lanterns, mural-style wall planes, and a clan jetty on stilts over the water.
+- **Beats:**
+  1. *Arrival by sea.* The camera comes in low over the water toward the jetty.
+  2. *The five-foot way.* It tracks through the arcade with lantern light.
+  3. *The clan jetties.* It drifts along the planks between stilt houses.
+  4. *Memory on the walls.* It slows past mural planes and rises to the rooftops.
+- **Interactions:** hotspots on a façade detail, a jetty house and a mural. Hover, focus or tap opens a numbered caption. Lanterns respond to pointer movement with a gentle sway.
+
+### 3.3 Chapter 02: Perak, *The Echoes of Time*
+- **Scene:** mist-filled limestone karst towers, a cave interior lit by a shaft of light, a tin-mining dredge resting on a still mining pond, and old-town arcade arches at the edge of the valley.
+- **Beats:**
+  1. *Ancient stone.* The camera rises between karst towers in the fog.
+  2. *Into the cave.* It enters the shaft of light, with dripping particles.
+  3. *The tin rush.* It emerges over the pond and the dredge silhouette.
+  4. *The quiet town.* It settles at the arches in afternoon light.
+- **Interactions:** the pointer (or device tilt, opt-in on mobile) stirs the mist volume. A hotspot on the dredge explains the tin-mining era.
+
+### 3.4 Chapter 03: Kuala Lumpur, *Between Two Worlds*
+- **Scene:** the muddy confluence of two rivers, a colonial-Moorish arcade and dome silhouettes, then a vertical ascent into a night skyline of glass towers with tungsten-lit windows (instanced).
+- **Beats:**
+  1. *The muddy confluence.* The camera is at water level where the two rivers meet, which is where the city's name comes from.
+  2. *The old city.* It moves along arches and domes at blue hour.
+  3. *The ascent.* It cranes up through the towers as night falls.
+  4. *Between two worlds.* It holds a final frame of old domes in the foreground and new towers behind.
+- **Interactions:** a scroll-scrubbed day-to-night transition, and window lights that flicker on as the camera rises.
+- **IP note:** the towers are **generic stylised forms**, not replicas of trademarked buildings.
+
+### 3.5 Epilogue / colophon
+- The three chapter threads (indigo, jade and tungsten) braid into a single gold cord.
+- It shows credits, sources consulted, asset licences (linked to `ASSETS_LICENSES.md`), the tech stack, "Volume 02 — coming", contact and portfolio links, and a back-to-top link.
+
+### 3.6 Persistent UI
+- **Header:** the wordmark (which links to the top) and a menu with the chapter list, about and colophon.
+- **ChapterRail:** a vertical rail on desktop and a bottom progress bar on mobile. It shows the chapter numerals with an active fill, uses `<nav aria-label="Chapters">` with `aria-current="step"`, and is fully keyboard-operable.
+- **Toggles:** Sound (off by default) and Motion (reduced or full, which starts from the OS preference).
+- **SkipLink** to the main content.
+
+---
+
+## 4. Asset creation strategy
+
+**Principles:** the assets are original, small on the wire, licences are recorded, and nothing is generated with paid AI.
+
+1. **Procedural first.** Most geometry is generated in code:
+   - Shophouses come from a parametric module (bays, shutters, pilasters, roof) and are instanced along the street.
+   - Karst comes from noise-displaced, tapered cylinders, merged per tower.
+   - Towers come from instanced extrusions with a shader for window grids (emissive mask, randomised by seed).
+   - The thread is a `TubeGeometry` along a curve, or a `MeshLine`-style shader line, with an animated draw range.
+   - Water uses a lightweight custom shader with normal-noise ripples and fake reflections.
+2. **Blender hero props** (free tooling) are made only where procedural modelling falls short: the tin dredge, the clan-jetty house and the arcade module. They're modelled low-poly with baked AO, and the source files live in `assets-src/`.
+3. **Optimisation pipeline:** `@gltf-transform/cli` is a dev dependency added only in the phase that first needs it. Each model goes through `dedup → weld → simplify → meshopt`, and textures become KTX2 or WebP. **Budget per chapter is 500 KB or less of compressed assets.**
+4. **Textures:** procedural shader noise is preferred. Bitmaps come only from CC0 sources (Poly Haven, ambientCG) and are logged in `ASSETS_LICENSES.md` with source URL, author and licence.
+5. **Posters:** fallback stills are rendered from our own scenes, exported as AVIF and WebP, and used for the no-WebGL and reduced-data paths and for OG images.
+6. **Audio (optional, Phase 6):** CC0 ambience such as harbour, rain or city hum. It loads only after the user opts in, under 300 KB per loop.
+7. **scroll-world skill:** this is a **concept reference only** (a continuous camera flight that moves from outside a scene into its interior). **No Higgsfield or Monid calls and no paid generation of any kind** without explicit approval.
+8. **Cultural care:** depictions are stylised interpretations. Captions are factual and respectful, religious sites are not shown in ways that could misrepresent them, and the colophon lists the sources consulted.
+
+---
+
+## 5. Performance and accessibility
+
+### 5.1 Performance budgets
+
+| Metric | Budget |
+|---|---|
+| Initial JS (gzipped) | ≤ 250 KB (app plus React; three/R3F/drei in a separate vendor chunk loaded in parallel) |
+| Per-chapter scene chunk | ≤ 60 KB JS + ≤ 500 KB assets |
+| LCP (mid-range mobile, 4G) | < 2.5 s (the LCP element is DOM text, not the Canvas) |
+| CLS | < 0.05 |
+| Frame rate | 60 fps desktop, ≥ 30 fps mid-range mobile |
+| Draw calls per scene | ≤ 150 on high, ≤ 60 on low |
+
+### 5.2 Techniques
+- Instancing and merged static geometry, with shared materials.
+- `dpr` capped by tier (high 1.75, medium 1.5, low 1). Real-time shadows only on high; elsewhere, baked AO and contact-shadow planes.
+- Post-processing is limited to a single grain and vignette pass, disabled on low.
+- Disposal on unmount (`lib/dispose.ts`). Rendering pauses when the tab is hidden and when the Canvas is fully covered (the colophon).
+- Preload the next chapter at about 70% progress. Fonts use `font-display: swap`, and the display font gets a preload hint.
+- **Tooling:** `r3f-perf` in dev only (a lazy import behind `import.meta.env.DEV`), a bundle-size check in CI (`vite build`, then a size script), and a manual Lighthouse run at the end of each phase, with results logged in PROJECT_STATUS.md.
+
+### 5.3 Accessibility (target WCAG 2.2 AA)
+- **Semantic DOM first.** All story text, headings and navigation live in the DOM. The Canvas is `aria-hidden="true"` and `tabIndex={-1}`.
+- **Hotspots** each have a focusable DOM twin (a `<button>` in a visually aligned list) with an accessible name and description.
+- **Reduced motion** is `prefers-reduced-motion` plus a manual toggle saved in `localStorage` (wrapped in try/catch). It replaces scroll-scrubbed camera flight with static, art-directed keyframes per beat and opacity crossfades, and removes parallax, lantern sway, auto-motion and the preloader animation.
+- **No-WebGL / failure fallback** uses static posters with the same text layer, triggered by a WebGL2 check, a context-loss handler or a user choice.
+- **Keyboard:** logical tab order, visible `:focus-visible` rings (a gold 2px outline with offset), arrow-key support inside the ChapterRail, and Escape closes the menu.
+- **Contrast:** every text and background token pair meets AA, enforced by a unit test.
+- Touch targets are 44×44px or larger. No information is conveyed by colour alone. Audio is never autoplayed.
+- Language is `lang="en"`, with `lang="ms"` on Malay terms (for example *kaki lima*).
+
+---
+
+## 6. Development phases
+
+Each phase runs on its own branch. At the end of each phase I report: **(1)** the features implemented, **(2)** the files changed, **(3)** the verification results that actually ran, **(4)** risks, and **(5)** the proposed next step. Then I **wait for approval** before any commit, merge, push or deploy.
+
+| # | Branch | Scope | Exit criteria |
+|---|---|---|---|
+| 0 | `feat/phase-0-planning` | Git init, `.gitignore`, `.gitattributes`, README, CLAUDE.md, PROJECT_PLAN, DESIGN_SYSTEM, PROJECT_STATUS | Docs reviewed and approved |
+| 1 | `feat/phase-1-foundation` | Vite + React + TS scaffold, Tailwind with tokens, fonts, ESLint/Prettier, Vitest/RTL, Playwright, `ci.yml`, layout shell (Header, ChapterRail, SkipLink, sections with placeholder content), MotionPreference provider, empty `<Stage>` | lint, typecheck, test, build and e2e all green; layout responsive at 360/768/1440 |
+| 2 | `feat/phase-2-cinematic-hero` | scrollStore, ScrollTrigger wiring, cameraPath and CameraRig, quality tiers, Preloader, hero thread-to-peninsula scene, knot navigation | Smooth scrubbed camera; reduced-motion path; unit tests for the engine |
+| 3 | `feat/phase-3-penang` | Penang scene, beats, hotspots, palette swap, poster | Scene within budget; hotspots reachable by keyboard |
+| 4 | `feat/phase-4-perak` | Karst, cave light shaft, mist, dredge model, poster | Within budget; mist disabled on low tier |
+| 5 | `feat/phase-5-kuala-lumpur` | Confluence, old city, ascent, skyline, day-to-night transition, epilogue braid | Within budget; continuous flight across all chapters |
+| 6 | `feat/phase-6-polish` | Perf pass, axe and manual a11y audit, no-WebGL fallback, audio, OG and meta, `deploy.yml`, README finalised | Lighthouse targets met; deploy workflow ready (run only with approval) |
+
+---
+
+## 7. Testing, Git workflow, CI and deployment
+
+### 7.1 Testing
+
+| Layer | Tool | Coverage |
+|---|---|---|
+| Unit | Vitest | `cameraPath` sampling and continuity at chapter boundaries, progress mapping, beat-index resolution, quality-tier selection, content-config validation, token contrast ratios |
+| Component | Vitest + RTL | ChapterRail (`aria-current`, keyboard), MotionToggle, SkipLink, Preloader fallback, hotspot list. R3F is mocked at the `<Stage>` boundary |
+| E2E | Playwright (Chromium; mobile viewport project) | Page loads with no console errors; navigation by clicking chapters and with the keyboard; reduced-motion emulation; WebGL-disabled fallback; axe scan with zero serious or critical violations; screenshots at 390×844 and 1440×900 |
+
+Scripts (planned): `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test:watch`, `e2e`, `format`, `check` (which runs lint, typecheck, test and build together).
+
+### 7.2 Git workflow
+- `main` is stable and verified. Work happens on feature branches named `feat/phase-N-*`, plus `fix/*` and `chore/*` as needed.
+- Commits follow **Conventional Commits** (`feat:`, `fix:`, `docs:`, `perf:`, `test:`, `chore:`, `refactor:`, `ci:`), are small and meaningful, and are made only after you approve the proposed commit.
+- **Before every proposed commit:** run tests, typecheck, lint and build, review `git status` and `git diff`, and report what actually ran and the result.
+- **Safety:** no destructive commands without approval, never a force-push, never overwrite existing work, and no merge, push, remote creation or deploy without explicit approval.
+
+### 7.3 CI: `.github/workflows/ci.yml`
+- Triggers: `pull_request`, and `push` to `main`.
+- Job `verify` on `ubuntu-latest` with Node 22 LTS (`actions/setup-node` with `cache: npm`):
+  `npm ci` → `npm run lint` → `npm run typecheck` → `npm run test -- --run` → `npm run build` → bundle-size check → `npx playwright install --with-deps chromium` → `npm run e2e`
+- Artifacts: the Playwright report, uploaded on failure.
+- `concurrency` cancels superseded runs. Permissions are `contents: read`.
+
+### 7.4 Deployment: `.github/workflows/deploy.yml`
+- Uses the official Pages flow: `actions/configure-pages` → build → `actions/upload-pages-artifact` (`dist/`) → `actions/deploy-pages`.
+- Permissions are `pages: write` and `id-token: write`, with environment `github-pages`.
+- **Initially `workflow_dispatch` only (manual).** It switches to `push: main` only after you approve.
+- Vite `base` comes from `VITE_BASE` (default `/landwoven/`). A `404.html` copy of `index.html` is unnecessary because there's no client-side routing.
+
+### 7.5 Remote setup (later, approval required)
+1. You create an empty GitHub repo `landwoven`, either in the web UI or with `gh` after installing it and running `gh auth login`. `gh` is not currently installed.
+2. With your approval, I run `git remote add origin …` and you approve the first push of `main`.
+3. You enable **Settings → Pages → Source: GitHub Actions**.
+
+---
+
+## 8. Decisions
+- Repo name / Pages URL: `landwoven`, giving `https://<user>.github.io/landwoven/` (**approved**).
+- Branding `LANDWOVEN.` · tagline `Every Land Has a Story.` · Volume 01 `Threads of the Peninsula`.
+- Package manager: npm.
+- Background audio: off by default, never autoplays; optional Phase 6 enhancement.
+- Author name and portfolio links: **placeholders** until provided.
