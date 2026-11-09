@@ -4,7 +4,7 @@
 
 An immersive, cinematic 3D storytelling website exploring Malaysia's cultural heritage, ancient landscapes and modern identity.
 
-## Volume 01 — *Threads of the Peninsula*
+## Volume 01 — _Threads of the Peninsula_
 
 1. **Penang** — The Streets of Memory
 2. **Perak** — The Echoes of Time
