@@ -1,6 +1,15 @@
 # CLAUDE.md — LANDWOVEN
 
-Cinematic, scroll-driven 3D storytelling site about Malaysian heritage. It's frontend-only and hosted on GitHub Pages. Read `PROJECT_PLAN.md`, `DESIGN_SYSTEM.md` and `PROJECT_STATUS.md` before starting work.
+Cinematic, scroll-driven 3D storytelling site about Malaysian heritage. It's frontend-only, with no backend or database, and is deployed as a static site to GitHub Pages. Read `PROJECT_PLAN.md`, `DESIGN_SYSTEM.md` and `PROJECT_STATUS.md` before starting work.
+
+## Identity
+- Brand: **LANDWOVEN.** · Tagline: **Every Land Has a Story.**
+- Volume 01: **Threads of the Peninsula**
+  - 01 Penang: *The Streets of Memory*
+  - 02 Perak: *The Echoes of Time*
+  - 03 Kuala Lumpur: *Between Two Worlds*
+- The experience is one **continuous, scroll-driven 3D camera journey** with no cuts between chapters.
+- A **woven gold thread** is the visual motif connecting the UI, every scene and all three chapters.
 
 ## Stack
 Vite · React 18 · TypeScript (strict) · three · @react-three/fiber · @react-three/drei · gsap + ScrollTrigger · Tailwind CSS v4 · Vitest + RTL · Playwright + axe · npm
@@ -17,6 +26,9 @@ Vite · React 18 · TypeScript (strict) · three · @react-three/fiber · @react
 - Chapter content and camera keyframes live in typed config files under `src/content/`. Scenes are `React.lazy` and must dispose their resources on unmount.
 - Respect the quality tier and the reduced-motion preference in every scene.
 - Use design tokens only (`src/styles/tokens.css` / `tokens.ts`). No hard-coded colours.
+- Mobile performance is a first-class target: stay within the budgets in `PROJECT_PLAN.md` §5 and keep the poster fallback working.
+- All interactions must be keyboard- and screen-reader-accessible (WCAG 2.2 AA).
+- Background audio is **off by default and never autoplays**. It's an optional Phase 6 enhancement that loads only after the user opts in.
 
 ## Assets
 - Assets are procedural first, with Blender props compressed via gltf-transform (meshopt) and textures as KTX2 or WebP. Stay within 500 KB of compressed assets per chapter.

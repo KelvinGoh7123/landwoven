@@ -54,7 +54,7 @@ See also: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · [PROJECT_STATUS.md](PROJECT_ST
 
 - **Native scroll is preserved.** ScrollTrigger only *reads* scroll position; there is no scroll hijacking.
 - **`scrollStore`** is a tiny external store holding `{ activeChapter, chapterProgress, globalProgress, beatIndex }`. React DOM subscribes with `useSyncExternalStore`, and the Canvas reads it imperatively inside `useFrame`, so there are no React re-renders per frame.
-- **CameraRig** turns each chapter's `cameraKeyframes` into a `CatmullRomCurve3` for position and a second curve for the look-at target. It samples them by eased progress and damps toward the target (`maath/easing` via drei). The chapter boundaries share keyframes, so the camera flight is continuous with no cuts.
+- **CameraRig** turns each chapter's `cameraKeyframes` into a `CatmullRomCurve3` for position and a second curve for the look-at target. It samples them by eased progress and damps toward the target (`maath/easing`, declared as a direct dependency rather than relied on transitively through drei). The chapter boundaries share keyframes, so the camera flight is continuous with no cuts.
 - **Scene lifecycle:** each chapter scene is a `React.lazy` module. `ActiveScenes` mounts the current chapter and its nearest neighbour, and unmounting disposes geometries, materials and textures. The next chapter preloads at about 70% progress through the current one.
 - **Quality tiers** (`high | medium | low`) are chosen once from a WebGL2 check, `hardwareConcurrency`, `devicePixelRatio`, a viewport heuristic and saved-data hints. The tier is then adjusted live by drei `<PerformanceMonitor>`. It controls DPR cap, shadows, post-processing, particle and instance counts, and fog quality.
 - **No router.** It's one page with hash anchors (`#penang`, `#perak`, `#kuala-lumpur`), which avoids SPA 404 handling on GitHub Pages. The anchor syncs with `history.replaceState` as chapters change.
@@ -91,7 +91,7 @@ src/
   components/     ui/ (Button, Eyebrow, Rule, Toggle)
                   layout/ (Header, ChapterRail, Footer, SkipLink)
                   story/ (ChapterTitle, Beat, Caption, HotspotList, Preloader)
-  styles/         tokens.css, globals.css
+  styles/         tokens.css, tokens.ts, globals.css, contrast.test.ts
   lib/            math.ts, dispose.ts, a11y.ts, webgl.ts
   test/           setup.ts, utils.tsx
 public/
@@ -116,7 +116,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ### 3.0 Preloader / threshold
 - A single gold thread draws across a paper-coloured screen. Its length tracks real loading progress from drei `useProgress` for the hero assets only.
-- The text reads "LANDWOVEN — Every Land Has a Story." The visitor begins by scrolling, pressing **Enter** or using the **Begin** button, and the thread then pulls taut and leads into the hero.
+- The text reads "LANDWOVEN. Every Land Has a Story." The visitor begins by scrolling, pressing **Enter** or using the **Begin** button, and the thread then pulls taut and leads into the hero.
 - If loading takes more than 8s, a "Continue without 3D" option appears.
 
 ### 3.1 Hero: Volume 01, *Threads of the Peninsula*

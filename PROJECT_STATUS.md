@@ -2,32 +2,38 @@
 
 _Last updated: 2026-11-09_
 
-## Current phase: **0 — Planning** (awaiting review)
+## Current phase: **1 — Foundation** (awaiting approval to start)
 
 | # | Phase | Branch | Status |
 |---|---|---|---|
-| 0 | Planning & repository setup | `feat/phase-0-planning` | 🟡 In review |
-| 1 | Foundation | `feat/phase-1-foundation` | ⚪ Not started |
+| 0 | Planning & repository setup | `feat/phase-0-planning` | 🟢 Complete (fast-forward merged into `main`) |
+| 1 | Foundation | `feat/phase-1-foundation` | ⚪ Not started (awaiting approval) |
 | 2 | Cinematic hero & scroll engine | `feat/phase-2-cinematic-hero` | ⚪ Not started |
 | 3 | Penang — The Streets of Memory | `feat/phase-3-penang` | ⚪ Not started |
 | 4 | Perak — The Echoes of Time | `feat/phase-4-perak` | ⚪ Not started |
 | 5 | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur` | ⚪ Not started |
 | 6 | Polish, a11y, perf, deploy | `feat/phase-6-polish` | ⚪ Not started |
 
-## Phase 0 log
+## Phase 0 log: complete (2026-11-09)
 
 **Done**
 - Inspected the project. It contained only `prompt.txt` and had no git repository.
 - Toolchain: Node v24.13.0, npm 11.6.2, git 2.52.0, Windows 11. The `gh` CLI is **not installed**.
-- Ran `git init -b main` locally. There are no commits and no remote.
-- Added `.gitignore`, `.gitattributes`, `README.md`, `CLAUDE.md`, `PROJECT_PLAN.md`, `DESIGN_SYSTEM.md` and `PROJECT_STATUS.md`.
+- Ran `git init -b main` locally. No remote is configured.
+- Added `.gitignore`, `.gitattributes`, `README.md`, `CLAUDE.md`, `PROJECT_PLAN.md`, `DESIGN_SYSTEM.md` and `PROJECT_STATUS.md`. `prompt.txt` stays local and git-ignored.
+- Final documentation review: brand identity, chapter titles, the continuous camera journey, the thread motif, accessibility, mobile and audio rules are now consistent across `PROJECT_PLAN.md`, `DESIGN_SYSTEM.md` and `CLAUDE.md`.
+
+**Commits (approved)**
+
+| Hash | Branch | Message |
+|---|---|---|
+| `125a2c1` | `main` | `chore: initialize repository` |
+| `3ad0cf2` | `feat/phase-0-planning` | `docs: establish project architecture and design system` |
+| (this commit) | `feat/phase-0-planning` | `docs: close phase 0 and align project documentation` |
 
 **Verification**
 - No dependencies installed, and there's no `package.json` yet, so there's nothing to lint, test or build in this phase.
-- No remote configured, nothing pushed, nothing deployed.
-
-**Pending approval**
-- The initial commit(s) (see the proposal in the phase report).
+- The working tree was clean before each commit. No remote, nothing pushed, nothing deployed.
 
 ## Decisions log
 

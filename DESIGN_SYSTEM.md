@@ -2,6 +2,17 @@
 
 > Editorial atlas meets woven textile.
 
+## 0. Brand
+
+| Element | Text | Treatment |
+|---|---|---|
+| Wordmark | **LANDWOVEN.** | Fraunces, tracked caps; the closing full stop is part of the mark and is set in `--thread-gold` |
+| Tagline | *Every Land Has a Story.* | Fraunces italic |
+| Volume | Volume 01: *Threads of the Peninsula* | Mono eyebrow + Fraunces title |
+| Chapters | 01 Penang: *The Streets of Memory* · 02 Perak: *The Echoes of Time* · 03 Kuala Lumpur: *Between Two Worlds* | See §8 ChapterTitle |
+
+The experience is one continuous, scroll-driven 3D camera journey, and the woven thread (Principle 2) connects the chapters.
+
 ## 1. Principles
 
 1. **Monograph, not a microsite.** Treat each screen like a spread in a printed heritage book: very large serif display type, generous margins, hairline rules, numbered captions and quiet confidence.
@@ -173,7 +184,7 @@ All three are under the SIL Open Font License, self-hosted through `@fontsource-
 | **Beat** | Eyebrow (mono) · heading (`--step-2`) · body (`--step-0`, `--measure`) | Its heading is an `<h3>`; it sits on a scrim; its progress range comes from config |
 | **Caption** | Index ("Fig. 03") · text, in mono `--step--1` | Associated with its hotspot via `aria-describedby` |
 | **HotspotList** | DOM buttons that mirror the 3D hotspots | Focusing one highlights its 3D anchor; Enter opens the caption |
-| **Toggle** (Sound, Motion) | Pill, icon + label | `role="switch"`, `aria-checked`, 44px target |
+| **Toggle** (Sound, Motion) | Pill, icon + label | `role="switch"`, `aria-checked`, 44px target. Sound defaults to **off** and audio never autoplays |
 | **Preloader** | Thread line + percentage (mono) + Begin button | `aria-live="polite"` progress; a "Continue without 3D" escape appears after 8s |
 | **Button** | Text + thread underline that draws on hover | Variants `primary` (ink fill) and `ghost`; focus ring `2px --thread-gold`, offset 3px |
 
