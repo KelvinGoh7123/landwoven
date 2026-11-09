@@ -46,7 +46,9 @@ function fluid(minPx: number, maxPx: number): string {
 const bezier = (p: readonly number[]): string => `cubic-bezier(${p.join(', ')})`;
 
 function themeDecls(theme: ChapterTheme, indent: string): string[] {
-  return Object.entries(theme).map(([role, token]) => `${indent}--chapter-${role}: var(--${token});`);
+  return Object.entries(theme).map(
+    ([role, token]) => `${indent}--chapter-${role}: var(--${token});`,
+  );
 }
 
 function build(): string {
@@ -64,15 +66,18 @@ function build(): string {
   );
 
   out.push(`${i}/* colour */`);
-  for (const [name, hex] of Object.entries(colors)) out.push(`${i}--${name}: ${hex.toLowerCase()};`);
+  for (const [name, hex] of Object.entries(colors))
+    out.push(`${i}--${name}: ${hex.toLowerCase()};`);
 
   out.push(`${i}/* semantic chapter roles (default = volume / no chapter) */`);
   out.push(...themeDecls(defaultTheme, i));
 
   out.push(`${i}/* typography */`);
-  for (const [step, { min, max }] of Object.entries(typeScale)) out.push(`${i}--step-${step}: ${fluid(min, max)};`);
+  for (const [step, { min, max }] of Object.entries(typeScale))
+    out.push(`${i}--step-${step}: ${fluid(min, max)};`);
   for (const [name, value] of Object.entries(leading)) out.push(`${i}--leading-${name}: ${value};`);
-  for (const [name, value] of Object.entries(tracking)) out.push(`${i}--tracking-${name}: ${value};`);
+  for (const [name, value] of Object.entries(tracking))
+    out.push(`${i}--tracking-${name}: ${value};`);
 
   out.push(`${i}/* space & layout */`);
   for (const [step, px] of Object.entries(space)) out.push(`${i}--space-${step}: ${rem(px)};`);
@@ -126,21 +131,28 @@ function build(): string {
   );
   // Spacing uses only the design scale (no 4px multiplier), plus an explicit zero.
   out.push(`${i}--spacing-0: 0px;`);
-  for (const [name, family] of Object.entries(fontFamilies)) out.push(`${i}--font-${name}: ${family};`);
-  for (const [name, px] of Object.entries(breakpoints)) out.push(`${i}--breakpoint-${name}: ${rem(px)};`);
+  for (const [name, family] of Object.entries(fontFamilies))
+    out.push(`${i}--font-${name}: ${family};`);
+  for (const [name, px] of Object.entries(breakpoints))
+    out.push(`${i}--breakpoint-${name}: ${rem(px)};`);
   for (const [name, value] of Object.entries(radii)) out.push(`${i}--radius-${name}: ${value};`);
-  for (const [name, points] of Object.entries(easings)) out.push(`${i}--ease-${name}: ${bezier(points)};`);
+  for (const [name, points] of Object.entries(easings))
+    out.push(`${i}--ease-${name}: ${bezier(points)};`);
   out.push('}', '', '@theme inline {');
   for (const name of Object.keys(colors)) out.push(`${i}--color-${name}: var(--${name});`);
-  for (const role of Object.keys(defaultTheme)) out.push(`${i}--color-chapter-${role}: var(--chapter-${role});`);
-  for (const step of Object.keys(typeScale)) out.push(`${i}--text-step-${step}: var(--step-${step});`);
+  for (const role of Object.keys(defaultTheme))
+    out.push(`${i}--color-chapter-${role}: var(--chapter-${role});`);
+  for (const step of Object.keys(typeScale))
+    out.push(`${i}--text-step-${step}: var(--step-${step});`);
   for (const step of Object.keys(space)) out.push(`${i}--spacing-${step}: var(--space-${step});`);
   out.push(`${i}--spacing-section: var(--space-section);`);
   out.push(`${i}--spacing-gutter: var(--gutter);`);
   out.push(`${i}--container-measure: var(--measure);`);
   out.push(`${i}--container-page: var(--container-max);`);
-  for (const name of Object.keys(leading)) out.push(`${i}--leading-${name}: var(--leading-${name});`);
-  for (const name of Object.keys(tracking)) out.push(`${i}--tracking-${name}: var(--tracking-${name});`);
+  for (const name of Object.keys(leading))
+    out.push(`${i}--leading-${name}: var(--leading-${name});`);
+  for (const name of Object.keys(tracking))
+    out.push(`${i}--tracking-${name}: var(--tracking-${name});`);
   out.push('}', '');
 
   return out.join('\n');

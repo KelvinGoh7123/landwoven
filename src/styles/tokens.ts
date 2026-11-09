@@ -104,7 +104,13 @@ export const defaultTheme: ChapterTheme = {
 };
 
 export const chapterThemes: Record<ChapterId, ChapterTheme> = {
-  penang: { bg: 'pg-indigo', fg: 'paper', accent: 'pg-lantern', 'accent-2': 'pg-ochre', shadow: 'pg-sea' },
+  penang: {
+    bg: 'pg-indigo',
+    fg: 'paper',
+    accent: 'pg-lantern',
+    'accent-2': 'pg-ochre',
+    shadow: 'pg-sea',
+  },
   perak: { bg: 'pk-cave', fg: 'paper', accent: 'pk-shaft', 'accent-2': 'pk-jade', shadow: 'ink' },
   'kuala-lumpur': {
     bg: 'kl-night',

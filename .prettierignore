@@ -1,0 +1,13 @@
+# Generated: controlled exclusively by scripts/generate-tokens.ts
+src/styles/tokens.css
+
+# Dependencies and build/test output
+node_modules/
+dist/
+coverage/
+playwright-report/
+blob-report/
+test-results/
+
+# npm-managed
+package-lock.json
