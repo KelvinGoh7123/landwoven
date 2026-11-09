@@ -16,6 +16,8 @@ export function App() {
 
       <p className="flex flex-col items-center gap-2">
         <span className="eyebrow">Volume 01</span>
+        {/* Visually stacked; the hidden separator keeps the text one readable phrase. */}
+        <span className="sr-only"> — </span>
         <span className="font-display text-step-2">Threads of the Peninsula</span>
       </p>
     </main>
