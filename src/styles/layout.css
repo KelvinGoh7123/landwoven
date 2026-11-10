@@ -18,6 +18,11 @@
   scroll-padding-top: calc(var(--header-h) + var(--line-hairline)); /* + header border */
 }
 
+/* Chapter palettes are dark: let native UI (scrollbars, form controls) follow. */
+:root[data-chapter] {
+  color-scheme: dark;
+}
+
 @media (width < 64rem) {
   :root {
     scroll-padding-bottom: calc(var(--rail-bar-h) + var(--safe-bottom));
@@ -288,27 +293,172 @@
    */
   .site-main:focus,
   .hero:focus,
-  .chapter-section:focus {
+  .chapter-section:focus,
+  .epilogue:focus {
     outline: none;
     box-shadow: none;
   }
 
+  /* Fixed layer for the future 3D canvas (Phase 2). Decorative and inert. */
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-stage);
+    pointer-events: none;
+  }
+
+  /* --------------------------------------------------------------- hero */
+
   .hero {
     display: grid;
     place-content: center;
+    justify-items: center;
     min-block-size: calc(100svh - var(--header-h));
     padding: var(--space-section) var(--gutter);
     text-align: center;
   }
 
+  .hero__lede {
+    max-inline-size: 46ch;
+    margin-block-start: var(--space-7);
+    font-size: var(--step-1);
+  }
+
+  .hero__route {
+    margin-block-start: var(--space-5);
+  }
+
+  .hero__begin {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--target-min);
+    margin-block-start: var(--space-6);
+    padding-inline: var(--space-5);
+    background-color: var(--chapter-fg);
+    color: var(--chapter-bg);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+
+  /* The thread draws under the label on hover (decorative). */
+  .hero__begin:hover {
+    text-decoration-line: underline;
+    text-decoration-color: var(--thread-gold);
+    text-decoration-thickness: var(--line-thread);
+    text-underline-offset: 0.4em;
+  }
+
+  /* ----------------------------------------------------------- chapter */
+
   .chapter-section {
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding: 0 var(--gutter) var(--space-section);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .chapter-section__opening {
     display: grid;
     align-content: center;
     min-block-size: calc(100svh - var(--header-h));
+    padding-block: var(--space-section);
+  }
+
+  .chapter-section__lede {
+    max-inline-size: var(--measure);
+    margin-block-start: var(--space-6);
+    font-size: var(--step-1);
+  }
+
+  /* Provisional marker: fg text (AA), gold thread on the leading edge (decorative). */
+  .provisional {
+    max-inline-size: var(--measure);
+    margin-block-start: var(--space-5);
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--line-thread) solid var(--thread-gold);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .chapter-section__beats {
+    display: grid;
+    row-gap: var(--space-section);
+  }
+
+  /* Beats alternate between columns 1–5 and 8–12 on desktop; stacked on mobile. */
+  @media (width >= 64rem) {
+    .chapter-section__beats {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gap);
+    }
+
+    .beat {
+      grid-column: 1 / span 5;
+    }
+
+    .beat:nth-child(even) {
+      grid-column: 8 / span 5;
+    }
+  }
+
+  .beat__heading {
+    margin-block-start: var(--space-3);
+    font-size: var(--step-2);
+  }
+
+  .beat__body {
+    max-inline-size: var(--measure);
+    margin-block-start: var(--space-4);
+  }
+
+  /* ----------------------------------------------------------- epilogue */
+
+  .epilogue {
     max-inline-size: var(--container-max);
     margin-inline: auto;
     padding: var(--space-section) var(--gutter);
     border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .epilogue__heading {
+    max-inline-size: 18ch;
+    margin-block-start: var(--space-4);
+    font-size: var(--step-5);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .epilogue__rule {
+    inline-size: var(--space-9);
+    margin-block: var(--space-6);
+  }
+
+  .epilogue__body {
+    max-inline-size: var(--measure);
+    font-size: var(--step-1);
+  }
+
+  .epilogue__next {
+    margin-block-start: var(--space-5);
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--step-2);
+  }
+
+  .epilogue__colophon {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-6);
+    margin-block-start: var(--space-8);
+  }
+
+  .epilogue__colophon div {
+    display: grid;
+    gap: var(--space-1);
   }
 
   /* ---------------------------------------------------------- chapter title */

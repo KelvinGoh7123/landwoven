@@ -33,7 +33,8 @@ describe('landmarks and structure', () => {
     render(<App />);
     const main = screen.getByRole('main');
     const headings = within(main).getAllByRole('heading', { level: 2 });
-    expect(headings.map((h) => h.textContent)).toEqual([
+    // The three chapter headings, in order (the epilogue's h2 follows them).
+    expect(headings.slice(0, 3).map((h) => h.textContent)).toEqual([
       'Chapter 01: Penang, The Streets of Memory',
       'Chapter 02: Perak, The Echoes of Time',
       'Chapter 03: Kuala Lumpur, Between Two Worlds',
@@ -50,7 +51,7 @@ describe('landmarks and structure', () => {
 
   it('renders each chapter section exactly once (no duplicated anchor targets)', () => {
     render(<App />);
-    for (const id of ['hero', 'penang', 'perak', 'kuala-lumpur', 'story']) {
+    for (const id of ['hero', 'penang', 'perak', 'kuala-lumpur', 'epilogue', 'story']) {
       expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
     }
   });

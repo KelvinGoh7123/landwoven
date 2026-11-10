@@ -1,24 +1,37 @@
-import type { ReactNode } from 'react';
 import type { ChapterMeta } from '../../content/volume01.ts';
+import { PROVISIONAL_NOTE, type ChapterContent } from '../../content/story.ts';
+import { Beat } from './Beat.tsx';
 import { ChapterTitle } from './ChapterTitle.tsx';
+import { RichText } from './RichText.tsx';
 
 /**
- * Minimal, accessible anchor target for a chapter (`#penang`, `#perak`, `#kuala-lumpur`).
- * Step 7 extends this section with its placeholder content; it should not be duplicated.
+ * A chapter of the story (`#penang`, `#perak`, `#kuala-lumpur`): title, lede and beats.
+ * Identity comes from volume01.ts and copy from story.ts, so neither is duplicated here.
  * tabIndex={-1} lets navigation move focus here without adding a Tab stop.
  */
 export function ChapterSection({
   chapter,
-  children,
+  content,
 }: {
   chapter: ChapterMeta;
-  children?: ReactNode;
+  content: ChapterContent;
 }) {
   const headingId = `${chapter.id}-title`;
   return (
     <section id={chapter.id} aria-labelledby={headingId} tabIndex={-1} className="chapter-section">
-      <ChapterTitle chapter={chapter} id={headingId} />
-      {children}
+      <div className="chapter-section__opening">
+        <ChapterTitle chapter={chapter} id={headingId} />
+        <p className="chapter-section__lede">
+          <RichText text={content.lede} />
+        </p>
+        <p className="provisional">{PROVISIONAL_NOTE}</p>
+      </div>
+
+      <div className="chapter-section__beats">
+        {content.beats.map((beat) => (
+          <Beat key={beat.id} beat={beat} />
+        ))}
+      </div>
     </section>
   );
 }

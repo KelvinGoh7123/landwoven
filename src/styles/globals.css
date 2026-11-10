@@ -20,9 +20,16 @@
     -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    transition:
-      background-color var(--dur-slow) var(--ease-weave),
-      color var(--dur-slow) var(--ease-weave);
+  }
+
+  /*
+   * Palette swaps. Text colour never animates, and the background only blends between two
+   * dark chapter palettes, where the fg (paper) stays at AA contrast for the whole blend.
+   * Light ↔ dark swaps (hero/epilogue ↔ chapter) are instant: a crossfade would pass through
+   * unreadable mid-tones. App.tsx sets data-palette-transition only for dark → dark.
+   */
+  :root[data-palette-transition='blend'] {
+    transition: background-color var(--dur-slow) var(--ease-weave);
   }
 
   body {
