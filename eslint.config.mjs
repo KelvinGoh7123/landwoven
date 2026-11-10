@@ -46,6 +46,14 @@ export default defineConfig([
     },
   },
 
+  // Playwright E2E: Node test code plus browser callbacks run via page.evaluate.
+  {
+    files: ['e2e/**/*.ts'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
+
   // Must stay last.
   prettier,
 ]);
