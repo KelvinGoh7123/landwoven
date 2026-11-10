@@ -483,9 +483,10 @@
   /* ------------------------------------------------------- heritage features */
 
   /*
-   * Heritage features (Step 3.4): a compact editorial disclosure beside the Penang
-   * street. A palette-aware wash (like the text scrims) keeps it legible over the stage;
-   * it sits in the left column on wide screens so the street stays visible on the right.
+   * Heritage features (Step 3.4; Perak discoveries, Step 4.4): a compact editorial
+   * disclosure inside a chapter. A palette-aware wash (like the text scrims) keeps it
+   * legible over the stage; it sits in the left column on wide screens so the scene
+   * stays visible on the right.
    */
   .features {
     --features-wash: color-mix(in oklab, var(--chapter-bg) 88%, transparent);

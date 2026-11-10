@@ -6,6 +6,9 @@
  *
  * The explanations are plain DOM content, so they work without WebGL; the 3D highlight
  * (`highlight`) is decorative only.
+ *
+ * The types are shared by every chapter's feature set (Perak: perakHeritage.ts); only
+ * Penang's features carry a 3D highlight.
  */
 import type { RichText } from './story.ts';
 
@@ -21,16 +24,37 @@ export interface HeritageSource {
 export type FeatureHighlight = 'walkway' | 'shutters' | 'materials';
 
 export interface HeritageFeature {
-  /** Stable id: also the base of the panel and heading element ids. */
+  /**
+   * Stable id, unique across all chapters: also the base of the panel and heading
+   * element ids (Penang `feature-*`, Perak `discovery-*`).
+   */
   id: string;
   /** Short mono label on the control, e.g. "01". */
   number: string;
   title: string;
-  /** Where to look in the scene. */
-  inScene: string;
+  /** Where the feature is: in the scene (Penang), or beyond it (Perak). */
+  place: { label: string; text: string };
   body: RichText;
   sources: readonly HeritageSource[];
+}
+
+/** A Penang street feature, which the 3D street mirrors as a decorative highlight. */
+export interface PenangFeature extends HeritageFeature {
   highlight: FeatureHighlight;
+}
+
+/** The heading block of a chapter's feature set. */
+export interface FeatureIntro {
+  eyebrow: string;
+  heading: string;
+  note: string;
+  prompt: string;
+}
+
+/** A chapter's features with their heading block. */
+export interface FeatureSet {
+  intro: FeatureIntro;
+  items: readonly HeritageFeature[];
 }
 
 const GTWHI_SHOPHOUSES: HeritageSource = {
@@ -43,19 +67,24 @@ const SPECIAL_AREA_PLAN = {
   href: 'https://gtwhi.com.my/ms/wp-content/uploads/2024/09/Special-Area-Plan_WHSGT_20160109.pdf',
 } as const;
 
-export const HERITAGE_INTRO = {
+export const HERITAGE_INTRO: FeatureIntro = {
   eyebrow: 'Look closer',
   heading: 'Three features of the shophouse street',
   note: 'The street in the scene is a stylised interpretation of George Town’s shophouses, not a reconstruction of any particular building.',
   prompt: 'Choose a feature to read how it works and where it comes from.',
-} as const;
+};
 
-export const penangFeatures: readonly HeritageFeature[] = [
+const IN_SCENE = 'In the scene';
+
+export const penangFeatures: readonly PenangFeature[] = [
   {
     id: 'feature-five-foot-way',
     number: '01',
     title: 'The five-foot way',
-    inScene: 'The covered walkway behind the square pillars, under the upper floors.',
+    place: {
+      label: IN_SCENE,
+      text: 'The covered walkway behind the square pillars, under the upper floors.',
+    },
     body: [
       'Along the street front, a row of shophouses shares one continuous covered walkway beneath its upper floors, the ',
       { ms: 'kaki lima' },
@@ -68,7 +97,7 @@ export const penangFeatures: readonly HeritageFeature[] = [
     id: 'feature-louvred-shutters',
     number: '02',
     title: 'Windows that breathe',
-    inScene: 'The louvred timber shutters on the upper-floor windows.',
+    place: { label: IN_SCENE, text: 'The louvred timber shutters on the upper-floor windows.' },
     body: [
       'The upper-floor windows of shophouses were fitted with timber louvred shutters, which kept out the glaring sunlight but let the cool breeze in. Ground-floor shutters under the five-foot way were solid, not louvred. Conservation guidance counts glass louvred windows that replaced the authentic timber-louvre shutters among the changes that can be reversed.',
     ],
@@ -79,7 +108,7 @@ export const penangFeatures: readonly HeritageFeature[] = [
     id: 'feature-materials',
     number: '03',
     title: 'Materials of memory',
-    inScene: 'The plastered walls and the terracotta roofs.',
+    place: { label: IN_SCENE, text: 'The plastered walls and the terracotta roofs.' },
     body: [
       'Most shophouses were built of soft burnt clay brick, and their thick walls kept out the midday sun. Lime plaster or lime wash is the finish of most buildings in the World Heritage Site; where it is original, conservation calls for a breathable paint or lime wash. Roofs are of unglazed terracotta tiles, V-shaped tiles being used mainly on shophouses, and the pitched terracotta roofscape is one of the most distinctive features of George Town and Melaka.',
     ],

@@ -8,7 +8,8 @@
  * volume01.ts.
  */
 import type { ChapterId } from '../styles/tokens.ts';
-import { penangFeatures, type HeritageFeature } from './heritage.ts';
+import { HERITAGE_INTRO, penangFeatures, type FeatureSet } from './heritage.ts';
+import { PERAK_DISCOVERY_INTRO, perakDiscoveries } from './perakHeritage.ts';
 
 /** Inline text; `{ ms }` marks a Malay term so it is announced with lang="ms". */
 export type RichText = ReadonlyArray<string | { ms: string }>;
@@ -24,8 +25,11 @@ export interface Beat {
 export interface ChapterContent {
   lede: RichText;
   beats: readonly Beat[];
-  /** Optional sourced heritage features, shown after the chapter opening (heritage.ts). */
-  features?: readonly HeritageFeature[];
+  /**
+   * Optional sourced heritage features, shown after the chapter opening (heritage.ts,
+   * perakHeritage.ts).
+   */
+  features?: FeatureSet;
   /** True while the chapter's scene and story are still in development (shows the note). */
   provisional?: boolean;
 }
@@ -50,7 +54,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    * shown in the scene.
    */
   penang: {
-    features: penangFeatures,
+    features: { intro: HERITAGE_INTRO, items: penangFeatures },
     lede: [
       'George Town grew as a trading port on the Strait of Malacca. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the communities who arrived by sea.',
     ],
@@ -103,6 +107,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    */
   perak: {
     provisional: true,
+    features: { intro: PERAK_DISCOVERY_INTRO, items: perakDiscoveries },
     lede: [
       'In the Lenggong Valley, the Perak River runs between forested granite ranges and steep-walled limestone hills. Along it, open-air and cave sites hold traces of early people across an immense span of time.',
     ],

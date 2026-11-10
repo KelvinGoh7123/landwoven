@@ -30,7 +30,11 @@ export function ChapterSection({
       </div>
 
       {content.features ? (
-        <HeritageFeatures idPrefix={chapter.id} features={content.features} />
+        <HeritageFeatures
+          idPrefix={chapter.id}
+          intro={content.features.intro}
+          features={content.features.items}
+        />
       ) : null}
 
       <div className="chapter-section__beats">

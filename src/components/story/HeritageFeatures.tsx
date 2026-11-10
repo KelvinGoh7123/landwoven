@@ -1,14 +1,16 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { HERITAGE_INTRO, type HeritageFeature } from '../../content/heritage.ts';
+import type { FeatureIntro, HeritageFeature } from '../../content/heritage.ts';
 import { featureStore } from '../../engine/featureStore.ts';
 import { RichText } from './RichText.tsx';
 
 /**
- * Heritage features (Phase 3 Step 3.4): an editorial disclosure set inside a chapter.
- * Each numbered button opens one short, sourced explanation; only one is open at a time.
+ * Heritage features (Phase 3 Step 3.4; Perak discoveries, Step 4.4): an editorial
+ * disclosure set inside a chapter. Each numbered button opens one short, sourced
+ * explanation; only one is open at a time across the page (the selection is shared, so
+ * opening one chapter's feature closes another chapter's).
  *
- * - Plain HTML, so it works with or without WebGL; the 3D street only mirrors the
- *   selection as a decorative highlight.
+ * - Plain HTML, so it works with or without WebGL; the Penang street only mirrors its own
+ *   features as a decorative highlight, and ids from other chapters never match them.
  * - Disclosure semantics: aria-expanded / aria-controls on the buttons; the block and
  *   each panel are labelled groups (not landmarks). Focus stays on
  *   the button that opened a panel; closing (the Close button, or Escape) returns focus
@@ -19,9 +21,11 @@ import { RichText } from './RichText.tsx';
  */
 export function HeritageFeatures({
   idPrefix,
+  intro,
   features,
 }: {
   idPrefix: string;
+  intro: FeatureIntro;
   features: readonly HeritageFeature[];
 }) {
   const selected = useSyncExternalStore(featureStore.subscribe, featureStore.get, () => null);
@@ -52,11 +56,11 @@ export function HeritageFeatures({
 
   return (
     <div ref={section} className="features" role="group" aria-labelledby={headingId}>
-      <p className="eyebrow features__eyebrow">{HERITAGE_INTRO.eyebrow}</p>
+      <p className="eyebrow features__eyebrow">{intro.eyebrow}</p>
       <h3 id={headingId} className="features__heading">
-        {HERITAGE_INTRO.heading}
+        {intro.heading}
       </h3>
-      <p className="features__note">{HERITAGE_INTRO.note}</p>
+      <p className="features__note">{intro.note}</p>
 
       <ul className="features__list">
         {features.map((feature) => {
@@ -86,7 +90,7 @@ export function HeritageFeatures({
 
       <div className="features__panels">
         <p className="features__prompt" hidden={openId !== null}>
-          {HERITAGE_INTRO.prompt}
+          {intro.prompt}
         </p>
         {features.map((feature) => (
           <div
@@ -101,7 +105,7 @@ export function HeritageFeatures({
               {feature.title}
             </h4>
             <p className="features__in-scene">
-              <span className="features__label">In the scene</span> {feature.inScene}
+              <span className="features__label">{feature.place.label}</span> {feature.place.text}
             </p>
             <p className="features__body">
               <RichText text={feature.body} />
