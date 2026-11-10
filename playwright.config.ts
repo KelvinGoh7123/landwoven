@@ -7,6 +7,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const PORT = 4180;
 const isCI = !!process.env.CI;
+/** CI sets this after `npm run check` has already built dist/, so the build isn't repeated. */
+const useExistingBuild = process.env.E2E_USE_EXISTING_BUILD === '1';
+const preview = `npx vite preview --port ${PORT} --strictPort`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -28,7 +31,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+    command: useExistingBuild ? preview : `npm run build && ${preview}`,
     url: `http://localhost:${PORT}/landwoven/`,
     reuseExistingServer: false,
     timeout: 120_000,
