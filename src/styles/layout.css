@@ -269,6 +269,25 @@
       position: relative;
       gap: var(--space-3);
     }
+
+    /*
+     * Readability wash: the 3D thread and arcade can pass behind the rail. A soft
+     * radial wash of the current --chapter-bg (mixed in sRGB so it matches the page
+     * exactly) fades them out behind the labels. It has no edge to read as a panel, is
+     * decorative only, and leaves the rail's own gold thread and focus rings untouched.
+     */
+    .chapter-rail::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: calc(-1 * var(--space-7)) calc(-1 * var(--space-6));
+      background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--chapter-bg) 90%, transparent) 55%,
+        transparent
+      );
+      pointer-events: none;
+    }
   }
 
   /* ------------------------------------------------------------------- main */
