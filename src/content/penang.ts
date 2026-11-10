@@ -112,6 +112,38 @@ export const PENANG_STREET = {
     floor: { base: 'pg-terracotta', toward: 'mist', amount: 0.55 },
     kerb: { base: 'mist', toward: 'bone', amount: 0.2 },
   } as const satisfies Record<string, ToneMix | ColorToken>,
+  /**
+   * Dusk grade (Step 3.3), applied in the street's own shader on top of the shared scene
+   * lights. The key is a low evening light from the open end of the street, above the
+   * camera's side, so the façades facing the thread catch amber and the far sides and
+   * recesses fall into a cool indigo shade.
+   */
+  lighting: {
+    /** Direction towards the warm key (world space, normalised in the shader). */
+    key: [0.8, 0.5, 0.45],
+    warm: 'pg-ochre',
+    cool: 'pg-sea',
+    /** How far lit surfaces lean amber, and turned-away surfaces lean cool (0 to 1). */
+    warmAmount: 0.75,
+    coolAmount: 0.4,
+    /** Brightness of fully lit surfaces relative to the shared lighting. */
+    keyGain: 1.22,
+    /** Brightness inside the five-foot way at the shopfront, and at wall bases. */
+    recess: 0.62,
+    contact: 0.82,
+    /** Warm spill from the shopfronts (standard and high). */
+    spill: 0.55,
+    /** Warm edge on roofs and gables facing the key (high). */
+    edge: 0.5,
+    /** Aerial depth: how far distant façades ease towards the sky colour, and its level. */
+    haze: 0.4,
+    skyLevel: 0.9,
+  } as const satisfies {
+    key: readonly [number, number, number];
+    warm: ColorToken;
+    cool: ColorToken;
+    [setting: string]: unknown;
+  },
   rows: [
     {
       // Far side, from just before the Penang knot to where the thread turns away.

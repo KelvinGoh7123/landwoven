@@ -10,9 +10,25 @@
  * - floor: a clay tile grid on the five-foot way.
  *
  * Fine patterns fade out with distance from the camera, so they never shimmer when small
- * on screen. Colour variation stays restrained; lighting is unchanged (Step 3.3).
+ * on screen.
+ *
+ * Dusk lighting (Step 3.3) is a grade on the street's own lit colour, so the thread and
+ * the arcade keep the shared scene lights. No extra lights, passes or shadow maps:
+ * - a low warm key from the street end: amber on the surfaces facing it, cool indigo on
+ *   those turned away (all tiers);
+ * - the five-foot way: cool shade deepening towards the recessed shopfronts, and contact
+ *   shading at the base of walls (all tiers);
+ * - a restrained warm spill from the shopfronts onto the walkway floor and soffit
+ *   (standard and high);
+ * - a faint warm edge on roof slopes and gables facing the key (high);
+ * - aerial depth: colour eases towards the dusk sky with distance, inside the existing
+ *   depth-fade window, so distant façades soften before they dissolve (all tiers).
+ * Everything depends only on geometry and the camera, so it is identical scrolling
+ * forwards or backwards.
  */
-import type { WebGLProgramParametersWithUniforms } from 'three';
+import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { PENANG_STREET } from '../../content/penang.ts';
+import { colors, type ColorToken } from '../../styles/tokens.ts';
 import { withFade, type FadeUniform, type OpacityUniform } from '../stageMaterials.ts';
 
 export const SURFACE = { plaster: 0, louvre: 1, boards: 2, tile: 3, floor: 4 } as const;
@@ -21,19 +37,28 @@ export type Surface = (typeof SURFACE)[keyof typeof SURFACE];
 const vertexHead = /* glsl */ `#include <common>
 attribute float aSurface;
 varying float vSurface;
-varying vec3 vStreetWorld;`;
+varying vec3 vStreetWorld;
+varying vec3 vStreetNormal;`;
 
 const vertexBody = /* glsl */ `#include <project_vertex>
 vSurface = aSurface;
 vec4 streetWorld = vec4(transformed, 1.0);
+vec3 streetNormal = objectNormal;
 #ifdef USE_INSTANCING
   streetWorld = instanceMatrix * streetWorld;
+  // Instances are scaled, never rotated: undo the scale for a true world normal.
+  mat3 streetScale = mat3(instanceMatrix);
+  streetNormal /= vec3(dot(streetScale[0], streetScale[0]), dot(streetScale[1], streetScale[1]),
+    dot(streetScale[2], streetScale[2]));
+  streetNormal = streetScale * streetNormal;
 #endif
-vStreetWorld = (modelMatrix * streetWorld).xyz;`;
+vStreetWorld = (modelMatrix * streetWorld).xyz;
+vStreetNormal = normalize(mat3(modelMatrix) * streetNormal);`;
 
 const fragmentHead = /* glsl */ `#include <common>
 varying float vSurface;
 varying vec3 vStreetWorld;
+varying vec3 vStreetNormal;
 float streetHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -84,17 +109,117 @@ const fragmentBody = /* glsl */ `#include <color_fragment>
   diffuseColor.rgb *= shade;
 }`;
 
-/** onBeforeCompile for the street's colour pass: surfaces plus the shared fade. */
-export function streetSurfaces(fade: FadeUniform, opacity: OpacityUniform, groundY: number) {
+const LIGHT = PENANG_STREET.lighting;
+
+/** A token colour as a GLSL vec3 in the linear working space. */
+function glslColor(token: ColorToken) {
+  const { r, g, b } = new Color(colors[token]);
+  return `vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)})`;
+}
+
+const glslFloat = (value: number) => value.toFixed(4);
+
+/**
+ * Signed distance across the nearest row, in that row's frame: 0 on the upper façade
+ * line, negative into the building (the five-foot way spans 0 to -walkwayDepth).
+ */
+function rowFrameGlsl() {
+  const rows = PENANG_STREET.rows
+    .map(
+      ({ frontX, facing }) => `
+  ui = ${glslFloat(facing)} * (p.x - (${glslFloat(frontX)}));
+  d = abs(ui + ${glslFloat(PENANG_STREET.depth / 2)});
+  if (d < best) { best = d; u = ui; }`,
+    )
+    .join('');
+  return `float streetAcross(vec3 p) {
+  float best = 1e3;
+  float u = 1e3;
+  float ui;
+  float d;${rows}
+  return u;
+}`;
+}
+
+const [kx, ky, kz] = LIGHT.key;
+const keyLength = Math.hypot(kx, ky, kz);
+const keyGlsl = `vec3(${[kx, ky, kz].map((v) => glslFloat(v / keyLength)).join(', ')})`;
+
+const lightingHead = /* glsl */ `
+#define STREET_KEY ${keyGlsl}
+#define STREET_WARM ${glslColor(LIGHT.warm)}
+#define STREET_COOL ${glslColor(LIGHT.cool)}
+#define STREET_SKY ${glslColor(PENANG_STREET.materials.sky)}
+${rowFrameGlsl()}`;
+
+const lightingBody = /* glsl */ `{
+  vec3 p = vStreetWorld;
+  vec3 n = normalize(vStreetNormal);
+  float height = p.y - STREET_GROUND;
+  vec3 warmTint = STREET_WARM / max(max(STREET_WARM.r, STREET_WARM.g), STREET_WARM.b);
+  // Half-strength cool: shade reads as dusk, never as a saturated blue.
+  vec3 coolTint = mix(vec3(1.0), STREET_COOL / max(max(STREET_COOL.r, STREET_COOL.g), STREET_COOL.b), 0.5);
+
+  // Low warm key: amber where a surface faces it, cool where it turns away.
+  float key = dot(n, STREET_KEY);
+  // A low sun: upper storeys and roofs catch it, street level stays in cool dusk.
+  float facing = smoothstep(-0.2, 0.9, key) * mix(0.35, 1.0, smoothstep(0.25, 1.7, height));
+  outgoingLight *= mix(mix(vec3(1.0), coolTint, ${glslFloat(LIGHT.coolAmount)}),
+    mix(vec3(1.0), warmTint, ${glslFloat(LIGHT.warmAmount)}) * ${glslFloat(LIGHT.keyGain)}, facing);
+
+  // Five-foot way: sheltered under the upper floor, darker towards the shopfront.
+  float across = streetAcross(p);
+  float inside = clamp(-across / STREET_WALKWAY, 0.0, 1.0);
+  float covered = 1.0 - smoothstep(STREET_STOREY - 0.01, STREET_STOREY + 0.004, height);
+  // Only the walkway itself: not walls deeper in the building, such as an exposed end wall.
+  float walkway = covered * step(-STREET_WALKWAY - 0.03, across);
+  float recess = walkway * smoothstep(0.05, 0.85, inside);
+  outgoingLight *= mix(vec3(1.0), coolTint * ${glslFloat(LIGHT.recess)}, recess);
+  // Contact shading where walls and pillars meet the ground.
+  outgoingLight *= mix(${glslFloat(LIGHT.contact)}, 1.0, smoothstep(0.0, 0.12, height));
+
+#if STREET_LIGHTING >= 1
+  // Warm spill from the shopfronts onto the walkway floor and the soffit above it.
+  float spill = walkway * smoothstep(0.35, 1.0, inside)
+    * max(1.0 - smoothstep(0.0, 0.5, height), step(0.5, -n.y));
+  outgoingLight += warmTint * diffuseColor.rgb * spill * ${glslFloat(LIGHT.spill)};
+#endif
+
+#if STREET_LIGHTING >= 2
+  // Faint warm edge on roof slopes and gables that face the key.
+  if (n.y > 0.3) {
+    float edge = pow(1.0 - abs(dot(n, normalize(cameraPosition - p))), 3.0);
+    outgoingLight += warmTint * outgoingLight * edge * max(key, 0.0) * ${glslFloat(LIGHT.edge)};
+  }
+#endif
+
+  // Aerial depth: ease towards the dusk sky through the far part of the fade window.
+  float viewDistance = length(vViewPosition);
+  float haze = smoothstep(uFade.y, mix(uFade.z, uFade.w, 0.5), viewDistance);
+  outgoingLight = mix(outgoingLight, STREET_SKY * ${glslFloat(LIGHT.skyLevel)}, haze * ${glslFloat(LIGHT.haze)});
+}
+#include <opaque_fragment>`;
+
+/** onBeforeCompile for the street's colour pass: surfaces, dusk lighting and the fade. */
+export function streetSurfaces(fade: FadeUniform, opacity: OpacityUniform) {
   const applyFade = withFade(fade, opacity);
+  const constants = {
+    STREET_GROUND: PENANG_STREET.groundY,
+    STREET_STOREY: PENANG_STREET.groundStorey,
+    STREET_WALKWAY: PENANG_STREET.walkwayDepth,
+  };
   return (shader: WebGLProgramParametersWithUniforms) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', vertexHead)
       .replace('#include <project_vertex>', vertexBody);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', fragmentHead)
+    let fragment = shader.fragmentShader
+      .replace('#include <common>', fragmentHead + lightingHead)
       .replace('#include <color_fragment>', fragmentBody)
-      .replaceAll('STREET_GROUND', groundY.toFixed(4));
+      .replace('#include <opaque_fragment>', lightingBody);
+    for (const [name, value] of Object.entries(constants)) {
+      fragment = fragment.replaceAll(name, glslFloat(value));
+    }
+    shader.fragmentShader = fragment;
     applyFade(shader);
   };
 }

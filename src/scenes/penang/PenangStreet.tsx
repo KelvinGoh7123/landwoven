@@ -383,7 +383,10 @@ export default function PenangStreet({
       transparent: true,
       opacity: S.opacity,
     });
-    material.onBeforeCompile = streetSurfaces(fade, opacity, S.groundY);
+    material.onBeforeCompile = streetSurfaces(fade, opacity);
+    // Lighting detail follows the tier's façade detail: a compile-time define, so the
+    // tiers differ only in shader work, never in passes.
+    material.defines = { STREET_LIGHTING: streetDetail ? 2 : facadeDetail ? 1 : 0 };
     // Writes depth only where the street is substantially visible, so faded-out parts
     // never hide the thread. Transparent, so it sorts after the thread.
     const depth = new MeshLambertMaterial({
