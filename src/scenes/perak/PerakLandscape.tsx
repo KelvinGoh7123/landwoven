@@ -1,7 +1,8 @@
 /**
- * Perak (Chapter 02) environment, Step 4.1 blockout: a stylised river valley with
- * forested ranges and limestone towers that the woven thread runs along. See
- * content/perak.ts for the layout and references, and landscape.ts for the geometry.
+ * Perak (Chapter 02) environment: a stylised river valley with forested ranges and
+ * limestone towers that the woven thread runs along (Step 4.1 blockout, Step 4.2
+ * procedural geological surfaces). See content/perak.ts for the layout and references,
+ * landscape.ts for the geometry and landscapeMaterial.ts for the surfaces.
  *
  * The whole landscape is one merged, vertex-coloured geometry, built once per visit and
  * tier, drawn with a depth-only pre-pass and a flat-shaded colour pass: two draw calls.
@@ -26,6 +27,7 @@ import { PERAK_LANDSCAPE } from '../../content/perak.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import type { OpacityUniform } from '../stageMaterials.ts';
 import { buildLandscape } from './landscape.ts';
+import { withLandscapeSurfaces } from './landscapeMaterial.ts';
 
 const L = PERAK_LANDSCAPE;
 const f = (value: number) => value.toFixed(3);
@@ -61,7 +63,7 @@ export default function PerakLandscape({
 }) {
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const { ridgeSegmentsPerUnit, ridgeRows, towerSides, towerRings } = detail.perak;
+  const { ridgeSegmentsPerUnit, ridgeRows, towerSides, towerRings, surfaceDetail } = detail.perak;
 
   const landscape = useMemo(() => {
     const { geometry } = buildLandscape({
@@ -69,6 +71,7 @@ export default function PerakLandscape({
       ridgeRows,
       towerSides,
       towerRings,
+      surfaceDetail,
     });
     const fade = withLandscapeFade(opacity);
     const material = new MeshStandardMaterial({
@@ -84,7 +87,11 @@ export default function PerakLandscape({
       // would only double the draw calls.
       forceSinglePass: true,
     });
-    material.onBeforeCompile = fade;
+    material.defines = { PERAK_DETAIL: surfaceDetail };
+    material.onBeforeCompile = (shader) => {
+      withLandscapeSurfaces(shader);
+      fade(shader);
+    };
     // Depth only, where the landscape is substantially visible (so faded parts never
     // hide the thread). Transparent, so it sorts after the thread.
     const depth = new MeshLambertMaterial({
@@ -107,7 +114,7 @@ export default function PerakLandscape({
         depth.dispose();
       },
     };
-  }, [ridgeSegmentsPerUnit, ridgeRows, towerSides, towerRings, opacity]);
+  }, [ridgeSegmentsPerUnit, ridgeRows, towerSides, towerRings, surfaceDetail, opacity]);
 
   useEffect(() => () => landscape.dispose(), [landscape]);
   // The chunk arrives after the first frames; draw once it is in the scene.

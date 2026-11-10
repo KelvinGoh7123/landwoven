@@ -157,6 +157,26 @@ export const PERAK_LANDSCAPE = {
   limestone: { base: 'pk-limestone', toward: 'pk-cave', amount: 0.5 } as ToneMix,
   forest: { base: 'pk-jade', toward: 'pk-cave', amount: 0.45 } as ToneMix,
   /**
+   * Procedural surface detail (Step 4.2; see scenes/perak/landscapeMaterial.ts). Tints are
+   * hue-only shifts towards a token (0 none, 1 full); the rest are shading strengths.
+   */
+  surface: {
+    /** Limestone: cool grey (pk-tin) to warm (pk-shaft) mineral variation. */
+    mineralGrey: 0.45,
+    mineralWarm: 0.45,
+    /** Limestone: how far recessed pockets and fractures darken towards pk-cave. */
+    pocketDepth: 0.45,
+    fractures: 0.4,
+    /** Limestone: darkening along vertical erosion runnels. */
+    runnels: 0.22,
+    /** Forest canopy: broad tonal range (plus or minus) and hue breakup towards pk-pond. */
+    canopyBroad: 0.18,
+    canopyHue: 0.35,
+    /** Shade on steep forest slopes, and on rock faces turned downwards. */
+    slopeShade: 0.78,
+    overhangShade: 0.72,
+  },
+  /**
    * A restrained suggestion of the river: a thin flat ribbon on the valley floor that
    * winds near the thread, from beyond the Penang street to the far end of the valley.
    */
@@ -167,7 +187,9 @@ export const PERAK_LANDSCAPE = {
     offset: -1.1,
     meander: 0.4,
     width: 0.14,
+    /** Shallow banks, and the deeper centre of the channel. */
     tone: { base: 'pk-pond', toward: 'pk-cave', amount: 0.35 } as ToneMix,
+    deep: { base: 'pk-pond', toward: 'pk-cave', amount: 0.62 } as ToneMix,
   },
   /**
    * Scroll progress over which the landscape fades in (as the camera leaves the Penang

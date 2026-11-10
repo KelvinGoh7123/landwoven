@@ -1,0 +1,150 @@
+/**
+ * Procedural surface treatment for the Perak valley (Phase 4 Step 4.2). One
+ * MeshStandardMaterial covers the whole landscape; a per-vertex `aSurface` attribute
+ * (kind, value) selects how its colour is modulated, so the geological families read
+ * differently without textures, extra meshes or draw calls:
+ *
+ * - ridge (the granite ranges and foothills under forest): broad canopy tones, a
+ *   gentle hue breakup, darker steep and recessed slopes;
+ * - tower (the limestone hills): pale grey to warm mineral variation, darker recessed
+ *   pockets, a ragged line where the forest gives way to bare rock, and darker faces
+ *   turned downwards; on Standard and High also vertical erosion runnels and fractures,
+ *   on High a fine pitting;
+ * - river: its deeper centre and shallower banks come from the vertex colours (see
+ *   landscape.ts); on Standard and High a slow tonal change along its course.
+ *
+ * `PERAK_DETAIL` (1 low, 2 standard, 3 high) adds layers; every tier shows the same
+ * forms. Fine patterns fade out by their size on screen (`fwidth`), so they never
+ * shimmer when far away or at low pixel density. Everything depends only on world
+ * position and the camera: no time, no animation, identical scrolling either way.
+ */
+import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { PERAK_LANDSCAPE, type ToneMix } from '../../content/perak.ts';
+import { colors, type ColorToken } from '../../styles/tokens.ts';
+
+/** Surface kinds, stored in the first component of `aSurface`. */
+export const SURFACE = { ridge: 0, tower: 1, river: 2 } as const;
+export type SurfaceKind = (typeof SURFACE)[keyof typeof SURFACE];
+
+const S = PERAK_LANDSCAPE.surface;
+
+const glsl = (value: number) => value.toFixed(4);
+const vec3 = ({ r, g, b }: Color) => `vec3(${glsl(r)}, ${glsl(g)}, ${glsl(b)})`;
+const mixTone = ({ base, toward, amount }: ToneMix) =>
+  new Color(colors[base]).lerp(new Color(colors[toward]), amount);
+/** A hue-only tint from a token: its colour scaled to a peak of 1, eased towards white. */
+const tint = (token: ColorToken, amount: number) => {
+  const c = new Color(colors[token]);
+  const peak = Math.max(c.r, c.g, c.b) || 1;
+  return new Color(1, 1, 1).lerp(new Color(c.r / peak, c.g / peak, c.b / peak), amount);
+};
+
+const vertexHead = /* glsl */ `#include <common>
+attribute vec2 aSurface;
+varying vec2 vPkSurface;
+varying vec3 vPkWorld;`;
+
+const vertexBody = /* glsl */ `#include <project_vertex>
+vPkSurface = aSurface;
+vPkWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`;
+
+const fragmentHead = () => /* glsl */ `#include <common>
+#define PK_ROCK ${vec3(mixTone(PERAK_LANDSCAPE.limestone))}
+#define PK_FOREST ${vec3(mixTone(PERAK_LANDSCAPE.forest))}
+#define PK_SHADE ${vec3(new Color(colors['pk-cave']))}
+#define PK_GREY_TINT ${vec3(tint('pk-tin', S.mineralGrey))}
+#define PK_WARM_TINT ${vec3(tint('pk-shaft', S.mineralWarm))}
+#define PK_CANOPY_TINT ${vec3(tint('pk-pond', S.canopyHue))}
+varying vec2 vPkSurface;
+varying vec3 vPkWorld;
+float pkHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float pkNoise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(pkHash(i), pkHash(i + vec3(1, 0, 0)), f.x),
+        mix(pkHash(i + vec3(0, 1, 0)), pkHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(pkHash(i + vec3(0, 0, 1)), pkHash(i + vec3(1, 0, 1)), f.x),
+        mix(pkHash(i + vec3(0, 1, 1)), pkHash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}
+// 1 while a pattern of this frequency spans several pixels, easing to 0 before it can
+// alias (footprint: world units per pixel).
+float pkDetail(float frequency, float footprint) {
+  return 1.0 - smoothstep(0.12, 0.3, footprint * frequency);
+}`;
+
+const fragmentBody = /* glsl */ `#include <color_fragment>
+vec3 pkP = vPkWorld;
+float pkKind = vPkSurface.x;
+float pkFootprint = length(fwidth(pkP));
+// Share of the surface that is forest canopy, and of bare rock (towers only).
+float pkForest = pkKind < 0.5 ? 1.0 : 0.0;
+float pkBare = 0.0;
+{
+  // Canopy: broad tonal patches and a gentle hue breakup (all tiers), then crowns.
+  float canopy = mix(1.0 - ${glsl(S.canopyBroad)}, 1.0 + ${glsl(S.canopyBroad)}, pkNoise(pkP * 0.45 + 1.3));
+#if PERAK_DETAIL >= 2
+  canopy *= mix(1.0, 0.86 + 0.28 * pkNoise(pkP * 3.0 + 4.1), pkDetail(3.0, pkFootprint));
+#endif
+#if PERAK_DETAIL >= 3
+  canopy *= mix(1.0, 0.94 + 0.12 * pkNoise(pkP * 9.0 + 2.7), pkDetail(9.0, pkFootprint));
+#endif
+  vec3 canopyHue = mix(vec3(1.0), PK_CANOPY_TINT, pkNoise(pkP * 0.22 + 8.5));
+
+  if (pkKind < 0.5) {
+    diffuseColor.rgb *= canopy * canopyHue;
+  } else if (pkKind < 1.5) {
+    // Limestone tower. A ragged line where the forest gives way to bare rock.
+    float exposure = vPkSurface.y;
+    float ragged = (pkNoise(pkP * vec3(5.0, 2.5, 5.0)) - 0.5) * 3.6 * exposure * (1.0 - exposure);
+    pkBare = smoothstep(0.38, 0.62, exposure + ragged);
+    pkForest = 1.0 - pkBare;
+    // Pale grey to warm mineral variation, and darker recessed pockets.
+    vec3 rock = PK_ROCK * mix(PK_GREY_TINT, PK_WARM_TINT, pkNoise(pkP * 1.1 + 3.7));
+    float pocket = smoothstep(0.58, 0.82, pkNoise(pkP * vec3(2.4, 1.3, 2.4) + 11.0));
+    rock = mix(rock, PK_SHADE, pocket * ${glsl(S.pocketDepth)});
+#if PERAK_DETAIL >= 2
+    // Vertical erosion runnels (stretched up the walls) and thin fractures.
+    float runnel = pkNoise(vec3(pkP.x * 8.0, pkP.y * 0.7, pkP.z * 8.0));
+    rock *= 1.0 - ${glsl(S.runnels)} * smoothstep(0.5, 0.85, runnel) * pkDetail(8.0, pkFootprint);
+    float fracture = abs(pkNoise(vec3(pkP.x * 4.5, pkP.y * 1.2, pkP.z * 4.5) + 5.0) - 0.5);
+    rock = mix(rock, PK_SHADE,
+      (1.0 - smoothstep(0.0, 0.045, fracture)) * ${glsl(S.fractures)} * pkDetail(20.0, pkFootprint));
+#endif
+#if PERAK_DETAIL >= 3
+    rock *= mix(1.0, 0.93 + 0.14 * pkNoise(pkP * 22.0), pkDetail(22.0, pkFootprint));
+#endif
+    diffuseColor.rgb = mix(PK_FOREST * canopy * canopyHue, rock, pkBare);
+  } else {
+#if PERAK_DETAIL >= 2
+    // River: a slow tonal change along its course.
+    diffuseColor.rgb *= 0.94 + 0.12 * pkNoise(vec3(pkP.x * 0.8, 0.0, pkP.z * 0.35));
+#endif
+  }
+}`;
+
+// After the (flat) normal is known: forest darkens on steep and recessed slopes, rock
+// on faces turned downwards.
+const normalBody = /* glsl */ `#include <normal_fragment_maps>
+{
+  float upness = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+  diffuseColor.rgb *= mix(1.0, mix(${glsl(S.slopeShade)}, 1.04, smoothstep(0.15, 0.85, upness)), pkForest);
+  diffuseColor.rgb *= mix(1.0, mix(${glsl(S.overhangShade)}, 1.0, smoothstep(-0.5, 0.15, upness)), pkBare);
+}`;
+
+/** onBeforeCompile part for the landscape's colour pass (combine with the fade). */
+export function withLandscapeSurfaces(shader: WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', vertexHead)
+    .replace('#include <project_vertex>', vertexBody);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', fragmentHead())
+    .replace('#include <color_fragment>', fragmentBody)
+    .replace('#include <normal_fragment_maps>', normalBody);
+}

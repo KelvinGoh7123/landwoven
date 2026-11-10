@@ -50,6 +50,7 @@ describe('QUALITY settings', () => {
         q.penang.shutterLeaves + Number(q.penang.facadeDetail) + Number(q.penang.streetDetail),
         q.perak.ridgeSegmentsPerUnit * q.perak.ridgeRows,
         q.perak.towerSides * q.perak.towerRings,
+        q.perak.surfaceDetail,
       ];
     };
     const [low, standard, high] = QUALITY_TIERS.map(cost);

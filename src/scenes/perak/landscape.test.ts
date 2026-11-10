@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QUALITY, QUALITY_TIERS } from '../../engine/quality.ts';
 import { buildLandscape } from './landscape.ts';
+import { SURFACE } from './landscapeMaterial.ts';
 
 describe('buildLandscape', () => {
   const built = QUALITY_TIERS.map((tier) => buildLandscape(QUALITY[tier].perak));
@@ -13,10 +14,15 @@ describe('buildLandscape', () => {
     expect(triangles[1]).toBeLessThan(triangles[2] ?? 0);
   });
 
-  it('produces finite geometry with a colour per vertex', () => {
+  it('produces finite geometry with a colour and surface data per vertex', () => {
     for (const { geometry } of built) {
       const position = geometry.getAttribute('position');
       expect(geometry.getAttribute('color').count).toBe(position.count);
+      // Every surface kind the material distinguishes is present: ranges, towers, river.
+      const surface = geometry.getAttribute('aSurface');
+      expect(surface.count).toBe(position.count);
+      const kinds = new Set(Array.from({ length: surface.count }, (_, i) => surface.getX(i)));
+      expect([...kinds].sort()).toEqual(Object.values(SURFACE).sort());
       expect(Array.from(position.array).every(Number.isFinite)).toBe(true);
       geometry.dispose();
     }

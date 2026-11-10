@@ -17,6 +17,7 @@ import {
 } from '../../content/perak.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import { colors } from '../../styles/tokens.ts';
+import { SURFACE, type SurfaceKind } from './landscapeMaterial.ts';
 
 type Detail = QualitySettings['perak'];
 
@@ -25,15 +26,21 @@ const L = PERAK_LANDSCAPE;
 export const tone = ({ base, toward, amount }: ToneMix) =>
   new Color(colors[base]).lerp(new Color(colors[toward]), amount);
 
-/** Collects vertices, colours and triangles for one merged geometry. */
+/**
+ * Collects vertices, colours, surface data and triangles for one merged geometry. The
+ * surface pair (kind, value) drives the procedural material: the value is the rock
+ * exposure on towers and the depth across the river channel (0 bank, 1 centre).
+ */
 class Builder {
   positions: number[] = [];
   colours: number[] = [];
+  surfaces: number[] = [];
   indices: number[] = [];
 
-  vertex(x: number, y: number, z: number, colour: Color) {
+  vertex(x: number, y: number, z: number, colour: Color, kind: SurfaceKind, value = 0) {
     this.positions.push(x, y, z);
     this.colours.push(colour.r, colour.g, colour.b);
+    this.surfaces.push(kind, value);
     return this.positions.length / 3 - 1;
   }
 
@@ -53,6 +60,7 @@ class Builder {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(this.colours, 3));
+    geometry.setAttribute('aSurface', new Float32BufferAttribute(this.surfaces, 2));
     geometry.setIndex(this.indices);
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
@@ -117,6 +125,7 @@ function ridge(builder: Builder, spec: RidgeSpec, detail: Detail) {
         L.groundY - 0.06 + height * profile,
         point.z + (nz / norm) * u,
         colour,
+        SURFACE.ridge,
       );
     }
   }
@@ -170,18 +179,26 @@ function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
         L.groundY - 0.04 + y,
         spec.z + spec.lean[1] * lean + Math.sin(theta) * radius * lump * 0.9,
         colour,
+        SURFACE.tower,
+        exposed,
       );
     }
   }
   builder.grid(first, rings, sides);
 }
 
-/** The river: a thin flat ribbon just above the valley floor. */
+/**
+ * The river: a thin flat ribbon just above the valley floor, three vertices across, so
+ * the channel is deeper in tone at its centre than at its banks, with a slow change in
+ * depth along its course.
+ */
 function river(builder: Builder, detail: Detail) {
   const { from, to, offset, meander, width } = L.river;
   const length = from - to;
   const columns = Math.max(8, Math.round(length * detail.ridgeSegmentsPerUnit));
-  const colour = tone(L.river.tone);
+  const bank = tone(L.river.tone);
+  const deep = tone(L.river.deep);
+  const centreColour = new Color();
   const first = builder.positions.length / 3;
   const centre = (z: number) => threadPoint(z)[0] + offset + Math.sin(z * 0.45 + 1.2) * meander;
   for (let c = 0; c <= columns; c += 1) {
@@ -193,16 +210,20 @@ function river(builder: Builder, detail: Detail) {
     const across = (width / 2) * (0.85 + 0.15 * Math.sin(z * 1.3));
     // Narrow at both ends, so the river fades into the valley rather than stopping.
     const ends = Math.min(1, (c / columns) * 8, (1 - c / columns) * 8);
-    for (const sign of [-1, 1]) {
+    // Deeper reaches and shallower ones alternate slowly along the course.
+    centreColour.copy(bank).lerp(deep, 0.75 + 0.25 * Math.sin(z * 0.37 + 0.8));
+    for (const sign of [-1, 0, 1]) {
       builder.vertex(
         x + sign * across * ends * (0.05 / norm),
         L.groundY + 0.01,
         z + sign * across * ends * (dx / norm),
-        colour,
+        sign === 0 ? centreColour : bank,
+        SURFACE.river,
+        sign === 0 ? 1 : 0,
       );
     }
   }
-  builder.grid(first, columns, 1);
+  builder.grid(first, columns, 2);
 }
 
 export interface LandscapeParts {
