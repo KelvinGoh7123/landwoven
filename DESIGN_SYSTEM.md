@@ -54,16 +54,18 @@ The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpu
 | `--pg-lantern`    | `#D8452F` | Lanterns (emissive)      |
 | `--pg-sea`        | `#3B5B6E` | Strait water             |
 
-**Perak: The Echoes of Time** (limestone, jade mist, tin)
+**Perak: The Echoes of Time** (Lenggong Valley: forested granite ranges, limestone, jade mist)
 
-| Token            | Hex       | Role                  |
-| ---------------- | --------- | --------------------- |
-| `--pk-limestone` | `#BFB8A8` | Karst rock            |
-| `--pk-jade`      | `#3F6B5C` | Vegetation, mist tint |
-| `--pk-tin`       | `#7D8288` | Dredge, metal         |
-| `--pk-cave`      | `#1E2420` | Cave darkness         |
-| `--pk-shaft`     | `#F0E3C0` | Light shaft           |
-| `--pk-pond`      | `#5E6E63` | Mining pond           |
+| Token            | Hex       | Role                                                    |
+| ---------------- | --------- | ------------------------------------------------------- |
+| `--pk-limestone` | `#BFB8A8` | Bare limestone walls of the towers                      |
+| `--pk-jade`      | `#3F6B5C` | Forest on the ranges and tower tops, mist tint          |
+| `--pk-tin`       | `#7D8288` | Weathered grey stone and mineral surfaces (legacy name) |
+| `--pk-cave`      | `#1E2420` | Chapter background, deep shade in the valley            |
+| `--pk-shaft`     | `#F0E3C0` | Pale light, chapter accent                              |
+| `--pk-pond`      | `#5E6E63` | River water, hazy far ridges (legacy name)              |
+
+`pk-tin` and `pk-pond` are legacy names from the superseded Kinta Valley concept (PROJECT_PLAN.md §8), kept for compatibility; their colour values are unchanged.
 
 **Kuala Lumpur: Between Two Worlds** (muddy confluence, night)
 
@@ -236,13 +238,13 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 
 ## 9. 3D art direction
 
-|                  | Penang                              | Perak                                | Kuala Lumpur                             |
-| ---------------- | ----------------------------------- | ------------------------------------ | ---------------------------------------- |
-| Time of day      | Dusk                                | Misty morning → afternoon            | Blue hour → night                        |
-| Key light        | Warm low sun + lantern points       | Soft overcast + a single cave shaft  | Cool moon + tungsten windows             |
-| Fog              | Light, `--pg-indigo`                | Heavy volumetric-style, `--pk-jade`  | Light haze, `--kl-night`                 |
-| Materials        | Matte painted plaster, clay, timber | Rough stone, rusted tin, still water | Brick, plaster, glass (fake reflections) |
-| Signature motion | Lantern sway, water ripples         | Drifting mist, dripping particles    | Window lights blinking on, river flow    |
+|                  | Penang                              | Perak                                           | Kuala Lumpur                             |
+| ---------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------- |
+| Time of day      | Dusk                                | Misty morning → afternoon                       | Blue hour → night                        |
+| Key light        | Warm low sun + lantern points       | Soft overcast over the valley                   | Cool moon + tungsten windows             |
+| Fog              | Light, `--pg-indigo`                | Valley haze, `--pk-jade` (off on low tier)      | Light haze, `--kl-night`                 |
+| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water | Brick, plaster, glass (fake reflections) |
+| Signature motion | Lantern sway, water ripples         | Drifting valley mist                            | Window lights blinking on, river flow    |
 
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Thread in 3D:** an emissive gold tube with a soft additive glow (a sprite halo, not bloom on low), which is always the brightest element on screen.

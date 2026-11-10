@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-10_
 
-## Current phase: **3 — Penang** complete and merged locally into `main`. Phase 4 (Perak) has not started.
+## Current phase: **4 — Perak** underway on `feat/phase-4-perak` (Step 4.1 and the Lenggong editorial alignment committed; Step 4.2 not started)
 
-Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de`.
+Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de`; `main` is unchanged since, at `ac3741b`.
 
 | #   | Phase                             | Branch                       | Status                                                           |
 | --- | --------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
@@ -12,9 +12,27 @@ Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-fo
 | 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)         |
 | 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`) |
 | 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`) |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | ⚪ Not started                                                   |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟡 In progress (Step 4.1 committed)                              |
 | 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | ⚪ Not started                                                   |
 | 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang poster)             |
+
+## Phase 4 log: Perak (in progress, 2026-11-10)
+
+Phase 4 runs on `feat/phase-4-perak`, branched from `main` at `ac3741b`. It is not merged.
+
+**Setting decision:** the chapter's approved setting is the **Lenggong Valley** (_The Echoes of Time_): its ancient landscape, prehistoric human activity and archaeological heritage. The original Kinta Valley concept (karst, a cave light shaft, a tin dredge and mining pond, old-town arches) is superseded for this chapter; see PROJECT_PLAN.md §3.3 and §8.
+
+| Step      | Hash        | Message                                                    |
+| --------- | ----------- | ---------------------------------------------------------- |
+| 4.1       | `11c5603`   | `feat(3d): build perak lenggong landscape blockout`        |
+| Alignment | `295d8bc`   | `fix(story): align perak narrative with lenggong heritage` |
+| Alignment | this commit | `docs: align perak plan and design system with lenggong`   |
+
+- **Step 4.1 (committed, `11c5603787cb4f12f7e3cf1e2dc83113c7f3da81`):** a stylised valley blockout with layered forested ranges, foothills, four limestone towers and a narrow river beside the thread, one lazily loaded chunk, two draw calls, the same forms in every tier. Verified with `npm run check` (131 tests), `npm run test:e2e` (10/10) and real-WebGL checks at 360 and 1440 px. The Perak frame draws 13,480 / 26,628 / 43,052 triangles (low / standard / high) in 6 draw calls (4 before), renders nothing while idle, and the chunk is 2.13 KB gzip.
+- **Editorial alignment (completed):** the Lenggong editorial rewrite is committed (`295d8bc3de4ab823526f6300ed7520b599b7866e`): a new provisional Perak lede and four beats sourced from UNESCO and the Department of National Heritage Malaysia, with UNESCO's dates and rankings attributed to it, and a hero lede that no longer mentions tin. PROJECT_PLAN.md (§3.3, the Phase 4 row and §8) and DESIGN_SYSTEM.md (the Perak palette roles and 3D art direction, with `pk-tin` and `pk-pond` kept as legacy names) are aligned in the docs commit. `npm run check` passed with 132 tests and `npm run test:e2e` 10/10 before the final terminology edits; focused story tests, typecheck, lint and formatting passed after them. Perak stays `provisional`.
+- **Not started:** Steps 4.2 (materials and geological detail), 4.3 (atmosphere and depth) and 4.4 (archaeological storytelling and accessible interaction).
+
+**Accepted for now (review in Step 4.2):** one limestone tower is cropped at the desktop edge; a faint tower and ridge sit behind mobile story content; a dim tower shows behind Beat 04 on the way to Kuala Lumpur; the high tier's Perak frame is heavier than Penang's.
 
 ## Phase 3 log: Penang (2026-11-10)
 
