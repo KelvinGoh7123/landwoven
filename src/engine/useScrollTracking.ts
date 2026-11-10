@@ -5,8 +5,9 @@
  *
  * The reference point is the vertical centre of the viewport, the same line the
  * chapter indicator has always used. Section offsets are re-measured on every
- * ScrollTrigger refresh (resize, orientation change, and after web fonts load), so
- * progress is a pure function of the scroll position.
+ * ScrollTrigger refresh (resize, orientation change, after web fonts load, and when a
+ * section's own height changes, e.g. a heritage panel opening), so progress is a pure
+ * function of the scroll position and the current layout.
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -94,8 +95,36 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
       if (!cancelled) ScrollTrigger.refresh();
     });
 
+    // In-page reflow (content opening or closing inside a section) changes section
+    // heights without a window resize. Re-measure through the same ScrollTrigger refresh,
+    // at most once per frame, and only when a height really differs from the last
+    // measurement: the observer's first report and unchanged sizes cost nothing, and a
+    // refresh only reads layout, so it cannot trigger itself.
+    let frame = 0;
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver((entries) => {
+            const changed = entries.some((entry) => {
+              const box = boxes.find(({ id }) => id === entry.target.id);
+              const height = entry.target.getBoundingClientRect().height;
+              return !box || Math.abs(box.height - height) > 0.5;
+            });
+            if (!changed || frame) return;
+            frame = requestAnimationFrame(() => {
+              frame = 0;
+              if (!cancelled) ScrollTrigger.refresh();
+            });
+          });
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) observer?.observe(el);
+    }
+
     return () => {
       cancelled = true;
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
       ctx.revert(); // Kills the trigger; safe under StrictMode's double effects.
     };
   }, [key]);

@@ -25,7 +25,10 @@ describe('story sections', () => {
     render(<App />);
     for (const chapter of volume01.chapters) {
       const section = document.getElementById(chapter.id) as HTMLElement;
-      const headings = within(section).getAllByRole('heading');
+      // Heritage feature headings belong to their own labelled group (HeritageFeatures).
+      const headings = within(section)
+        .getAllByRole('heading')
+        .filter((heading) => !heading.closest('.features'));
       expect(headings[0]?.tagName).toBe('H2');
       expect(headings.slice(1).map((h) => [h.tagName, h.textContent])).toEqual(
         chapterContent[chapter.id].beats.map((beat) => ['H3', beat.heading]),
@@ -36,8 +39,9 @@ describe('story sections', () => {
 
   it('marks Malay terms with lang="ms"', () => {
     render(<App />);
-    const term = screen.getByText('kaki lima');
-    expect(term).toHaveAttribute('lang', 'ms');
+    const terms = screen.getAllByText('kaki lima');
+    expect(terms.length).toBeGreaterThan(0);
+    for (const term of terms) expect(term).toHaveAttribute('lang', 'ms');
   });
 
   it('the hero’s Begin link leads to the first chapter', async () => {

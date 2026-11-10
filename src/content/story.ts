@@ -6,6 +6,7 @@
  * each chapter's phase. Chapter identity (number, place, title) stays in volume01.ts.
  */
 import type { ChapterId } from '../styles/tokens.ts';
+import { penangFeatures, type HeritageFeature } from './heritage.ts';
 
 /** Inline text; `{ ms }` marks a Malay term so it is announced with lang="ms". */
 export type RichText = ReadonlyArray<string | { ms: string }>;
@@ -21,6 +22,8 @@ export interface Beat {
 export interface ChapterContent {
   lede: RichText;
   beats: readonly Beat[];
+  /** Optional sourced heritage features, shown after the chapter opening (heritage.ts). */
+  features?: readonly HeritageFeature[];
 }
 
 export const PROVISIONAL_NOTE =
@@ -36,6 +39,7 @@ export const hero = {
 
 export const chapterContent: Record<ChapterId, ChapterContent> = {
   penang: {
+    features: penangFeatures,
     lede: [
       'George Town grew as a trading port on the Strait of Malacca. Its shophouse streets, clan jetties and painted walls hold the memory of the communities who arrived by sea.',
     ],

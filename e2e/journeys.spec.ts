@@ -51,7 +51,7 @@ test('chapter links update the hash, focus and active chapter, and follow back/f
       page.evaluate(() => {
         const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
         const top = document.getElementById('kuala-lumpur')?.getBoundingClientRect().top ?? NaN;
-        return Math.round(top - padding);
+        return Math.round(top - padding) || 0; // a sub-pixel offset can round to -0
       }),
     )
     .toBe(0);

@@ -480,6 +480,167 @@
     margin-block-start: var(--space-4);
   }
 
+  /* ------------------------------------------------------- heritage features */
+
+  /*
+   * Heritage features (Step 3.4): a compact editorial disclosure beside the Penang
+   * street. A palette-aware wash (like the text scrims) keeps it legible over the stage;
+   * it sits in the left column on wide screens so the street stays visible on the right.
+   */
+  .features {
+    --features-wash: color-mix(in oklab, var(--chapter-bg) 88%, transparent);
+    max-inline-size: 34rem;
+    margin-block-end: var(--space-section);
+    padding: var(--space-6) var(--space-5);
+    border-block-start: var(--line-thread) solid var(--thread-gold);
+    background-color: var(--features-wash);
+    box-shadow: 0 0 var(--space-5) var(--space-3) var(--features-wash);
+  }
+
+  .features__heading {
+    margin-block-start: var(--space-3);
+    font-size: var(--step-2);
+  }
+
+  .features__note {
+    margin-block-start: var(--space-4);
+    font-size: var(--step--1);
+  }
+
+  .features__list {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .features__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    inline-size: 100%;
+    min-block-size: var(--target-min);
+    padding: var(--space-2) var(--space-4);
+    border: var(--line-hairline) solid var(--hairline-color);
+    border-inline-start: var(--line-thread) solid transparent;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-weave);
+  }
+
+  .features__toggle:hover {
+    border-color: currentColor;
+  }
+
+  /* Open: the gold thread on the leading edge, plus aria-expanded for assistive tech. */
+  .features__toggle[aria-expanded='true'] {
+    border-color: currentColor;
+    border-inline-start-color: var(--thread-gold);
+  }
+
+  .features__number {
+    flex: none;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--step-1);
+    line-height: 1;
+  }
+
+  .features__title {
+    font-size: var(--step-0);
+  }
+
+  /*
+   * Only the open panel (or, when none is open, the one-line prompt) takes space, so the
+   * closed block stays compact. Closed panels use the hidden attribute: out of layout,
+   * focus and the accessibility tree.
+   */
+  .features__panels {
+    margin-block-start: var(--space-5);
+  }
+
+  .features__prompt {
+    font-size: var(--step--1);
+  }
+
+  .features__panel-title {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+  }
+
+  .features__label {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  /* "open in a new tab": the visible counterpart of each link's screen-reader note. */
+  .features__label-note {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .features__in-scene {
+    margin-block-start: var(--space-3);
+    font-size: var(--step--1);
+  }
+
+  .features__in-scene .features__label {
+    margin-inline-end: var(--space-2);
+  }
+
+  .features__body {
+    max-inline-size: var(--measure);
+    margin-block-start: var(--space-4);
+  }
+
+  .features__panel > .features__label {
+    margin-block-start: var(--space-5);
+  }
+
+  .features__sources {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+    padding: 0;
+    list-style: none;
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+
+  .features__sources a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--line-hairline);
+    text-underline-offset: 0.2em;
+  }
+
+  .features__sources a:hover {
+    text-decoration-color: var(--thread-gold);
+    text-decoration-thickness: var(--line-thread);
+  }
+
+  .features__close {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    margin-block-start: var(--space-5);
+    padding-inline: var(--space-4);
+    border: var(--line-hairline) solid currentColor;
+    background-color: transparent;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
   /* ----------------------------------------------------------- epilogue */
 
   .epilogue {

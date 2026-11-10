@@ -31,7 +31,14 @@ import {
 import { PENANG_STREET, type ShophouseRow, type ToneMix } from '../../content/penang.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
-import { withFade, type FadeUniform, type OpacityUniform } from '../stageMaterials.ts';
+import { penangFeatures, type FeatureHighlight } from '../../content/heritage.ts';
+import { featureStore } from '../../engine/featureStore.ts';
+import {
+  createOpacityUniform,
+  withFade,
+  type FadeUniform,
+  type OpacityUniform,
+} from '../stageMaterials.ts';
 import { streetSurfaces, SURFACE, type Surface } from './streetMaterial.ts';
 
 /** A placed unit shape: centre (base centre for prisms), size, colour and surface. */
@@ -67,6 +74,15 @@ function prismGeometry() {
 }
 
 const S = PENANG_STREET;
+
+/** Shader index of each feature highlight (see streetMaterial.ts). */
+const HIGHLIGHT_INDEX: Record<FeatureHighlight, number> = { walkway: 0, shutters: 1, materials: 2 };
+
+/** The highlight for the heritage feature open in the DOM panel, or -1 for none. */
+function featureHighlight(id: string | null) {
+  const feature = penangFeatures.find((entry) => entry.id === id);
+  return feature ? HIGHLIGHT_INDEX[feature.highlight] : -1;
+}
 const sky = new Color(colors[S.materials.sky]);
 
 /** A palette mix, toned towards the dusk sky (by `S.dusk` plus `extraDusk`). */
@@ -262,7 +278,9 @@ function buildStreet(detail: QualitySettings['penang']) {
       }
 
       if (detail.streetDetail) {
-        // Shuttered shop windows either side of the door, a plaster door surround, the
+        // Shop windows either side of the door, closed by solid boarded timber shutters
+        // (under the five-foot way they are solid, not louvred: SAP fig. D3.1), a plaster
+        // door surround, the
         // clay-tiled walkway floor with a granite kerb, and a ridge cap.
         const shopWidth = w * S.shopWindow.widthShare;
         const shopH = S.shopWindow.sill + S.shopWindow.height / 2;
@@ -274,7 +292,7 @@ function buildStreet(detail: QualitySettings['penang']) {
             zc,
             [0.016, S.shopWindow.height, shopWidth],
             shutter,
-            SURFACE.louvre,
+            SURFACE.boards,
           );
           box(
             shopFront + 0.012,
@@ -371,6 +389,8 @@ export default function PenangStreet({
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
   const { shutterLeaves, facadeDetail, streetDetail } = detail.penang;
+  // Mirrors the heritage feature open in the DOM panel (a scalar uniform, set on change).
+  const feature = useMemo(() => createOpacityUniform(featureHighlight(featureStore.get())), []);
 
   const street = useMemo(() => {
     const { boxes, prisms } = buildStreet({ shutterLeaves, facadeDetail, streetDetail });
@@ -383,7 +403,7 @@ export default function PenangStreet({
       transparent: true,
       opacity: S.opacity,
     });
-    material.onBeforeCompile = streetSurfaces(fade, opacity);
+    material.onBeforeCompile = streetSurfaces(fade, opacity, feature);
     // Lighting detail follows the tier's façade detail: a compile-time define, so the
     // tiers differ only in shader work, never in passes.
     material.defines = { STREET_LIGHTING: streetDetail ? 2 : facadeDetail ? 1 : 0 };
@@ -406,7 +426,7 @@ export default function PenangStreet({
         depth.dispose();
       },
     };
-  }, [shutterLeaves, facadeDetail, streetDetail, fade, opacity]);
+  }, [shutterLeaves, facadeDetail, streetDetail, fade, opacity, feature]);
 
   useEffect(
     () => () => {
@@ -417,6 +437,15 @@ export default function PenangStreet({
   );
   // The chunk arrives after the first frames; draw once it is in the scene.
   useLayoutEffect(() => invalidate(), [street, invalidate]);
+  // A chosen feature changes one uniform and requests a single frame: no animation.
+  useEffect(
+    () =>
+      featureStore.subscribe(() => {
+        feature.set(featureHighlight(featureStore.get()));
+        invalidate();
+      }),
+    [feature, invalidate],
+  );
   // Skip the draw calls whenever the street is fully faded out (most of the journey).
   useFrame(() => {
     if (group.current) group.current.visible = opacity.value > 0.001;

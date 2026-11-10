@@ -22,7 +22,9 @@
  *   (standard and high);
  * - a faint warm edge on roof slopes and gables facing the key (high);
  * - aerial depth: colour eases towards the dusk sky with distance, inside the existing
- *   depth-fade window, so distant façades soften before they dissolve (all tiers).
+ *   depth-fade window, so distant façades soften before they dissolve (all tiers);
+ * - heritage features (Step 3.4): the feature chosen in the DOM panel is gently lifted,
+ *   decorative only.
  * Everything depends only on geometry and the camera, so it is identical scrolling
  * forwards or backwards.
  */
@@ -150,6 +152,7 @@ const lightingHead = /* glsl */ `
 #define STREET_WARM ${glslColor(LIGHT.warm)}
 #define STREET_COOL ${glslColor(LIGHT.cool)}
 #define STREET_SKY ${glslColor(PENANG_STREET.materials.sky)}
+uniform float uStreetFeature;
 ${rowFrameGlsl()}`;
 
 const lightingBody = /* glsl */ `{
@@ -193,6 +196,17 @@ const lightingBody = /* glsl */ `{
   }
 #endif
 
+  // Heritage feature highlight (Step 3.4, decorative): the chosen feature warms a little
+  // and the rest of the street steps back. uStreetFeature: -1 none, 0 walkway,
+  // 1 shutters, 2 plaster and terracotta.
+  if (uStreetFeature > -0.5) {
+    float picked = uStreetFeature < 0.5 ? walkway
+      : uStreetFeature < 1.5 ? step(0.5, vSurface) * step(vSurface, 1.5)
+      : max(step(vSurface, 0.5), step(2.5, vSurface) * step(vSurface, 3.5));
+    outgoingLight *= mix(vec3(${glslFloat(LIGHT.highlightDim)}),
+      vec3(1.0) + warmTint * ${glslFloat(LIGHT.highlightLift)}, picked);
+  }
+
   // Aerial depth: ease towards the dusk sky through the far part of the fade window.
   float viewDistance = length(vViewPosition);
   float haze = smoothstep(uFade.y, mix(uFade.z, uFade.w, 0.5), viewDistance);
@@ -201,7 +215,11 @@ const lightingBody = /* glsl */ `{
 #include <opaque_fragment>`;
 
 /** onBeforeCompile for the street's colour pass: surfaces, dusk lighting and the fade. */
-export function streetSurfaces(fade: FadeUniform, opacity: OpacityUniform) {
+export function streetSurfaces(
+  fade: FadeUniform,
+  opacity: OpacityUniform,
+  feature: OpacityUniform,
+) {
   const applyFade = withFade(fade, opacity);
   const constants = {
     STREET_GROUND: PENANG_STREET.groundY,
@@ -220,6 +238,7 @@ export function streetSurfaces(fade: FadeUniform, opacity: OpacityUniform) {
       fragment = fragment.replaceAll(name, glslFloat(value));
     }
     shader.fragmentShader = fragment;
+    shader.uniforms.uStreetFeature = feature;
     applyFade(shader);
   };
 }

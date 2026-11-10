@@ -105,7 +105,7 @@ export const PENANG_STREET = {
     trim: { base: 'paper', toward: 'bone', amount: 0.4 },
     /** Weathered lime wash on exposed party walls. */
     partyWall: { base: 'bone', toward: 'mist', amount: 0.3 },
-    /** Warm timber: louvred shutters, and the darker doors. */
+    /** Warm timber: louvred upper shutters and solid shop shutters, and the darker doors. */
     shutter: { base: 'pg-ochre', toward: 'ink-soft', amount: 0.52 },
     door: { base: 'pg-ochre', toward: 'ink-soft', amount: 0.68 },
     /** Worn clay floor tiles of the five-foot way, with a granite kerb. */
@@ -138,6 +138,9 @@ export const PENANG_STREET = {
     /** Aerial depth: how far distant façades ease towards the sky colour, and its level. */
     haze: 0.4,
     skyLevel: 0.9,
+    /** Heritage feature highlight: the rest of the street dims, the chosen part lifts. */
+    highlightDim: 0.78,
+    highlightLift: 0.28,
   } as const satisfies {
     key: readonly [number, number, number];
     warm: ColorToken;

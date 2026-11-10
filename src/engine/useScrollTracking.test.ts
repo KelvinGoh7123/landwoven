@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { sectionProgress } from './useScrollTracking.ts';
+import { renderHook } from '@testing-library/react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sectionProgress, useScrollTracking } from './useScrollTracking.ts';
 
 const sections = [
   { id: 'hero', top: 0, height: 800 },
@@ -26,5 +28,51 @@ describe('sectionProgress', () => {
     expect(sectionProgress(-50, sections)).toEqual({ progress: 0, sectionId: 'hero' });
     expect(sectionProgress(5000, sections)).toEqual({ progress: 3, sectionId: 'perak' });
     expect(sectionProgress(0, [])).toEqual({ progress: 0, sectionId: null });
+  });
+});
+
+describe('useScrollTracking re-measuring', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('refreshes once when a section height changes in place, and stops observing on unmount', async () => {
+    let report: ResizeObserverCallback = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          report = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect = disconnect;
+      },
+    );
+    document.body.innerHTML = '<section id="a"></section><section id="b"></section>';
+    const section = document.getElementById('a') as HTMLElement;
+    let height = 400;
+    section.getBoundingClientRect = () => ({ top: 0, height }) as DOMRect;
+    const refresh = vi.spyOn(ScrollTrigger, 'refresh').mockImplementation(() => {});
+    const { unmount } = renderHook(() => useScrollTracking(['a', 'b']));
+    const resized = () =>
+      report([{ target: section } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+    resized(); // the observer's first report: same height as measured
+    await nextFrame();
+    expect(refresh).not.toHaveBeenCalled();
+
+    height = 900; // a panel opened inside the section
+    resized();
+    resized();
+    await nextFrame();
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
   });
 });
