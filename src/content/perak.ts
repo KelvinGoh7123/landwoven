@@ -1,0 +1,178 @@
+/**
+ * Perak (Chapter 02) landscape blockout (Phase 4 Step 4.1): a valley the woven thread
+ * runs along, in the spirit of the Lenggong Valley.
+ *
+ * An original, stylised interpretation, not a geographically exact model of the valley
+ * or of any archaeological site. It keeps to the landscape's broad character only: a
+ * broad valley floor with a river, enclosed by long forested granite ranges, and a few
+ * steep-walled, round-topped limestone towers standing out of it, with pockets of forest
+ * at their feet and on their tops. Two families of form are kept apart: the ranges are
+ * long, soft, rounded ridges (granite under forest); the limestone towers are short,
+ * near-vertical masses. No caves, artefacts, buildings or people.
+ *
+ * References: UNESCO World Heritage Centre, "Archaeological Heritage of the Lenggong
+ * Valley" (https://whc.unesco.org/en/list/1396/), and its nomination dossier
+ * (https://whc.unesco.org/uploads/nominations/1396.pdf), which describe a valley at about
+ * 100 m above sea level between the higher, granitic Titiwangsa Range and the lower
+ * Bintang Range (also granite), the Perak River with its little islands and tributaries
+ * flowing through it, pockets of tropical rainforest around the limestone massifs, and
+ * exposed limestone massifs with "steep-to-vertical walls with rounded tops".
+ *
+ * World layout: the Perak knot is at z = -22 (x ≈ 1.6). The camera looks down on it from
+ * the +x side, so the higher range runs along the far (-x) side as the backdrop, the
+ * lower range closes the valley beyond the knot on the +x side, and the limestone towers
+ * stand on the valley floor behind the thread. Foreground hills stay low, at the frame
+ * edges, so nothing rises between the camera and the knot or behind the headings.
+ */
+import type { ColorToken } from '../styles/tokens.ts';
+
+/** A colour mixed from two tokens: `base` moved towards `toward` by `amount` (0 to 1). */
+export interface ToneMix {
+  base: ColorToken;
+  toward: ColorToken;
+  amount: number;
+}
+
+/**
+ * A ridge: a crest line through [x, z, height above ground] points (smoothly
+ * interpolated), with flanks falling to the valley floor `front` units towards the
+ * valley (+side) and `back` units away from it.
+ */
+export interface RidgeSpec {
+  crest: readonly (readonly [number, number, number])[];
+  front: number;
+  back: number;
+  /** Which way the valley lies from the crest: 1 or -1 (flips the flank widths). */
+  side: 1 | -1;
+  /** Amplitude of the crest's undulation, world units. */
+  roughness: number;
+  /** Deterministic phase for the undulation, so ridges never repeat each other. */
+  seed: number;
+  foot: ToneMix;
+  crestTone: ToneMix;
+}
+
+/** A limestone tower: base centre on the valley floor, radius at the walls, height. */
+export interface TowerSpec {
+  x: number;
+  z: number;
+  radius: number;
+  height: number;
+  /** Slight lean of the top, world units along x and z. */
+  lean: readonly [number, number];
+  seed: number;
+}
+
+export const PERAK_LANDSCAPE = {
+  /** Valley floor, just below the thread (which runs at y ≈ -1.8 here). */
+  groundY: -2.3,
+  /**
+   * Like the Penang street, the landscape is a soft silhouette that dissolves into the
+   * Perak palette behind the canvas and stays quieter than the thread.
+   */
+  opacity: 0.55,
+  /**
+   * Its own distance window from the camera, wider than the thread's: [start, end] of the
+   * near dissolve (so nothing fills the lens on the way in) and of the far horizon.
+   */
+  depth: { near: [0.6, 2.4], far: [22, 34] },
+  /** Ranges, back to front. */
+  ridges: [
+    {
+      // The higher range: the long backdrop on the far side of the valley.
+      crest: [
+        [-10, -12, 2.4],
+        [-12.5, -20, 3.4],
+        [-13, -28, 3],
+        [-11.5, -36, 3.6],
+        [-8, -44, 2.8],
+      ],
+      front: 5.5,
+      back: 4,
+      side: 1,
+      roughness: 0.55,
+      seed: 0.7,
+      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.7 },
+      crestTone: { base: 'pk-pond', toward: 'pk-cave', amount: 0.35 },
+    },
+    {
+      // The lower range, closing the valley beyond the knot on the near side.
+      crest: [
+        [10, -26, 2.4],
+        [9, -34, 3.2],
+        [5, -41, 2.8],
+        [-1, -46, 3],
+      ],
+      front: 4.5,
+      back: 3,
+      side: -1,
+      roughness: 0.4,
+      seed: 2.3,
+      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.7 },
+      crestTone: { base: 'pk-pond', toward: 'pk-cave', amount: 0.3 },
+    },
+    {
+      // Forested foothills between the valley floor and the higher range.
+      crest: [
+        [-4.6, -15, 0.9],
+        [-5.8, -22, 1.5],
+        [-5.4, -29, 1.3],
+        [-3.8, -35, 1.1],
+      ],
+      front: 2.2,
+      back: 2.6,
+      side: 1,
+      roughness: 0.25,
+      seed: 4.1,
+      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.6 },
+      crestTone: { base: 'pk-jade', toward: 'pk-cave', amount: 0.4 },
+    },
+    {
+      // Low foreground hill at the right-hand edge, beyond the knot.
+      crest: [
+        [4.2, -24, 0.45],
+        [5.6, -26.5, 0.65],
+        [7.4, -28, 0.5],
+      ],
+      front: 1.4,
+      back: 1.6,
+      side: -1,
+      roughness: 0.08,
+      seed: 5.6,
+      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.5 },
+      crestTone: { base: 'pk-jade', toward: 'pk-cave', amount: 0.25 },
+    },
+  ] as const satisfies readonly RidgeSpec[],
+  /**
+   * A few limestone towers on the valley floor, beyond the thread and clear of the knot.
+   * Their proportions are stylised: tall enough to read as towers against the ranges.
+   */
+  towers: [
+    { x: -2.8, z: -26.2, radius: 0.62, height: 1.6, lean: [0.06, -0.04], seed: 0.4 },
+    { x: -4.4, z: -22.2, radius: 0.5, height: 1.15, lean: [-0.05, 0.03], seed: 1.9 },
+    { x: -3.6, z: -31.6, radius: 0.75, height: 1.9, lean: [0.04, 0.06], seed: 3.1 },
+    { x: -5.6, z: -35.6, radius: 0.5, height: 1.2, lean: [-0.04, -0.05], seed: 4.7 },
+  ] as const satisfies readonly TowerSpec[],
+  /** Rock and forest tones of the towers (forest at the foot and on the rounded top). */
+  limestone: { base: 'pk-limestone', toward: 'pk-cave', amount: 0.5 } as ToneMix,
+  forest: { base: 'pk-jade', toward: 'pk-cave', amount: 0.45 } as ToneMix,
+  /**
+   * A restrained suggestion of the river: a thin flat ribbon on the valley floor that
+   * winds near the thread, from beyond the Penang street to the far end of the valley.
+   */
+  river: {
+    from: -17,
+    to: -42,
+    /** Offset from the thread's centre line, and the amplitude of its own meander. */
+    offset: -1.1,
+    meander: 0.4,
+    width: 0.14,
+    tone: { base: 'pk-pond', toward: 'pk-cave', amount: 0.35 } as ToneMix,
+  },
+  /**
+   * Scroll progress over which the landscape fades in (as the camera leaves the Penang
+   * street, which is gone by 2.05; the Perak pose is held at 2.5) and out again before the
+   * Kuala Lumpur pose (held at 3.5).
+   */
+  visible: { in: [1.85, 2.3], out: [2.7, 3.05] },
+} as const;

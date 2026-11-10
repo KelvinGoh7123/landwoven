@@ -26,6 +26,7 @@ import {
   type Vec3,
 } from '../content/cameraPath.ts';
 import { PENANG_STREET } from '../content/penang.ts';
+import { PERAK_LANDSCAPE } from '../content/perak.ts';
 
 export interface SampledPose {
   position: Vec3;
@@ -136,6 +137,17 @@ export function penangVisibility(progress: number, discrete = false): number {
   if (!Number.isFinite(progress)) return 0;
   if (discrete) return Math.floor(progress) === 1 ? 1 : 0;
   return rangeVisibility(progress, PENANG_STREET.visible);
+}
+
+/**
+ * Opacity of the Perak valley (0 to 1): it rises as the camera leaves the Penang street,
+ * holds through the chapter and dissolves on the way to Kuala Lumpur. In discrete
+ * (reduced-motion) mode it is shown for the Perak section and hidden otherwise.
+ */
+export function perakVisibility(progress: number, discrete = false): number {
+  if (!Number.isFinite(progress)) return 0;
+  if (discrete) return Math.floor(progress) === 2 ? 1 : 0;
+  return rangeVisibility(progress, PERAK_LANDSCAPE.visible);
 }
 
 export interface Framing {

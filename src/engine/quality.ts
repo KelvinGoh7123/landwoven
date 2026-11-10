@@ -8,7 +8,7 @@
  *
  * The tier only changes rendering cost (pixel density and geometry detail). Every tier
  * renders the same journey: the woven thread, the three knots, the hero → Penang
- * arcade and the Penang street, along the same camera path. Reduced motion is
+ * arcade, the Penang street and the Perak valley, along the same camera path. Reduced motion is
  * independent of the tier.
  *
  * Development / testing override: add `?quality=low|standard|high` to the URL. It's read
@@ -40,6 +40,19 @@ export interface QualitySettings {
    *   kerb, and roof ridge caps.
    */
   penang: { shutterLeaves: 1 | 2; facadeDetail: boolean; streetDetail: boolean };
+  /**
+   * Perak valley. Every tier keeps every range, limestone tower and the river; lower
+   * tiers sample the same forms more coarsely:
+   * - ridgeSegmentsPerUnit / ridgeRows: samples along each ridge crest (and the river)
+   *   per world unit, and across each ridge from foot to foot.
+   * - towerSides / towerRings: facets around each limestone tower, and rings up it.
+   */
+  perak: {
+    ridgeSegmentsPerUnit: number;
+    ridgeRows: number;
+    towerSides: number;
+    towerRings: number;
+  };
 }
 
 /**
@@ -54,6 +67,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     knot: { tubularSegments: 48, radialSegments: 4 },
     arch: { tubularSegments: 60, radialSegments: 3 },
     penang: { shutterLeaves: 1, facadeDetail: false, streetDetail: false },
+    perak: { ridgeSegmentsPerUnit: 1.6, ridgeRows: 6, towerSides: 8, towerRings: 6 },
   },
   standard: {
     dprCap: 1.25,
@@ -61,6 +75,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     knot: { tubularSegments: 72, radialSegments: 6 },
     arch: { tubularSegments: 90, radialSegments: 4 },
     penang: { shutterLeaves: 2, facadeDetail: true, streetDetail: false },
+    perak: { ridgeSegmentsPerUnit: 2.6, ridgeRows: 8, towerSides: 11, towerRings: 10 },
   },
   high: {
     dprCap: 1.5,
@@ -68,6 +83,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     knot: { tubularSegments: 96, radialSegments: 6 },
     arch: { tubularSegments: 120, radialSegments: 4 },
     penang: { shutterLeaves: 2, facadeDetail: true, streetDetail: true },
+    perak: { ridgeSegmentsPerUnit: 4, ridgeRows: 12, towerSides: 14, towerRings: 14 },
   },
 };
 

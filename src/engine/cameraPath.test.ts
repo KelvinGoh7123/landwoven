@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cameraPoses } from '../content/cameraPath.ts';
-import { penangVisibility, sampleCamera, thresholdVisibility } from './cameraPath.ts';
+import {
+  penangVisibility,
+  perakVisibility,
+  sampleCamera,
+  thresholdVisibility,
+} from './cameraPath.ts';
 
 const distance = (a: readonly number[], b: readonly number[]) =>
   Math.hypot(...a.map((value, index) => value - (b[index] ?? 0)));
@@ -74,5 +79,16 @@ describe('sampleCamera', () => {
     expect(penangVisibility(2.5)).toBe(0); // held Perak pose
     // Reduced motion: shown for the whole Penang section only.
     expect([0.9, 1, 1.99, 2].map((p) => penangVisibility(p, true))).toEqual([0, 1, 1, 0]);
+  });
+
+  it('shows the Perak valley after the Penang street and gone before Kuala Lumpur', () => {
+    expect(perakVisibility(1.5)).toBe(0); // held Penang pose
+    expect(perakVisibility(2.5)).toBe(1); // held Perak pose
+    expect(perakVisibility(3.5)).toBe(0); // held Kuala Lumpur pose
+    // Never both at full strength: Penang is gone before Perak is fully in.
+    for (let p = 1.5; p <= 2.5; p += 0.05) {
+      expect(Math.min(penangVisibility(p), perakVisibility(p))).toBeLessThan(0.5);
+    }
+    expect([1.99, 2, 2.99, 3].map((p) => perakVisibility(p, true))).toEqual([0, 1, 1, 0]);
   });
 });

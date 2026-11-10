@@ -35,6 +35,7 @@ import {
 import {
   frameForAspect,
   penangVisibility,
+  perakVisibility,
   sampleCamera,
   thresholdVisibility,
 } from '../engine/cameraPath.ts';
@@ -50,6 +51,7 @@ import {
 
 // Chapter environments are their own chunks, loaded once the stage is up.
 const PenangStreet = lazy(() => import('./penang/PenangStreet.tsx'));
+const PerakLandscape = lazy(() => import('./perak/PerakLandscape.tsx'));
 
 export interface StageCanvasProps {
   reducedMotion: boolean;
@@ -235,11 +237,13 @@ function CameraRig({
   fade,
   threshold,
   penang,
+  perak,
 }: {
   reducedMotion: boolean;
   fade: FadeUniform;
   threshold: OpacityUniform;
   penang: OpacityUniform;
+  perak: OpacityUniform;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const invalidate = useThree((state) => state.invalidate);
@@ -257,11 +261,12 @@ function CameraRig({
       fade.value.set(...pose.fade);
       threshold.set(thresholdVisibility(progress, reducedMotion));
       penang.set(penangVisibility(progress, reducedMotion));
+      perak.set(perakVisibility(progress, reducedMotion));
       invalidate();
     };
     apply();
     return scrollStore.subscribeProgress(apply);
-  }, [camera, invalidate, reducedMotion, fade, threshold, penang]);
+  }, [camera, invalidate, reducedMotion, fade, threshold, penang, perak]);
 
   useFrame((state) => {
     const { size } = state;
@@ -289,6 +294,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
   const fade = useMemo<FadeUniform>(() => ({ value: new Vector4(0.8, 2.6, 20, 32) }), []);
   const threshold = useMemo(() => createOpacityUniform(), []);
   const penang = useMemo(() => createOpacityUniform(), []);
+  const perak = useMemo(() => createOpacityUniform(), []);
 
   return (
     <Canvas
@@ -316,11 +322,20 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
     >
       <ambientLight intensity={0.7} />
       <directionalLight position={[3, 6, 4]} intensity={1.4} />
-      <CameraRig reducedMotion={reducedMotion} fade={fade} threshold={threshold} penang={penang} />
+      <CameraRig
+        reducedMotion={reducedMotion}
+        fade={fade}
+        threshold={threshold}
+        penang={penang}
+        perak={perak}
+      />
       <Thread fade={fade} detail={quality} />
       <Threshold fade={fade} opacity={threshold} detail={quality} />
       <Suspense fallback={null}>
         <PenangStreet fade={fade} opacity={penang} detail={quality} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <PerakLandscape opacity={perak} detail={quality} />
       </Suspense>
     </Canvas>
   );

@@ -48,6 +48,8 @@ describe('QUALITY settings', () => {
         q.knot.tubularSegments * q.knot.radialSegments,
         q.arch.tubularSegments * q.arch.radialSegments,
         q.penang.shutterLeaves + Number(q.penang.facadeDetail) + Number(q.penang.streetDetail),
+        q.perak.ridgeSegmentsPerUnit * q.perak.ridgeRows,
+        q.perak.towerSides * q.perak.towerRings,
       ];
     };
     const [low, standard, high] = QUALITY_TIERS.map(cost);
