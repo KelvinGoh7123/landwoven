@@ -2,21 +2,73 @@
 
 _Last updated: 2026-11-10_
 
-## Current phase: **1 — Foundation** (complete locally; not merged, pushed or deployed)
+## Current phase: **3 — Penang** (Steps 3.1–3.4 committed on `feat/phase-3-penang`; completion cleanup pending final review and local merge)
 
-| #   | Phase                             | Branch                        | Status                                        |
-| --- | --------------------------------- | ----------------------------- | --------------------------------------------- |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`       | 🟢 Complete (fast-forward merged into `main`) |
-| 1   | Foundation                        | `feat/phase-1-foundation`     | 🟢 Complete locally (Steps 1–10; not merged)  |
-| 2   | Cinematic hero & scroll engine    | `feat/phase-2-cinematic-hero` | ⚪ Not started                                |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`         | ⚪ Not started                                |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`          | ⚪ Not started                                |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`   | ⚪ Not started                                |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`         | ⚪ Not started                                |
+Nothing has been pushed or deployed, and there is no remote. `main` is at `88e9dec` (end of Phase 2).
 
-## Phase 1 log: complete locally (2026-11-10)
+| #   | Phase                             | Branch                       | Status                                                                     |
+| --- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------- |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                              |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                   |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)           |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟡 Steps 3.1–3.4 committed; completion review done; cleanup pending review |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | ⚪ Not started                                                             |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | ⚪ Not started                                                             |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang poster)                       |
 
-Phase 1 is complete on `feat/phase-1-foundation`, with the limitations below. It is **not** merged into `main`, pushed or deployed.
+## Phase 3 log: Penang (2026-11-10)
+
+Phase 3 runs on `feat/phase-3-penang`, branched from `main` at `88e9dec`. It is **not** merged into `main`.
+
+**Implemented**
+
+- A stylised George Town shophouse street that the woven thread runs down, entered through the Phase 2 arcade and dissolving before Perak: two instanced meshes sharing one material, with depth pre-passes.
+- Procedural heritage materials: lime-plaster walls, timber louvred upper-floor shutters, solid boarded ground-floor shop shutters, terracotta roofs and clay floor tiles.
+- Dusk lighting as a grade in the street shader: warm key, cool five-foot-way recess, contact shading, shopfront spill (standard and high), roof edge (high) and aerial depth.
+- Three sourced heritage hotspots (the five-foot way, windows that breathe, materials of memory): HTML disclosure buttons, one open at a time, Close and Escape with focus return, two source links each, and a decorative one-uniform 3D highlight.
+- Scroll tracking re-measures the sections (a ResizeObserver triggers a ScrollTrigger refresh) when a section's height changes in place.
+- Quality tiers (low / standard / high) scale façade and street detail; the DPR caps are unchanged from Phase 2.
+
+**Commits (approved)**
+
+| Step | Hash      | Message                                                  |
+| ---- | --------- | -------------------------------------------------------- |
+| 3.1  | `c719b9c` | `feat(3d): build penang heritage architectural blockout` |
+| 3.2  | `721b1cf` | `feat(3d): refine penang heritage materials and facades` |
+| 3.3  | `0a2fc68` | `feat(3d): add penang atmospheric lighting and depth`    |
+| 3.4  | `213e6c2` | `feat(story): add interactive penang heritage hotspots`  |
+
+**Verification (at `213e6c2`):** `npm run check` passed (127 tests); `npm run test:e2e` passed 10/10 (Chromium, axe included); real-WebGL checks ran at 360 and 1440 px. The Penang street draws 12,440 / 26,240 / 34,868 triangles (low / standard / high) in 8 draw calls and renders nothing while idle. Bundles (gzip): initial JS 122 KB, Penang chunk 5.05 KB, 3D chunk 246.9 KB, all within PROJECT_PLAN.md §5.1.
+
+**Completion review (2026-11-10, read-only):** it found two corrections needed before merge (the inaccurate development note on Penang, and this outdated status file) and one scope decision (the poster, now deferred). The completion cleanup (a per-chapter `provisional` flag, Penang beat edits and these documents) is pending final review.
+
+**Deferred**
+
+- **Penang fallback poster.** A custom poster was planned for Phase 3. It is deferred to Phase 6 as a visual-polish and launch-readiness deliverable. The static woven-thread SVG remains the functional fallback, and no-WebGL visitors keep navigation and the complete HTML heritage content. Revisit it before production launch.
+
+**Outstanding concerns (none blocking)**
+
+- Improvements: the busy Penang-to-Perak departure; the thread reads dim under the text wash on mobile; the hotspot buttons have no disclosure icon.
+- Cosmetic: the desktop chapter rail overlaps the street; an open hotspot's highlight lingers faintly into the departure; the camera shifts slightly when a panel changes the chapter height; neighbouring façade colours are subtle; all shutters are closed and the architecture varies little; the hero scrim edges are faint but visible; Chrome announces the Close button as "Close : …".
+- The PROJECT_PLAN.md §3.2 scene sketch (jetty, lanterns, mural planes) is broader than the implemented street; the beats now say which stories lie beyond the street shown.
+- Real low-end hardware and real screen readers are untested (see issue B).
+
+## Phase 2 log: 3D foundation (2026-11-10)
+
+Phase 2 ran on `feat/phase-2-3d-foundation` and was fast-forward merged locally into `main` at `88e9dec`. It added the persistent React Three Fiber stage, GSAP ScrollTrigger scroll tracking, the scroll-driven camera journey, the continuous woven thread, the hero-to-Penang arcade transition and the quality tiers.
+
+| Hash      | Message                                                  |
+| --------- | -------------------------------------------------------- |
+| `0810dd4` | `feat(3d): establish react three fiber stage`            |
+| `93f511f` | `feat(3d): add scroll-driven camera journey`             |
+| `05bdf6d` | `feat(3d): refine continuous woven thread journey`       |
+| `16f01c5` | `feat(3d): add cinematic hero-to-penang transition`      |
+| `706f9d4` | `feat(3d): add adaptive rendering quality tiers`         |
+| `88e9dec` | `style: improve chapter rail readability over 3d scenes` |
+
+## Phase 1 log: complete (2026-11-10)
+
+Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, and later fast-forward merged into `main` (`d57d8a2`). It has not been pushed or deployed.
 
 **Implemented foundation**
 
@@ -98,6 +150,8 @@ Phase 1 is complete on `feat/phase-1-foundation`, with the limitations below. It
 | 2026-11-10 | Testing policy: meaningful tests only; one `npm run check` per commit; browser checks at 360/768/1440                                                                |
 | 2026-11-10 | Playwright pinned to 1.64.1 (matches the installed Chromium 1248); Chromium only                                                                                     |
 | 2026-11-10 | Phase 2 Step 2.1: lazy 3D chunk (three + R3F) baseline 243.5 KB gzip / 920 KB raw; initial JS 74.7 KB gzip. A baseline, not a target; Vite size warning kept visible |
+| 2026-11-10 | Phase 3: the development note is shown per chapter (`provisional` in `story.ts`); Penang is no longer provisional                                                    |
+| 2026-11-10 | Phase 3: the Penang fallback poster is deferred to Phase 6; the static woven-thread SVG stays the functional fallback until then (approved)                          |
 
 ## Open questions
 
@@ -107,7 +161,7 @@ Phase 1 is complete on `feat/phase-1-foundation`, with the limitations below. It
 
 | Risk                                        | Mitigation                                                     |
 | ------------------------------------------- | -------------------------------------------------------------- |
-| 3D performance on low-end mobile            | Quality tiers, budgets, poster fallback                        |
+| 3D performance on low-end mobile            | Quality tiers, budgets, static fallback (posters in Phase 6)   |
 | Scope creep in the scenes                   | Per-chapter budgets and exit criteria                          |
 | Cultural misrepresentation                  | Stylised depictions, factual captions, sources in the colophon |
 | Trademarked landmarks (e.g. the KL skyline) | Generic stylised tower forms                                   |
@@ -117,14 +171,14 @@ Phase 1 is complete on `feat/phase-1-foundation`, with the limitations below. It
 
 - **A. Dependency advisory GHSA-g3hv-75wg-m249 (moderate, development-only).** It affects `minimatch` versions ≥7.0.0 and <11.0.1 (patched in 11.0.1), pulled in through `typescript-eslint` → `@typescript-eslint/typescript-estree` (`minimatch@10.2.6`). The production audit is clean. _Reviewed 2026-11-10:_ even the newest `typescript-eslint` (8.72.2) requires `minimatch ^10.2.2`, so no compatible fix exists. There's no forced fix or override, and CI doesn't fail on it. Re-check when typescript-eslint updates.
 - **B. Accessibility.** Automated axe scans found no violations in the tested states (the light hero and dark chapters, at desktop and 360px). That does **not** establish full WCAG 2.2 AA compliance. Real screen-reader testing (NVDA/VoiceOver) and a broader manual review are future tasks, by Phase 6 at the latest.
-- **C. Historical content** is provisional. Facts need authoritative references and editorial review before publication, with sources recorded in the colophon.
+- **C. Historical content** is provisional for Perak and Kuala Lumpur. Penang's hotspots cite their sources, and its beats are checked against GTWHI and the Special Area Plan (noted in `story.ts`). The colophon's source list is a placeholder and must be completed before publication.
 - **D. "Volume 02 is in preparation"** may imply a second volume is actively being developed. Correct the wording before public launch unless it becomes accurate.
 - **E. Chapter boundaries.** The palette follows the chapter crossing the viewport's centre, so the next chapter's opening can briefly show in the previous palette. Review this together with Phase 2 scroll and camera synchronisation.
 - **F. CI** has been validated locally only (YAML structure, action versions, and the same commands run locally). Confirm it on the first GitHub-hosted run once a remote exists (approval required).
 
-## Phase 2 handover
+## Phase 2 handover (historical, written at the end of Phase 1)
 
-Phase 2 (`feat/phase-2-cinematic-hero`) builds on this foundation. Its focus areas are listed below. They are goals, not finalised technical designs, which need approval before implementation.
+Phase 2 (planned as `feat/phase-2-cinematic-hero`, built on `feat/phase-2-3d-foundation`) builds on this foundation. Its focus areas are listed below. They are goals, not finalised technical designs, which need approval before implementation.
 
 - Integrating Three.js, React Three Fiber and Drei, the first point at which these may be added.
 - Replacing the placeholder `src/scenes/Stage.tsx` with the single persistent real-time canvas (`aria-hidden`, behind the DOM story layer).
