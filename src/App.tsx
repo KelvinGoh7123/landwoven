@@ -34,7 +34,9 @@ function Shell() {
   // Palette swap (DESIGN_SYSTEM.md §2.2): the active chapter remaps the --chapter-* roles,
   // so header, rail and story always use one approved bg/fg pair together. The background
   // blends only chapter → chapter (both dark, text stays paper); see globals.css.
-  const previousChapter = useRef(activeChapter);
+  // Starts as "no chapter": before this effect first runs, <html> shows the light default
+  // palette, so loading straight into #penang is a light → dark (instant) swap.
+  const previousChapter = useRef<string | null>(null);
   useEffect(() => {
     const root = document.documentElement;
     const blend = previousChapter.current !== null && activeChapter !== null;
