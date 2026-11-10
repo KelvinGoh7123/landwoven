@@ -1,43 +1,42 @@
 /**
- * The real-time 3D stage (Phase 2 Step 2.1). Lazy-loaded by Stage.tsx so three.js and
- * React Three Fiber stay out of the initial bundle.
+ * The real-time 3D stage. Lazy-loaded by Stage.tsx so three.js and React Three Fiber
+ * stay out of the initial bundle.
  *
- * Foundation scene only: a procedural gold thread weaving across the lower viewport with
- * three knots for the chapters, under a static camera. Nothing animates, and the frame
- * loop is "demand", so a frame is drawn only on mount and resize. Colours come from
- * tokens.ts; the canvas is transparent, so the chapter palette on <html> shows through.
+ * A procedural gold thread runs away from the viewer along -z with a knot for each
+ * chapter. CameraRig moves the camera along the journey from scrollStore. Nothing animates
+ * by itself: the frame loop is "demand", so a frame is drawn only when the camera pose
+ * changes (or on resize). Colours come from tokens.ts; the canvas is transparent, so
+ * the chapter palette on <html> shows through.
  */
-import { Canvas } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { useLayoutEffect, useMemo } from 'react';
 import { CatmullRomCurve3, Vector3 } from 'three';
+import { cameraPoses, KNOT_DEPTHS, THREAD_DEPTH, threadPoint } from '../content/cameraPath.ts';
+import { sampleCamera } from '../engine/cameraPath.ts';
+import { scrollStore } from '../engine/scrollStore.ts';
 import { colors } from '../styles/tokens.ts';
 
 export interface StageCanvasProps {
+  reducedMotion: boolean;
   onReady: () => void;
   onFail: () => void;
 }
 
-/** Over-under weave: the thread rises and dips like a weft crossing warp threads. */
-function useThreadCurve() {
-  return useMemo(() => {
-    const points: Vector3[] = [];
-    for (let i = 0; i <= 16; i++) {
-      const x = -9 + i * (18 / 16);
-      points.push(new Vector3(x, -1.9 + Math.sin(i * 0.9) * 0.35, Math.cos(i * 1.8) * 0.3));
-    }
-    return new CatmullRomCurve3(points, false, 'centripetal');
-  }, []);
-}
+const toVector = ([x, y, z]: readonly [number, number, number]) => new Vector3(x, y, z);
 
 function Thread() {
-  const curve = useThreadCurve();
-  // Knots for the three chapters, sitting on the thread.
-  const knots = useMemo(() => [0.3, 0.5, 0.7].map((t) => curve.getPointAt(t)), [curve]);
+  const curve = useMemo(() => {
+    const points: Vector3[] = [];
+    for (let z = THREAD_DEPTH.start; z >= THREAD_DEPTH.end; z -= 1)
+      points.push(toVector(threadPoint(z)));
+    return new CatmullRomCurve3(points, false, 'centripetal');
+  }, []);
+  const knots = useMemo(() => Object.values(KNOT_DEPTHS).map((z) => toVector(threadPoint(z))), []);
 
   return (
     <group>
       <mesh>
-        <tubeGeometry args={[curve, 256, 0.018, 8, false]} />
+        <tubeGeometry args={[curve, 512, 0.03, 8, false]} />
         <meshStandardMaterial
           color={colors['thread-gold']}
           emissive={colors['thread-gold']}
@@ -48,7 +47,7 @@ function Thread() {
       </mesh>
       {knots.map((point, index) => (
         <mesh key={index} position={point} rotation={[0, 0, Math.PI / 4]}>
-          <octahedronGeometry args={[0.07, 0]} />
+          <octahedronGeometry args={[0.12, 0]} />
           <meshStandardMaterial
             color={colors['thread-gold-bright']}
             emissive={colors['thread-gold-bright']}
@@ -62,13 +61,41 @@ function Thread() {
   );
 }
 
-export default function StageCanvas({ onReady, onFail }: StageCanvasProps) {
+/**
+ * Applies the sampled pose whenever scroll progress changes. It reads the store
+ * imperatively (no React state per scroll event) and requests a single frame only when
+ * the pose actually changed.
+ */
+function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
+  const camera = useThree((state) => state.camera);
+  const invalidate = useThree((state) => state.invalidate);
+
+  useLayoutEffect(() => {
+    let lastKey = '';
+    const apply = () => {
+      const pose = sampleCamera(scrollStore.getProgress(), cameraPoses, {
+        discrete: reducedMotion,
+      });
+      if (pose.key === lastKey) return;
+      lastKey = pose.key;
+      camera.position.set(...pose.position);
+      camera.lookAt(...pose.target);
+      invalidate();
+    };
+    apply();
+    return scrollStore.subscribeProgress(apply);
+  }, [camera, invalidate, reducedMotion]);
+
+  return null;
+}
+
+export default function StageCanvas({ reducedMotion, onReady, onFail }: StageCanvasProps) {
   return (
     <Canvas
       className="stage__canvas"
       frameloop="demand"
       dpr={[1, 1.5]} // Cap pixel density for mobile GPUs and battery.
-      camera={{ position: [0, 0, 8], fov: 40, near: 0.1, far: 50 }}
+      camera={{ fov: 40, near: 0.1, far: 80 }}
       gl={{ alpha: true, antialias: true, powerPreference: 'default' }}
       tabIndex={-1}
       // R3F's wrapper sets pointer-events: auto inline; the stage must never take input.
@@ -89,6 +116,7 @@ export default function StageCanvas({ onReady, onFail }: StageCanvasProps) {
     >
       <ambientLight intensity={0.8} />
       <directionalLight position={[3, 4, 6]} intensity={1.2} />
+      <CameraRig reducedMotion={reducedMotion} />
       <Thread />
     </Canvas>
   );

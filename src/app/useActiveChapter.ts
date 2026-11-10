@@ -1,16 +1,19 @@
 /**
- * Active chapter tracking for the layout shell (Phase 1).
+ * Active chapter tracking.
  *
- * Sources, in order of authority:
- *  1. The URL hash on load and on every `hashchange` (link clicks, back/forward).
- *  2. Native scrolling: the chapter section crossing the vertical centre of the viewport
- *     (IntersectionObserver), so the indicator stays truthful when the reader scrolls.
+ * Sources:
+ *  1. The URL hash on load and on every `hashchange` (link clicks, back/forward), which
+ *     makes the target chapter active immediately, before any smooth scroll finishes.
+ *  2. scrollStore (written by GSAP ScrollTrigger in useScrollTracking): the section under
+ *     the vertical centre of the viewport. It emits only when the section changes, so
+ *     there's no React work per scroll event, and the camera and indicator share one
+ *     source of truth.
  *
- * This hook only *reads* position; it never writes the URL or history, so it cannot
- * create navigation loops or extra history entries. In Phase 2, GSAP ScrollTrigger
- * becomes the single source of scroll progress (scrollStore) and replaces source 2.
+ * This hook only *reads* position; it never writes the URL or history, so it can't
+ * create navigation loops or extra history entries.
  */
 import { useEffect, useState } from 'react';
+import { scrollStore } from '../engine/scrollStore.ts';
 import { idFromHash } from '../lib/hashNavigation.ts';
 
 function fromHash<Id extends string>(ids: readonly Id[]): Id | null {
@@ -33,26 +36,12 @@ export function useActiveChapter<Id extends string>(ids: readonly Id[]): Id | nu
   }, [key]);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return; // Hash tracking still works.
-    const chapterIds = key.split('|') as Id[];
-    const intersecting = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) intersecting.add(entry.target.id);
-          else intersecting.delete(entry.target.id);
-        }
-        // Exactly one (or no) chapter is active: the first in document order.
-        setActive(chapterIds.find((id) => intersecting.has(id)) ?? null);
-      },
-      // A zero-height line across the middle of the viewport.
-      { rootMargin: '-50% 0px -50% 0px', threshold: 0 },
-    );
-    for (const id of chapterIds) {
-      const section = document.getElementById(id);
-      if (section) observer.observe(section);
-    }
-    return () => observer.disconnect();
+    const chapterIds = key.split('|');
+    return scrollStore.subscribeSection(() => {
+      const section = scrollStore.getSectionId();
+      // Exactly one (or no) chapter is active: hero and epilogue clear it.
+      setActive(section !== null && chapterIds.includes(section) ? (section as Id) : null);
+    });
   }, [key]);
 
   return active;

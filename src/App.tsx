@@ -6,14 +6,17 @@ import { Footer } from './components/layout/Footer.tsx';
 import { Header } from './components/layout/Header.tsx';
 import { SkipLink } from './components/layout/SkipLink.tsx';
 import { ChapterSection } from './components/story/ChapterSection.tsx';
-import { Epilogue } from './components/story/Epilogue.tsx';
+import { Epilogue, EPILOGUE_ID } from './components/story/Epilogue.tsx';
 import { Hero } from './components/story/Hero.tsx';
 import { chapterContent } from './content/story.ts';
 import { volume01 } from './content/volume01.ts';
-import { MAIN_ID } from './lib/hashNavigation.ts';
+import { useScrollTracking } from './engine/useScrollTracking.ts';
+import { MAIN_ID, TOP_ID } from './lib/hashNavigation.ts';
 import { Stage } from './scenes/Stage.tsx';
 
 const chapterIds = volume01.chapters.map((chapter) => chapter.id);
+/** Story sections in scroll order; the camera path has one pose per section. */
+const sectionIds = [TOP_ID, ...chapterIds, EPILOGUE_ID];
 
 /**
  * Page shell: skip link, header, chapter rail, the fixed Stage placeholder, the story
@@ -30,6 +33,8 @@ export function App() {
 function Shell() {
   const activeChapter = useActiveChapter(chapterIds);
   useInitialHashScroll();
+  // Runs after the initial hash scroll (effect order), so the first measurement is in place.
+  useScrollTracking(sectionIds);
 
   // Palette swap (DESIGN_SYSTEM.md §2.2): the active chapter remaps the --chapter-* roles,
   // so header, rail and story always use one approved bg/fg pair together. The background

@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { cameraPoses } from '../content/cameraPath.ts';
+import { sampleCamera } from './cameraPath.ts';
+
+const distance = (a: readonly number[], b: readonly number[]) =>
+  Math.hypot(...a.map((value, index) => value - (b[index] ?? 0)));
+
+describe('sampleCamera', () => {
+  it('has one pose per story section, in order', () => {
+    expect(cameraPoses.map((pose) => pose.section)).toEqual([
+      'hero',
+      'penang',
+      'perak',
+      'kuala-lumpur',
+      'epilogue',
+    ]);
+  });
+
+  it('holds each pose exactly at the middle of its section', () => {
+    cameraPoses.forEach((pose, index) => {
+      const sample = sampleCamera(index + 0.5, cameraPoses);
+      expect(sample.position).toEqual(pose.position);
+      expect(sample.target).toEqual(pose.target);
+    });
+  });
+
+  it('moves continuously across the whole journey (no jumps at section boundaries)', () => {
+    let previous = sampleCamera(0, cameraPoses);
+    for (let progress = 0.001; progress <= cameraPoses.length; progress += 0.001) {
+      const next = sampleCamera(progress, cameraPoses);
+      expect(distance(next.position, previous.position)).toBeLessThan(0.05);
+      expect(distance(next.target, previous.target)).toBeLessThan(0.05);
+      previous = next;
+    }
+  });
+
+  it('is deterministic and clamps out-of-range progress to the end poses', () => {
+    expect(sampleCamera(2.37, cameraPoses)).toEqual(sampleCamera(2.37, cameraPoses));
+    expect(sampleCamera(-3, cameraPoses).position).toEqual(cameraPoses[0]?.position);
+    expect(sampleCamera(Number.NaN, cameraPoses).position).toEqual(cameraPoses[0]?.position);
+    expect(sampleCamera(99, cameraPoses).position).toEqual(cameraPoses.at(-1)?.position);
+  });
+
+  it('uses the current section pose, with no blending, for reduced motion', () => {
+    const inPerak = [2.01, 2.5, 2.99].map((p) => sampleCamera(p, cameraPoses, { discrete: true }));
+    for (const sample of inPerak) {
+      expect(sample.position).toEqual(cameraPoses[2]?.position);
+      expect(sample.key).toBe('pose-2');
+    }
+    expect(sampleCamera(3, cameraPoses, { discrete: true }).key).toBe('pose-3');
+  });
+});

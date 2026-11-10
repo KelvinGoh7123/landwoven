@@ -10,6 +10,7 @@
  *   without 3D.
  */
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
+import { useMotionPreference } from '../app/MotionPreference.tsx';
 import { supportsWebGL } from '../lib/webgl.ts';
 
 const StageCanvas = lazy(() => import('./StageCanvas.tsx'));
@@ -47,6 +48,7 @@ function StaticThread() {
 
 export function Stage() {
   const [state, setState] = useState<StageState>(() => (supportsWebGL() ? 'loading' : 'fallback'));
+  const { reducedMotion } = useMotionPreference();
   const fail = () => setState('fallback');
 
   return (
@@ -56,7 +58,11 @@ export function Stage() {
       ) : (
         <StageErrorBoundary onError={fail}>
           <Suspense fallback={null}>
-            <StageCanvas onReady={() => setState('ready')} onFail={fail} />
+            <StageCanvas
+              reducedMotion={reducedMotion}
+              onReady={() => setState('ready')}
+              onFail={fail}
+            />
           </Suspense>
         </StageErrorBoundary>
       )}
