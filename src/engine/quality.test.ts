@@ -31,7 +31,7 @@ describe('selectQualityTier', () => {
 
 describe('QUALITY settings', () => {
   it('keeps the high tier at the detail shipped before tiers existed', () => {
-    expect(QUALITY.high).toEqual({
+    expect(QUALITY.high).toMatchObject({
       dprCap: 1.5,
       thread: { segmentsPerSample: 2, radialSegments: 5 },
       knot: { tubularSegments: 96, radialSegments: 6 },
@@ -47,6 +47,7 @@ describe('QUALITY settings', () => {
         q.thread.segmentsPerSample * q.thread.radialSegments,
         q.knot.tubularSegments * q.knot.radialSegments,
         q.arch.tubularSegments * q.arch.radialSegments,
+        q.penang.shutterLeaves + Number(q.penang.mouldings) + Number(q.penang.walkwayDetail),
       ];
     };
     const [low, standard, high] = QUALITY_TIERS.map(cost);

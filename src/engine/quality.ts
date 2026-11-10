@@ -7,8 +7,8 @@
  * yet. Viewport size is not used, and a phone is not assumed to be slow.
  *
  * The tier only changes rendering cost (pixel density and geometry detail). Every tier
- * renders the same journey: the woven thread, the three knots and the hero → Penang
- * arcade, along the same camera path. Reduced motion is independent of the tier.
+ * renders the same journey: the woven thread, the three knots, the hero → Penang
+ * arcade and the Penang street, along the same camera path. Reduced motion is independent of the tier.
  *
  * Development / testing override: add `?quality=low|standard|high` to the URL. It's read
  * only, never written, and has no UI.
@@ -29,6 +29,13 @@ export interface QualitySettings {
   knot: { tubularSegments: number; radialSegments: number };
   /** Hero → Penang arcade: segments along and around each arch tube. */
   arch: { tubularSegments: number; radialSegments: number };
+  /**
+   * Penang street blockout. Every tier keeps every building (the silhouette and street
+   * rhythm); lower tiers drop small secondary pieces: two-leaf shutters become one
+   * panel, and mouldings (cornices, string courses, pilasters) and walkway detail
+   * (doors, raised floor) are left out.
+   */
+  penang: { shutterLeaves: 1 | 2; mouldings: boolean; walkwayDetail: boolean };
 }
 
 /**
@@ -42,18 +49,21 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     thread: { segmentsPerSample: 1, radialSegments: 4 },
     knot: { tubularSegments: 48, radialSegments: 4 },
     arch: { tubularSegments: 60, radialSegments: 3 },
+    penang: { shutterLeaves: 1, mouldings: false, walkwayDetail: false },
   },
   standard: {
     dprCap: 1.25,
     thread: { segmentsPerSample: 1.5, radialSegments: 5 },
     knot: { tubularSegments: 72, radialSegments: 6 },
     arch: { tubularSegments: 90, radialSegments: 4 },
+    penang: { shutterLeaves: 1, mouldings: true, walkwayDetail: true },
   },
   high: {
     dprCap: 1.5,
     thread: { segmentsPerSample: 2, radialSegments: 5 },
     knot: { tubularSegments: 96, radialSegments: 6 },
     arch: { tubularSegments: 120, radialSegments: 4 },
+    penang: { shutterLeaves: 2, mouldings: true, walkwayDetail: true },
   },
 };
 

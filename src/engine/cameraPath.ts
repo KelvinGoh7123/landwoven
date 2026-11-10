@@ -25,6 +25,7 @@ import {
   type FadeWindow,
   type Vec3,
 } from '../content/cameraPath.ts';
+import { PENANG_STREET } from '../content/penang.ts';
 
 export interface SampledPose {
   position: Vec3;
@@ -108,16 +109,33 @@ export function sampleCamera(
   };
 }
 
+type VisibleWindow = { in: readonly [number, number]; out: readonly [number, number] };
+
+/** Smooth 0 → 1 → 0 ramp over a progress window. */
+function rangeVisibility(progress: number, { in: fadeIn, out: fadeOut }: VisibleWindow) {
+  const ramp = (edge0: number, edge1: number) =>
+    smoothstep(Math.min(1, Math.max(0, (progress - edge0) / (edge1 - edge0))));
+  return ramp(fadeIn[0], fadeIn[1]) * (1 - ramp(fadeOut[0], fadeOut[1]));
+}
+
 /**
  * Opacity of the hero → Penang threshold arcade at a scroll position (0 to 1). Always 0
  * in discrete (reduced-motion) mode, where the camera only holds section poses.
  */
 export function thresholdVisibility(progress: number, discrete = false): number {
   if (discrete || !Number.isFinite(progress)) return 0;
-  const ramp = (edge0: number, edge1: number) =>
-    smoothstep(Math.min(1, Math.max(0, (progress - edge0) / (edge1 - edge0))));
-  const { in: fadeIn, out: fadeOut } = THRESHOLD.visible;
-  return ramp(fadeIn[0], fadeIn[1]) * (1 - ramp(fadeOut[0], fadeOut[1]));
+  return rangeVisibility(progress, THRESHOLD.visible);
+}
+
+/**
+ * Opacity of the Penang street (0 to 1): it rises while the camera crosses the threshold,
+ * holds through the chapter and dissolves on the way to Perak. In discrete
+ * (reduced-motion) mode it is simply shown for the Penang section and hidden otherwise.
+ */
+export function penangVisibility(progress: number, discrete = false): number {
+  if (!Number.isFinite(progress)) return 0;
+  if (discrete) return Math.floor(progress) === 1 ? 1 : 0;
+  return rangeVisibility(progress, PENANG_STREET.visible);
 }
 
 export interface Framing {

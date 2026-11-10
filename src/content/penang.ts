@@ -1,0 +1,130 @@
+/**
+ * Penang (Chapter 01) architectural blockout: a short George Town street.
+ *
+ * An original, stylised interpretation of the shophouse row, not a reconstruction of any
+ * particular building or street. It keeps to one family of forms, the two- to
+ * three-storey pitched-roof shophouse with square pillars along a covered five-foot way
+ * (the Southern Chinese / early Straits Eclectic type), and reads through proportion and
+ * rhythm only: narrow adjoining frontages sharing party walls, a sheltered walkway,
+ * simple shuttered upper windows and repeated rooflines. No signage, inscriptions or
+ * ornament.
+ *
+ * Reference: George Town World Heritage Incorporated, "Shophouses"
+ * (https://gtwhi.com.my/our-work/shophouses/); UNESCO, "Melaka and George Town, Historic
+ * Cities of the Straits of Malacca" (https://whc.unesco.org/en/list/1223/).
+ *
+ * World layout: the woven thread is the street's centre line (it runs almost straight
+ * at x ≈ -1.15 between z = -4 and z = -15). The main row lines the far (-x) side from
+ * just before the Penang knot, facing the camera's three-quarter view; a short row on the
+ * near side starts only beyond the knot, so nothing stands between the camera and it.
+ *
+ * Open visual-review notes (accepted for the Step 3.1 blockout):
+ * - The Penang → Perak departure is busy on wide screens: the camera leaves along the
+ *   street, so buildings sit behind the late beats until the fade-out completes.
+ * - The chapter rail overlaps the street on wide screens; its readability wash stays.
+ * - The first far-row unit's blank end wall reads as a large flat plane through the
+ *   arcade (Step 3.2).
+ */
+import type { ColorToken } from '../styles/tokens.ts';
+
+export interface ShophouseUnit {
+  /** Frontage along the street, world units (≈ 3.5 m each). */
+  width: number;
+  storeys: 2 | 3;
+  /** Windows per upper storey. */
+  bays: 2 | 3;
+  /** Façade colour (index into PENANG_STREET.tones). */
+  tone: number;
+}
+
+export interface ShophouseRow {
+  /** x of the upper façade line (the five-foot way pillars stand on it). */
+  frontX: number;
+  /** 1: façades face +x; -1: façades face -x. */
+  facing: 1 | -1;
+  /** z where the first unit starts; units continue towards -z. */
+  startZ: number;
+  units: readonly ShophouseUnit[];
+}
+
+export const PENANG_STREET = {
+  /**
+   * Street level. At this scale the ground storey matches the pillar height of the
+   * hero → Penang arcade, so the arcade reads as the start of the five-foot way.
+   */
+  groundY: -2.1,
+  /** Ground storey including the five-foot way; upper storeys. */
+  groundStorey: 0.75,
+  upperStorey: 0.62,
+  /** Depth of the five-foot way behind the pillar line. */
+  walkwayDepth: 0.28,
+  /** Depth of the building mass (its rear is never in view). */
+  depth: 1.6,
+  roof: { rise: 0.31, eave: 0.08 },
+  pillar: 0.08,
+  window: { height: 0.34, widthShare: 0.5, sill: 0.15 },
+  door: { widthShare: 0.42, height: 0.5 },
+  /**
+   * The street is a soft silhouette, never solid: it dissolves into whichever chapter
+   * palette is behind the canvas, like the far thread, and stays quieter than the thread.
+   */
+  opacity: 0.62,
+  /** Façade colours: restrained pastels from the palette, toned towards the dusk sky. */
+  tones: [
+    'pg-celadon',
+    'bone',
+    'pg-ochre',
+    'paper',
+    'pg-celadon',
+    'pg-ochre',
+  ] as const satisfies readonly ColorToken[],
+  dusk: 0.3,
+  colors: {
+    sky: 'pg-indigo',
+    roof: 'pg-terracotta',
+    shutter: 'pg-sea',
+    trim: 'bone',
+    walkway: 'mist',
+    door: 'ink-soft',
+  } as const satisfies Record<string, ColorToken>,
+  rows: [
+    {
+      // Far side, from just before the Penang knot to where the thread turns away.
+      frontX: -2.05,
+      facing: 1,
+      startZ: -9.2,
+      units: [
+        { width: 0.88, storeys: 2, bays: 2, tone: 0 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 1 },
+        { width: 0.94, storeys: 2, bays: 3, tone: 2 },
+        { width: 0.88, storeys: 3, bays: 2, tone: 3 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 4 },
+        { width: 0.91, storeys: 2, bays: 3, tone: 1 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 5 },
+        { width: 0.88, storeys: 2, bays: 2, tone: 3 },
+        { width: 0.94, storeys: 3, bays: 3, tone: 0 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 2 },
+        { width: 0.88, storeys: 2, bays: 2, tone: 1 },
+      ],
+    },
+    {
+      // Near side, beyond the Penang knot only, so nothing stands between it and the camera.
+      frontX: -0.25,
+      facing: -1,
+      startZ: -11.4,
+      units: [
+        { width: 0.88, storeys: 2, bays: 2, tone: 2 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 3 },
+        { width: 0.94, storeys: 3, bays: 3, tone: 0 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 1 },
+      ],
+    },
+  ] as const satisfies readonly ShophouseRow[],
+  /**
+   * Scroll progress over which the street fades in (crossing the threshold, before the
+   * Penang pose held at 1.5) and out again. The camera leaves for Perak (held at 2.5)
+   * along the street, so it dissolves through the late Penang beats and is gone as the
+   * Perak section begins.
+   */
+  visible: { in: [0.6, 1.0], out: [1.7, 2.05] },
+} as const;

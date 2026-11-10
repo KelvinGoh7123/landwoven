@@ -14,7 +14,7 @@
  * from tokens.ts.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   CatmullRomCurve3,
   Quaternion,
@@ -23,7 +23,6 @@ import {
   Vector4,
   type Group,
   type PerspectiveCamera,
-  type WebGLProgramParametersWithUniforms,
 } from 'three';
 import {
   BRAID,
@@ -33,10 +32,24 @@ import {
   THRESHOLD,
   threadPoint,
 } from '../content/cameraPath.ts';
-import { frameForAspect, sampleCamera, thresholdVisibility } from '../engine/cameraPath.ts';
+import {
+  frameForAspect,
+  penangVisibility,
+  sampleCamera,
+  thresholdVisibility,
+} from '../engine/cameraPath.ts';
 import type { QualitySettings } from '../engine/quality.ts';
 import { scrollStore } from '../engine/scrollStore.ts';
 import { colors } from '../styles/tokens.ts';
+import {
+  createOpacityUniform,
+  withFade,
+  type FadeUniform,
+  type OpacityUniform,
+} from './stageMaterials.ts';
+
+// Chapter environments are their own chunks, loaded once the stage is up.
+const PenangStreet = lazy(() => import('./penang/PenangStreet.tsx'));
 
 export interface StageCanvasProps {
   reducedMotion: boolean;
@@ -46,11 +59,6 @@ export interface StageCanvasProps {
   onFail: () => void;
 }
 
-/** Fade distances from the camera: x→y fades in (near), z→w fades out (far). */
-type FadeUniform = { value: Vector4 };
-/** Extra opacity for one group of meshes (0 hides it entirely). */
-type OpacityUniform = { value: number; set: (value: number) => void };
-
 const UP = new Vector3(0, 1, 0);
 const toVector = ([x, y, z]: readonly [number, number, number]) => new Vector3(x, y, z);
 
@@ -58,29 +66,6 @@ function tangentAt(z: number) {
   return toVector(threadPoint(z - 0.01))
     .sub(toVector(threadPoint(z)))
     .normalize();
-}
-
-/**
- * Adds the distance fade to a standard material (vViewPosition is built in), and
- * optionally a group opacity.
- */
-function withFade(fade: FadeUniform, opacity?: OpacityUniform) {
-  return (shader: WebGLProgramParametersWithUniforms) => {
-    shader.uniforms.uFade = fade;
-    shader.uniforms.uOpacity = opacity ?? { value: 1, set: () => undefined };
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform vec4 uFade;\nuniform float uOpacity;',
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        float fadeDistance = length(vViewPosition);
-        diffuseColor.a *= uOpacity * smoothstep(uFade.x, uFade.y, fadeDistance)
-          * (1.0 - smoothstep(uFade.z, uFade.w, fadeDistance));`,
-      );
-  };
 }
 
 /** One ply: a helix of radius BRAID.radius around the centre line, offset by `phase`. */
@@ -249,10 +234,12 @@ function CameraRig({
   reducedMotion,
   fade,
   threshold,
+  penang,
 }: {
   reducedMotion: boolean;
   fade: FadeUniform;
   threshold: OpacityUniform;
+  penang: OpacityUniform;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const invalidate = useThree((state) => state.invalidate);
@@ -269,11 +256,12 @@ function CameraRig({
       camera.lookAt(...pose.target);
       fade.value.set(...pose.fade);
       threshold.set(thresholdVisibility(progress, reducedMotion));
+      penang.set(penangVisibility(progress, reducedMotion));
       invalidate();
     };
     apply();
     return scrollStore.subscribeProgress(apply);
-  }, [camera, invalidate, reducedMotion, fade, threshold]);
+  }, [camera, invalidate, reducedMotion, fade, threshold, penang]);
 
   useFrame((state) => {
     const { size } = state;
@@ -299,15 +287,8 @@ function CameraRig({
 
 export default function StageCanvas({ reducedMotion, quality, onReady, onFail }: StageCanvasProps) {
   const fade = useMemo<FadeUniform>(() => ({ value: new Vector4(0.8, 2.6, 20, 32) }), []);
-  const threshold = useMemo<OpacityUniform>(() => {
-    const uniform: OpacityUniform = {
-      value: 0,
-      set: (value) => {
-        uniform.value = value;
-      },
-    };
-    return uniform;
-  }, []);
+  const threshold = useMemo(() => createOpacityUniform(), []);
+  const penang = useMemo(() => createOpacityUniform(), []);
 
   return (
     <Canvas
@@ -335,9 +316,12 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
     >
       <ambientLight intensity={0.7} />
       <directionalLight position={[3, 6, 4]} intensity={1.4} />
-      <CameraRig reducedMotion={reducedMotion} fade={fade} threshold={threshold} />
+      <CameraRig reducedMotion={reducedMotion} fade={fade} threshold={threshold} penang={penang} />
       <Thread fade={fade} detail={quality} />
       <Threshold fade={fade} opacity={threshold} detail={quality} />
+      <Suspense fallback={null}>
+        <PenangStreet fade={fade} opacity={penang} detail={quality} />
+      </Suspense>
     </Canvas>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cameraPoses } from '../content/cameraPath.ts';
-import { sampleCamera, thresholdVisibility } from './cameraPath.ts';
+import { penangVisibility, sampleCamera, thresholdVisibility } from './cameraPath.ts';
 
 const distance = (a: readonly number[], b: readonly number[]) =>
   Math.hypot(...a.map((value, index) => value - (b[index] ?? 0)));
@@ -65,5 +65,14 @@ describe('sampleCamera', () => {
     expect(thresholdVisibility(1.5)).toBe(0); // held Penang pose
     expect(thresholdVisibility(1)).toBe(1); // crossing the threshold
     expect(thresholdVisibility(1, true)).toBe(0); // reduced motion: poses only
+  });
+
+  it('shows the Penang street from the threshold crossing until the way to Perak', () => {
+    expect(penangVisibility(0.5)).toBe(0); // held hero pose
+    expect(penangVisibility(1)).toBe(1); // crossing the threshold
+    expect(penangVisibility(1.5)).toBe(1); // held Penang pose
+    expect(penangVisibility(2.5)).toBe(0); // held Perak pose
+    // Reduced motion: shown for the whole Penang section only.
+    expect([0.9, 1, 1.99, 2].map((p) => penangVisibility(p, true))).toEqual([0, 1, 1, 0]);
   });
 });
