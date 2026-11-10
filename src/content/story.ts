@@ -1,5 +1,6 @@
 /**
- * Volume 01 story content (Phase 1 Step 7; Penang finalised in Phase 3).
+ * Volume 01 story content (Phase 1 Step 7; Penang finalised in Phase 3; Perak aligned
+ * with the Lenggong Valley in Phase 4, still provisional).
  *
  * Editorial copy that follows the beats in PROJECT_PLAN.md §3, factual but brief.
  * Chapters still marked `provisional` show the development note; their final text and
@@ -34,7 +35,7 @@ export const PROVISIONAL_NOTE =
 
 export const hero = {
   lede: [
-    'A scroll-driven journey along one gold thread, through three places on the Malay Peninsula: an island port, a valley of limestone and tin, and a city at a river confluence.',
+    'A scroll-driven journey along one gold thread, through three places on the Malay Peninsula: an island port, an ancient valley of forest and limestone, and a city at a river confluence.',
   ] as RichText,
   route: 'Penang · Perak · Kuala Lumpur',
   cta: 'Begin the journey',
@@ -88,42 +89,54 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
       },
     ],
   },
+  /*
+   * Perak sources: UNESCO World Heritage Committee decision 36 COM 8B.25 (2012),
+   * Statement of Outstanding Universal Value (https://whc.unesco.org/en/decisions/4796),
+   * also on the property page (https://whc.unesco.org/en/list/1396/), for the 2012
+   * inscription, the 1.83-million-year span, the workshops at Bukit Bunuh and Kota Tampan,
+   * the Bukit Kepala Gajah caves, Perak Man and the sites' management; Department of National Heritage Malaysia,
+   * "Warisan Arkeologi Lembah Lenggong, Perak"
+   * (https://www.heritage.gov.my/en/warisan-arkeologi-lembah-lenggong-perak.html) for the
+   * Palaeolithic-to-Metal sequence and Perak Man at about 10,000 years; the nomination
+   * dossier (https://whc.unesco.org/uploads/nominations/1396.pdf) for the granite ranges.
+   * Beat 03 is marked as lying beyond the landscape shown in the scene.
+   */
   perak: {
     provisional: true,
     lede: [
-      'In the Kinta Valley, limestone towers rise out of the mist. Beneath and around them lies the story of tin, which shaped the towns of the valley.',
+      'In the Lenggong Valley, the Perak River runs between forested granite ranges and steep-walled limestone hills. Along it, open-air and cave sites hold traces of early people across an immense span of time.',
     ],
     beats: [
       {
-        id: 'perak-stone',
+        id: 'perak-deep-time',
         eyebrow: 'Beat 01',
-        heading: 'Ancient stone',
+        heading: 'A valley through time',
         body: [
-          'Steep karst hills, formed from limestone over millions of years, rise from the valley floor and are riddled with caves.',
+          'UNESCO dates the earliest evidence here to about 1.83 million years ago. The record continues through the Palaeolithic, Neolithic and Metal ages, one of the longest of early human activity found in a single place.',
         ],
       },
       {
-        id: 'perak-cave',
+        id: 'perak-stone-tools',
         eyebrow: 'Beat 02',
-        heading: 'Into the cave',
+        heading: 'Traces in stone',
         body: [
-          'Inside, a single shaft of daylight falls through an opening in the rock onto the cave floor.',
+          'Stone-tool workshops lie on the shores of an ancient lake and on old river gravels. UNESCO describes hand axes from Bukit Bunuh, made by early hominins, as among the oldest found outside Africa, and a workshop at Kota Tampan as abandoned after the Toba eruption, about 70,000 years ago.',
         ],
       },
       {
-        id: 'perak-tin',
-        eyebrow: 'Beat 03',
-        heading: 'The tin rush',
+        id: 'perak-caves',
+        eyebrow: 'Beat 03 · Beyond this view',
+        heading: 'Beneath the limestone',
         body: [
-          'From the late nineteenth century the valley became one of the richest tin fields in the world. Dredges floated on the ponds they dug, and many ponds remain as quiet lakes.',
+          'In the limestone hill of Bukit Kepala Gajah, three caves have revealed prehistoric burials. In one of them, Gua Gunung Runtuh, lay Perak Man: about 10,000 years old, South-East Asia’s oldest and most complete human skeleton.',
         ],
       },
       {
-        id: 'perak-town',
+        id: 'perak-heritage',
         eyebrow: 'Beat 04',
-        heading: 'The quiet town',
+        heading: 'A landscape of memory',
         body: [
-          'The wealth of tin built arcaded shophouse streets in the old towns of the valley, now quiet in the afternoon light.',
+          'In 2012, UNESCO inscribed the Archaeological Heritage of the Lenggong Valley on the World Heritage List, recognising its long record of early human activity in South-East Asia. Its sites are managed by the Lenggong District Council with the Department of National Heritage.',
         ],
       },
     ],
