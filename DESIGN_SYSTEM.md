@@ -242,7 +242,7 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 | ---------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------- |
 | Time of day      | Dusk                                | Misty morning → afternoon                       | Blue hour → night                        |
 | Key light        | Warm low sun + lantern points       | Soft overcast over the valley                   | Cool moon + tungsten windows             |
-| Fog              | Light, `--pg-indigo`                | Valley haze, `--pk-jade` (off on low tier)      | Light haze, `--kl-night`                 |
+| Fog              | Light, `--pg-indigo`                | Shader distance haze, `--pk-jade` (all tiers)   | Light haze, `--kl-night`                 |
 | Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water | Brick, plaster, glass (fake reflections) |
 | Signature motion | Lantern sway, water ripples         | Drifting valley mist                            | Window lights blinking on, river flow    |
 

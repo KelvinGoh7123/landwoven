@@ -1,8 +1,8 @@
 # LANDWOVEN — Project Status
 
-_Last updated: 2026-11-10_
+_Last updated: 2026-11-11_
 
-## Current phase: **4 — Perak** underway on `feat/phase-4-perak` (Step 4.1 and the Lenggong editorial alignment committed; Step 4.2 not started)
+## Current phase: **4 — Perak**, completion cleanup on `feat/phase-4-perak` (Steps 4.1–4.4 and the Lenggong editorial alignment committed; completion review passed with no blockers; completion cleanup implemented; local merge pending approval)
 
 Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de`; `main` is unchanged since, at `ac3741b`.
 
@@ -12,27 +12,43 @@ Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-fo
 | 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)         |
 | 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`) |
 | 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`) |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟡 In progress (Step 4.1 committed)                              |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟡 Implemented and cleaned up (not merged)                       |
 | 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | ⚪ Not started                                                   |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang poster)             |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang and Perak posters)  |
 
-## Phase 4 log: Perak (in progress, 2026-11-10)
+## Phase 4 log: Perak (completion cleanup, 2026-11-11)
 
-Phase 4 runs on `feat/phase-4-perak`, branched from `main` at `ac3741b`. It is not merged.
+Phase 4 runs on `feat/phase-4-perak`, branched from `main` at `ac3741b`. It is not merged, and `main` is unchanged.
 
 **Setting decision:** the chapter's approved setting is the **Lenggong Valley** (_The Echoes of Time_): its ancient landscape, prehistoric human activity and archaeological heritage. The original Kinta Valley concept (karst, a cave light shaft, a tin dredge and mining pond, old-town arches) is superseded for this chapter; see PROJECT_PLAN.md §3.3 and §8.
 
-| Step      | Hash        | Message                                                    |
-| --------- | ----------- | ---------------------------------------------------------- |
-| 4.1       | `11c5603`   | `feat(3d): build perak lenggong landscape blockout`        |
-| Alignment | `295d8bc`   | `fix(story): align perak narrative with lenggong heritage` |
-| Alignment | this commit | `docs: align perak plan and design system with lenggong`   |
+| Step      | Hash      | Message                                                      |
+| --------- | --------- | ------------------------------------------------------------ |
+| 4.1       | `11c5603` | `feat(3d): build perak lenggong landscape blockout`          |
+| Alignment | `295d8bc` | `fix(story): align perak narrative with lenggong heritage`   |
+| Alignment | `af63ee1` | `docs: align perak plan and design system with lenggong`     |
+| 4.2       | `ce39703` | `feat(3d): refine perak geological materials and terrain`    |
+| 4.3       | `c505b7b` | `feat(3d): add perak atmospheric lighting and depth`         |
+| 4.4       | `3ca989e` | `feat(story): add perak archaeological heritage discoveries` |
+
+Full hashes: 4.1 `11c5603787cb4f12f7e3cf1e2dc83113c7f3da81`; editorial story `295d8bc3de4ab823526f6300ed7520b599b7866e`; editorial documentation `af63ee1d33de11845fbf78e9fb272ad0976268bd`; 4.2 `ce39703eaeff8fe455793d094253f4e7c2cf8ed9`; 4.3 `c505b7b4c4cc50bde3f05e57651b1f7a62dea6e7`; 4.4 `3ca989efd771c1c49b5fff2738055eff498b80e4`.
 
 - **Step 4.1 (committed, `11c5603787cb4f12f7e3cf1e2dc83113c7f3da81`):** a stylised valley blockout with layered forested ranges, foothills, four limestone towers and a narrow river beside the thread, one lazily loaded chunk, two draw calls, the same forms in every tier. Verified with `npm run check` (131 tests), `npm run test:e2e` (10/10) and real-WebGL checks at 360 and 1440 px. The Perak frame draws 13,480 / 26,628 / 43,052 triangles (low / standard / high) in 6 draw calls (4 before), renders nothing while idle, and the chunk is 2.13 KB gzip.
-- **Editorial alignment (completed):** the Lenggong editorial rewrite is committed (`295d8bc3de4ab823526f6300ed7520b599b7866e`): a new provisional Perak lede and four beats sourced from UNESCO and the Department of National Heritage Malaysia, with UNESCO's dates and rankings attributed to it, and a hero lede that no longer mentions tin. PROJECT_PLAN.md (§3.3, the Phase 4 row and §8) and DESIGN_SYSTEM.md (the Perak palette roles and 3D art direction, with `pk-tin` and `pk-pond` kept as legacy names) are aligned in the docs commit. `npm run check` passed with 132 tests and `npm run test:e2e` 10/10 before the final terminology edits; focused story tests, typecheck, lint and formatting passed after them. Perak stays `provisional`.
-- **Not started:** Steps 4.2 (materials and geological detail), 4.3 (atmosphere and depth) and 4.4 (archaeological storytelling and accessible interaction).
+- **Editorial alignment (completed):** the Lenggong editorial rewrite is committed (`295d8bc3de4ab823526f6300ed7520b599b7866e`): a new provisional Perak lede and four beats sourced from UNESCO and the Department of National Heritage Malaysia, with UNESCO's dates and rankings attributed to it, and a hero lede that no longer mentions tin. PROJECT_PLAN.md (§3.3, the Phase 4 row and §8) and DESIGN_SYSTEM.md (the Perak palette roles and 3D art direction, with `pk-tin` and `pk-pond` kept as legacy names) are aligned in the docs commit. `npm run check` passed with 132 tests and `npm run test:e2e` 10/10 before the final terminology edits; focused story tests, typecheck, lint and formatting passed after them. Perak stayed `provisional` until the completion cleanup.
+- **Step 4.2 (committed):** procedural geological surfaces in the landscape shader: bare, weathered limestone walls with forested tops, granite ranges under broad canopy, and a quiet river with a darker centre. Each tier adds detail to the same forms. The Perak frame draws 13,640 / 26,888 / 43,452 triangles (low / standard / high), still in 6 draw calls.
+- **Step 4.3 (committed):** atmosphere as a grade in the same shader, with no extra lights, passes or fog meshes: a low warm key against cool forest shade, and a dark jade distance haze that the river partly resists. Valley shade (standard and high) and settled haze (high) add detail. Triangle and draw counts are unchanged.
+- **Step 4.4 (committed):** three sourced HTML discoveries (workshops in stone, Perak Man, a valley worth protecting) that reuse Penang's disclosure component, with one open feature across the page. Each says it lies beyond the scene, so none has a 3D highlight. At this commit `npm run check` passed (135 tests), `npm run test:e2e` passed 10/10, and a cross-chapter check (Penang panel open, then a Perak discovery opened) held position, focus, chapter and camera in Chromium at 360 and 1440 px.
+- **Completion review (2026-11-11, read-only): passed with no blockers.** It covered the visitor journey at 1440 and 360 px in real Chromium WebGL, the sources behind every claim, the discoveries' keyboard and ARIA behaviour, navigation, reduced motion, the WebGL 1 and no-WebGL fallbacks, axe (no violations in the tested states) and the quality tiers (counts as above, no idle rendering, no geometry rebuilds, no shader errors). Two improvements followed: the cleanup below, and attributing Perak Man's ranking to UNESCO in Beat 03.
+- **Completion cleanup (implemented):** Perak is no longer `provisional` (Kuala Lumpur still is), Beat 03 attributes the ranking to UNESCO, the Perak poster is deferred to Phase 6, and PROJECT_PLAN.md, DESIGN_SYSTEM.md (the low-tier haze) and this file are reconciled. The local merge into `main` is still pending approval.
 
-**Accepted for now (review in Step 4.2):** one limestone tower is cropped at the desktop edge; a faint tower and ridge sit behind mobile story content; a dim tower shows behind Beat 04 on the way to Kuala Lumpur; the high tier's Perak frame is heavier than Penang's.
+**Deferred (none blocking)**
+
+- **Cross-chapter viewport stability** relies on native browser scroll anchoring: when opening a Perak discovery closes a Penang panel above the viewport, the browser keeps the visitor in place. Chromium, Firefox and Playwright WebKit passed a representative check; real Safari on iOS and macOS is untested. If a supported browser lacks reliable scroll anchoring, the application may need to preserve the viewport itself before launch.
+- **Performance:** frame times and fragment cost on real low-powered devices are unmeasured (Phase 6). The high tier's Perak frame is heavier than Penang's.
+- **Landscape composition and visuals (accepted):** one limestone tower is cropped at the desktop edge; a faint tower and ridge sit behind mobile story content; the low tier's limestone is more faceted; the river stays subdued.
+- **Perak fallback poster** (approved 2026-11-11): deferred from Phase 4 to Phase 6, alongside Penang's, so Phase 4 no longer needs a custom poster before its local merge. The static woven-thread SVG remains the functional fallback, and no-WebGL visitors keep the complete HTML story and heritage discoveries. Revisit both posters before production launch.
+- **Console:** the existing `THREE.Clock` deprecation warning from three.js is still logged (a warning, not an error).
+- Not a WCAG conformance claim; see issue B.
 
 ## Phase 3 log: Penang (2026-11-10)
 
@@ -172,6 +188,8 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 | 2026-11-10 | Phase 2 Step 2.1: lazy 3D chunk (three + R3F) baseline 243.5 KB gzip / 920 KB raw; initial JS 74.7 KB gzip. A baseline, not a target; Vite size warning kept visible |
 | 2026-11-10 | Phase 3: the development note is shown per chapter (`provisional` in `story.ts`); Penang is no longer provisional                                                    |
 | 2026-11-10 | Phase 3: the Penang fallback poster is deferred to Phase 6; the static woven-thread SVG stays the functional fallback until then (approved)                          |
+| 2026-11-10 | Phase 4: the Perak setting is the Lenggong Valley; the Kinta Valley concept is superseded (approved)                                                                 |
+| 2026-11-11 | Phase 4: the Perak fallback poster is deferred to Phase 6, alongside Penang's (approved)                                                                             |
 
 ## Open questions
 
@@ -191,7 +209,7 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 
 - **A. Dependency advisory GHSA-g3hv-75wg-m249 (moderate, development-only).** It affects `minimatch` versions ≥7.0.0 and <11.0.1 (patched in 11.0.1), pulled in through `typescript-eslint` → `@typescript-eslint/typescript-estree` (`minimatch@10.2.6`). The production audit is clean. _Reviewed 2026-11-10:_ even the newest `typescript-eslint` (8.72.2) requires `minimatch ^10.2.2`, so no compatible fix exists. There's no forced fix or override, and CI doesn't fail on it. Re-check when typescript-eslint updates.
 - **B. Accessibility.** Automated axe scans found no violations in the tested states (the light hero and dark chapters, at desktop and 360px). That does **not** establish full WCAG 2.2 AA compliance. Real screen-reader testing (NVDA/VoiceOver) and a broader manual review are future tasks, by Phase 6 at the latest.
-- **C. Historical content** is provisional for Perak and Kuala Lumpur. Penang's hotspots cite their sources, and its beats are checked against GTWHI and the Special Area Plan (noted in `story.ts`). The colophon's source list is a placeholder and must be completed before publication.
+- **C. Historical content** is provisional for Kuala Lumpur (Perak's was finalised in Phase 4, sourced from UNESCO, the nomination dossier and the Department of National Heritage Malaysia, as noted in `story.ts` and `perakHeritage.ts`). Penang's hotspots cite their sources, and its beats are checked against GTWHI and the Special Area Plan (noted in `story.ts`). The colophon's source list is a placeholder and must be completed before publication.
 - **D. "Volume 02 is in preparation"** may imply a second volume is actively being developed. Correct the wording before public launch unless it becomes accurate.
 - **E. Chapter boundaries.** The palette follows the chapter crossing the viewport's centre, so the next chapter's opening can briefly show in the previous palette. Review this together with Phase 2 scroll and camera synchronisation.
 - **F. CI** has been validated locally only (YAML structure, action versions, and the same commands run locally). Confirm it on the first GitHub-hosted run once a remote exists (approval required).
