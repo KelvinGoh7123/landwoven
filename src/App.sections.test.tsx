@@ -57,6 +57,14 @@ describe('Stage placeholder', () => {
     expect(screen.getByRole('main')).not.toContainElement(stage);
     expect(stage.querySelector('a, button, input, [tabindex]')).toBeNull();
   });
+
+  it('falls back to the static thread when WebGL is unavailable, without touching the story', () => {
+    render(<App />);
+    const stage = screen.getByTestId('stage');
+    expect(stage).toHaveAttribute('data-state', 'fallback');
+    expect(stage.querySelector('canvas')).toBeNull();
+    expect(within(screen.getByRole('main')).getAllByRole('region')).toHaveLength(5);
+  });
 });
 
 describe('chapter palette', () => {

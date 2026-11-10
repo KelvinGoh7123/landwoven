@@ -307,6 +307,51 @@
     pointer-events: none;
   }
 
+  /* The canvas fades in once the first frame exists (instant under reduced motion). */
+  .stage__canvas {
+    opacity: 0;
+    transition: opacity var(--dur-slow) var(--ease-out-silk);
+  }
+
+  .stage[data-state='ready'] .stage__canvas {
+    opacity: 1;
+  }
+
+  /* No-WebGL fallback: the same woven thread, drawn statically. */
+  .stage__fallback {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .stage__fallback path {
+    stroke: var(--thread-gold);
+    stroke-width: var(--line-thread);
+  }
+
+  /*
+   * Text scrims (DESIGN_SYSTEM.md §2.3): text never sits directly on the Stage. Each text
+   * block gets a feathered wash of the current --chapter-bg, so the thread fades out behind
+   * words but stays visible between blocks. It sizes to the text (no cards), is decorative
+   * only (no pointer or focus effect; links keep their focus halo) and follows the palette.
+   */
+  :where(
+    .hero > :not(hr, a),
+    .chapter-title__numeral,
+    .chapter-title__heading,
+    .chapter-section__lede,
+    .provisional,
+    .beat,
+    .epilogue > :not(hr, dl),
+    .epilogue__colophon > div
+  ) {
+    --scrim-color: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
+    inline-size: fit-content;
+    background-color: var(--scrim-color);
+    box-shadow: 0 0 var(--space-5) var(--space-4) var(--scrim-color);
+  }
+
   /* --------------------------------------------------------------- hero */
 
   .hero {

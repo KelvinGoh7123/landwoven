@@ -82,21 +82,22 @@ Phase 1 is complete on `feat/phase-1-foundation`, with the limitations below. It
 
 ## Decisions log
 
-| Date       | Decision                                                                                                       |
-| ---------- | -------------------------------------------------------------------------------------------------------------- |
-| 2026-11-09 | Stack: Vite + React + TS, three/R3F/drei, GSAP ScrollTrigger, Tailwind v4, npm                                 |
-| 2026-11-09 | React 19 (approved); React Three Fiber v9 + drei + GSAP installed in Phase 2                                   |
-| 2026-11-09 | Node.js 24 LTS via `.nvmrc` (`24`) and `engines` `>=24 <25`; npm with `package-lock.json` committed (approved) |
-| 2026-11-09 | One persistent Canvas plus a semantic DOM story layer; no router (hash anchors)                                |
-| 2026-11-09 | Assets are procedural first with a few Blender hero props; no paid AI generation                               |
-| 2026-11-09 | The deploy workflow starts as manual (`workflow_dispatch`) only                                                |
-| 2026-11-09 | GitHub repository name: `landwoven` (approved)                                                                 |
-| 2026-11-09 | Branding: `LANDWOVEN.` · Tagline: `Every Land Has a Story.` · Volume 01: `Threads of the Peninsula`            |
-| 2026-11-09 | Background audio: disabled by default, never autoplays; an optional Phase 6 enhancement                        |
-| 2026-11-09 | `prompt.txt` stays local and git-ignored                                                                       |
-| 2026-11-10 | Active chapter drives a page-wide palette swap: instant light ↔ dark, background blend only dark ↔ dark        |
-| 2026-11-10 | Testing policy: meaningful tests only; one `npm run check` per commit; browser checks at 360/768/1440          |
-| 2026-11-10 | Playwright pinned to 1.64.1 (matches the installed Chromium 1248); Chromium only                               |
+| Date       | Decision                                                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-09 | Stack: Vite + React + TS, three/R3F/drei, GSAP ScrollTrigger, Tailwind v4, npm                                                                                       |
+| 2026-11-09 | React 19 (approved); React Three Fiber v9 + drei + GSAP installed in Phase 2                                                                                         |
+| 2026-11-09 | Node.js 24 LTS via `.nvmrc` (`24`) and `engines` `>=24 <25`; npm with `package-lock.json` committed (approved)                                                       |
+| 2026-11-09 | One persistent Canvas plus a semantic DOM story layer; no router (hash anchors)                                                                                      |
+| 2026-11-09 | Assets are procedural first with a few Blender hero props; no paid AI generation                                                                                     |
+| 2026-11-09 | The deploy workflow starts as manual (`workflow_dispatch`) only                                                                                                      |
+| 2026-11-09 | GitHub repository name: `landwoven` (approved)                                                                                                                       |
+| 2026-11-09 | Branding: `LANDWOVEN.` · Tagline: `Every Land Has a Story.` · Volume 01: `Threads of the Peninsula`                                                                  |
+| 2026-11-09 | Background audio: disabled by default, never autoplays; an optional Phase 6 enhancement                                                                              |
+| 2026-11-09 | `prompt.txt` stays local and git-ignored                                                                                                                             |
+| 2026-11-10 | Active chapter drives a page-wide palette swap: instant light ↔ dark, background blend only dark ↔ dark                                                              |
+| 2026-11-10 | Testing policy: meaningful tests only; one `npm run check` per commit; browser checks at 360/768/1440                                                                |
+| 2026-11-10 | Playwright pinned to 1.64.1 (matches the installed Chromium 1248); Chromium only                                                                                     |
+| 2026-11-10 | Phase 2 Step 2.1: lazy 3D chunk (three + R3F) baseline 243.5 KB gzip / 920 KB raw; initial JS 74.7 KB gzip. A baseline, not a target; Vite size warning kept visible |
 
 ## Open questions
 

@@ -217,3 +217,48 @@ test('palette swaps keep chapter text readable at every frame (regression)', asy
   expect(await minContrastDuring('.chapter-rail a[href="#perak"]')).toBeGreaterThanOrEqual(4.5);
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'perak');
 });
+
+test('3D stage loads lazily without blocking the story, and falls back cleanly without WebGL', async ({
+  browser,
+}) => {
+  const stageState = (page: import('@playwright/test').Page) =>
+    expect(page.getByTestId('stage')).toHaveAttribute('data-state', /^(ready|fallback)$/);
+
+  // Normal load: the story is usable whatever the stage does; the canvas never takes input.
+  const page = await browser.newPage();
+  await openStory(page);
+  await stageState(page);
+  const canvas = page.locator('.stage canvas');
+  if ((await page.getByTestId('stage').getAttribute('data-state')) === 'ready') {
+    await expect(canvas).toHaveCount(1);
+    await expect(canvas).toHaveCSS('pointer-events', 'none');
+  }
+  await railLink(page, 'Chapter 02 Perak').click(); // fails if the canvas intercepts it
+  await expect(page.locator('#perak')).toBeFocused();
+  await page.close();
+
+  // Simulated no-WebGL: static fallback, and the 3D chunk is never downloaded.
+  const noGl = await browser.newPage();
+  const chunkRequests: string[] = [];
+  noGl.on('request', (r) => r.url().includes('StageCanvas') && chunkRequests.push(r.url()));
+  await noGl.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...rest: unknown[]
+    ) {
+      return /webgl/.test(type)
+        ? null
+        : (original as (...a: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await openStory(noGl);
+  await expect(noGl.getByTestId('stage')).toHaveAttribute('data-state', 'fallback');
+  await expect(noGl.locator('.stage canvas')).toHaveCount(0);
+  await expect(noGl.locator('.stage svg')).toHaveCount(1);
+  await railLink(noGl, 'Chapter 01 Penang').click();
+  await expect(noGl.locator('#penang')).toBeFocused();
+  expect(chunkRequests).toEqual([]);
+  await noGl.close();
+});
