@@ -2,23 +2,23 @@
 
 _Last updated: 2026-11-10_
 
-## Current phase: **3 — Penang** (Steps 3.1–3.4 committed on `feat/phase-3-penang`; completion cleanup pending final review and local merge)
+## Current phase: **3 — Penang** complete and merged locally into `main`. Phase 4 (Perak) has not started.
 
-Nothing has been pushed or deployed, and there is no remote. `main` is at `88e9dec` (end of Phase 2).
+Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de`.
 
-| #   | Phase                             | Branch                       | Status                                                                     |
-| --- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------- |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                              |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                   |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)           |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟡 Steps 3.1–3.4 committed; completion review done; cleanup pending review |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | ⚪ Not started                                                             |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | ⚪ Not started                                                             |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang poster)                       |
+| #   | Phase                             | Branch                       | Status                                                           |
+| --- | --------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                    |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)         |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`) |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`) |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | ⚪ Not started                                                   |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | ⚪ Not started                                                   |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang poster)             |
 
 ## Phase 3 log: Penang (2026-11-10)
 
-Phase 3 runs on `feat/phase-3-penang`, branched from `main` at `88e9dec`. It is **not** merged into `main`.
+Phase 3 ran on `feat/phase-3-penang`, branched from `main` at `88e9dec`, and was fast-forward merged locally into `main` at `5ef4bfa` (feature HEAD `5ef4bfac0bf899c50d6c63bb02429f21d016e8de`).
 
 **Implemented**
 
@@ -31,16 +31,18 @@ Phase 3 runs on `feat/phase-3-penang`, branched from `main` at `88e9dec`. It is 
 
 **Commits (approved)**
 
-| Step | Hash      | Message                                                  |
-| ---- | --------- | -------------------------------------------------------- |
-| 3.1  | `c719b9c` | `feat(3d): build penang heritage architectural blockout` |
-| 3.2  | `721b1cf` | `feat(3d): refine penang heritage materials and facades` |
-| 3.3  | `0a2fc68` | `feat(3d): add penang atmospheric lighting and depth`    |
-| 3.4  | `213e6c2` | `feat(story): add interactive penang heritage hotspots`  |
+| Step    | Hash      | Message                                                  |
+| ------- | --------- | -------------------------------------------------------- |
+| 3.1     | `c719b9c` | `feat(3d): build penang heritage architectural blockout` |
+| 3.2     | `721b1cf` | `feat(3d): refine penang heritage materials and facades` |
+| 3.3     | `0a2fc68` | `feat(3d): add penang atmospheric lighting and depth`    |
+| 3.4     | `213e6c2` | `feat(story): add interactive penang heritage hotspots`  |
+| Cleanup | `15eab85` | `fix(story): finalize penang chapter content`            |
+| Cleanup | `5ef4bfa` | `docs: reconcile phase progress and defer penang poster` |
 
 **Verification (at `213e6c2`):** `npm run check` passed (127 tests); `npm run test:e2e` passed 10/10 (Chromium, axe included); real-WebGL checks ran at 360 and 1440 px. The Penang street draws 12,440 / 26,240 / 34,868 triangles (low / standard / high) in 8 draw calls and renders nothing while idle. Bundles (gzip): initial JS 122 KB, Penang chunk 5.05 KB, 3D chunk 246.9 KB, all within PROJECT_PLAN.md §5.1.
 
-**Completion review (2026-11-10, read-only):** it found two corrections needed before merge (the inaccurate development note on Penang, and this outdated status file) and one scope decision (the poster, now deferred). The completion cleanup (a per-chapter `provisional` flag, Penang beat edits and these documents) is pending final review.
+**Completion review (2026-11-10, read-only):** it found two corrections needed before merge (the inaccurate development note on Penang, and this outdated status file) and one scope decision (the poster, now deferred). The completion cleanup (a per-chapter `provisional` flag, Penang beat and lede edits, and these documents) is finished and committed. After the cleanup, `npm run check` passed with 128 tests and the targeted story tests passed after the final lede edit.
 
 **Deferred**
 
