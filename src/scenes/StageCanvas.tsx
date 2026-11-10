@@ -14,24 +14,26 @@
  * from tokens.ts.
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   CatmullRomCurve3,
   Quaternion,
+  TubeGeometry,
   Vector3,
   Vector4,
+  type Group,
   type PerspectiveCamera,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import {
   BRAID,
   cameraPoses,
-  FADE,
   KNOT_DEPTHS,
   THREAD_DEPTH,
+  THRESHOLD,
   threadPoint,
 } from '../content/cameraPath.ts';
-import { frameForAspect, sampleCamera } from '../engine/cameraPath.ts';
+import { frameForAspect, sampleCamera, thresholdVisibility } from '../engine/cameraPath.ts';
 import { scrollStore } from '../engine/scrollStore.ts';
 import { colors } from '../styles/tokens.ts';
 
@@ -43,6 +45,8 @@ export interface StageCanvasProps {
 
 /** Fade distances from the camera: x→y fades in (near), z→w fades out (far). */
 type FadeUniform = { value: Vector4 };
+/** Extra opacity for one group of meshes (0 hides it entirely). */
+type OpacityUniform = { value: number; set: (value: number) => void };
 
 const UP = new Vector3(0, 1, 0);
 const toVector = ([x, y, z]: readonly [number, number, number]) => new Vector3(x, y, z);
@@ -53,17 +57,24 @@ function tangentAt(z: number) {
     .normalize();
 }
 
-/** Adds the distance fade to a standard material (vViewPosition is built in). */
-function withFade(fade: FadeUniform) {
+/**
+ * Adds the distance fade to a standard material (vViewPosition is built in), and
+ * optionally a group opacity.
+ */
+function withFade(fade: FadeUniform, opacity?: OpacityUniform) {
   return (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uFade = fade;
+    shader.uniforms.uOpacity = opacity ?? { value: 1, set: () => undefined };
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec4 uFade;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec4 uFade;\nuniform float uOpacity;',
+      )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         float fadeDistance = length(vViewPosition);
-        diffuseColor.a *= smoothstep(uFade.x, uFade.y, fadeDistance)
+        diffuseColor.a *= uOpacity * smoothstep(uFade.x, uFade.y, fadeDistance)
           * (1.0 - smoothstep(uFade.z, uFade.w, fadeDistance));`,
       );
   };
@@ -145,13 +156,86 @@ function Thread({ fade }: { fade: FadeUniform }) {
   );
 }
 
+/** One arch outline in its own plane: two pillars joined by a semicircle (y up, z = 0). */
+function archCurve() {
+  const { width, pillarHeight } = THRESHOLD;
+  const half = width / 2;
+  const points: Vector3[] = [];
+  for (let y = 0; y < pillarHeight; y += 0.1) points.push(new Vector3(-half, y, 0));
+  for (let step = 0; step <= 24; step += 1) {
+    const angle = Math.PI - (step / 24) * Math.PI;
+    points.push(new Vector3(Math.cos(angle) * half, pillarHeight + Math.sin(angle) * half, 0));
+  }
+  for (let y = pillarHeight - 0.1; y >= 0; y -= 0.1) points.push(new Vector3(half, y, 0));
+  return new CatmullRomCurve3(points, false, 'centripetal');
+}
+
+/**
+ * Hero → Penang threshold: a short arcade of thin arches the thread runs through. It is
+ * revealed by the same depth fade as the thread, so it emerges as the camera approaches
+ * and dissolves as the camera passes through it.
+ */
+function Threshold({ fade, opacity }: { fade: FadeUniform; opacity: OpacityUniform }) {
+  const group = useRef<Group>(null);
+  // Skip the draw calls entirely while the arcade is invisible (most of the journey).
+  useFrame(() => {
+    if (group.current) group.current.visible = opacity.value > 0.001;
+  });
+  // One geometry shared by every arch; disposed explicitly because it is passed as a prop.
+  const geometry = useMemo(
+    () => new TubeGeometry(archCurve(), 120, THRESHOLD.tubeRadius, 4, false),
+    [],
+  );
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const arches = useMemo(
+    () =>
+      THRESHOLD.depths.map((z) => {
+        const [x, y] = threadPoint(z);
+        const tangent = tangentAt(z);
+        return {
+          position: new Vector3(x, y - THRESHOLD.baseOffset, z),
+          // Face the arch along the thread so the thread passes square through it.
+          rotationY: Math.atan2(-tangent.x, -tangent.z),
+        };
+      }),
+    [],
+  );
+  const onBeforeCompile = useMemo(() => withFade(fade, opacity), [fade, opacity]);
+
+  return (
+    <group ref={group} visible={false}>
+      {arches.map(({ position, rotationY }, index) => (
+        <mesh key={index} geometry={geometry} position={position} rotation={[0, rotationY, 0]}>
+          <meshStandardMaterial
+            color={colors['pg-ochre']}
+            emissive={colors['pg-ochre']}
+            emissiveIntensity={0.3}
+            roughness={0.6}
+            metalness={0.05}
+            transparent
+            onBeforeCompile={onBeforeCompile}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /**
  * Applies the sampled pose whenever scroll progress changes. It reads the store
  * imperatively (no React state per scroll event) and requests a single frame only when
  * the pose actually changed. Framing (FOV and lens shift) is applied before a frame
  * renders whenever the viewport size changes.
  */
-function CameraRig({ reducedMotion, fade }: { reducedMotion: boolean; fade: FadeUniform }) {
+function CameraRig({
+  reducedMotion,
+  fade,
+  threshold,
+}: {
+  reducedMotion: boolean;
+  fade: FadeUniform;
+  threshold: OpacityUniform;
+}) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const invalidate = useThree((state) => state.invalidate);
   const framedSize = useRef('');
@@ -159,25 +243,19 @@ function CameraRig({ reducedMotion, fade }: { reducedMotion: boolean; fade: Fade
   useLayoutEffect(() => {
     let lastKey = '';
     const apply = () => {
-      const pose = sampleCamera(scrollStore.getProgress(), cameraPoses, {
-        discrete: reducedMotion,
-      });
+      const progress = scrollStore.getProgress();
+      const pose = sampleCamera(progress, cameraPoses, { discrete: reducedMotion });
       if (pose.key === lastKey) return;
       lastKey = pose.key;
       camera.position.set(...pose.position);
       camera.lookAt(...pose.target);
-      const focus = camera.position.distanceTo(toVector(pose.target));
-      fade.value.set(
-        focus * FADE.near[0],
-        focus * FADE.near[1],
-        focus * FADE.far[0],
-        focus * FADE.far[1],
-      );
+      fade.value.set(...pose.fade);
+      threshold.set(thresholdVisibility(progress, reducedMotion));
       invalidate();
     };
     apply();
     return scrollStore.subscribeProgress(apply);
-  }, [camera, invalidate, reducedMotion, fade]);
+  }, [camera, invalidate, reducedMotion, fade, threshold]);
 
   useFrame((state) => {
     const { size } = state;
@@ -203,6 +281,15 @@ function CameraRig({ reducedMotion, fade }: { reducedMotion: boolean; fade: Fade
 
 export default function StageCanvas({ reducedMotion, onReady, onFail }: StageCanvasProps) {
   const fade = useMemo<FadeUniform>(() => ({ value: new Vector4(0.8, 2.6, 20, 32) }), []);
+  const threshold = useMemo<OpacityUniform>(() => {
+    const uniform: OpacityUniform = {
+      value: 0,
+      set: (value) => {
+        uniform.value = value;
+      },
+    };
+    return uniform;
+  }, []);
 
   return (
     <Canvas
@@ -230,8 +317,9 @@ export default function StageCanvas({ reducedMotion, onReady, onFail }: StageCan
     >
       <ambientLight intensity={0.7} />
       <directionalLight position={[3, 6, 4]} intensity={1.4} />
-      <CameraRig reducedMotion={reducedMotion} fade={fade} />
+      <CameraRig reducedMotion={reducedMotion} fade={fade} threshold={threshold} />
       <Thread fade={fade} />
+      <Threshold fade={fade} opacity={threshold} />
     </Canvas>
   );
 }

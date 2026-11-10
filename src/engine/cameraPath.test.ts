@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cameraPoses } from '../content/cameraPath.ts';
-import { sampleCamera } from './cameraPath.ts';
+import { sampleCamera, thresholdVisibility } from './cameraPath.ts';
 
 const distance = (a: readonly number[], b: readonly number[]) =>
   Math.hypot(...a.map((value, index) => value - (b[index] ?? 0)));
@@ -50,5 +50,20 @@ describe('sampleCamera', () => {
       expect(sample.key).toBe('pose-2');
     }
     expect(sampleCamera(3, cameraPoses, { discrete: true }).key).toBe('pose-3');
+  });
+
+  it('passes through the hero → Penang threshold exactly at the section boundary', () => {
+    const via = cameraPoses[0]?.via;
+    expect(via).toBeDefined();
+    const sample = sampleCamera(1, cameraPoses);
+    expect(distance(sample.position, via?.position ?? [])).toBeLessThan(1e-9);
+    expect(distance(sample.target, via?.target ?? [])).toBeLessThan(1e-9);
+  });
+
+  it('shows the threshold arcade only between the hero and Penang poses', () => {
+    expect(thresholdVisibility(0.5)).toBe(0); // held hero pose
+    expect(thresholdVisibility(1.5)).toBe(0); // held Penang pose
+    expect(thresholdVisibility(1)).toBe(1); // crossing the threshold
+    expect(thresholdVisibility(1, true)).toBe(0); // reduced motion: poses only
   });
 });

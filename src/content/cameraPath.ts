@@ -11,11 +11,24 @@
  */
 export type Vec3 = readonly [number, number, number];
 
-export interface CameraPose {
-  /** Story section id this pose belongs to. */
-  section: string;
+/** Depth-fade window, in world units from the camera: [near-in start, near-in end, far-out start, far-out end]. */
+export type FadeWindow = readonly [number, number, number, number];
+
+export interface CameraWaypoint {
   position: Vec3;
   target: Vec3;
+  /** Overrides the default fade window (FADE scaled by the camera-target distance). */
+  fade?: FadeWindow;
+}
+
+export interface CameraPose extends CameraWaypoint {
+  /** Story section id this pose belongs to. */
+  section: string;
+  /**
+   * Optional point the camera passes through on its way to the next pose, reached exactly
+   * at the boundary between the two sections. It shapes the path; it is never held.
+   */
+  via?: CameraWaypoint;
 }
 
 /** Depth (z) of each chapter knot along the thread. */
@@ -31,6 +44,39 @@ export function threadPoint(z: number): Vec3 {
     z,
   ];
 }
+
+/**
+ * Hero → Penang threshold: an abstract arcade the thread runs through just before the
+ * Penang knot. Its proportions only echo the rhythm of a covered five-foot way; it is a
+ * provisional, generic form, not a depiction of any real building.
+ */
+export const THRESHOLD = {
+  /** Depth (z) of each arch, nearest first. */
+  depths: [-3.2, -4.1, -5, -5.9, -6.8],
+  /** Opening width and pillar height (the arch adds width / 2 on top), world units. */
+  width: 1.15,
+  pillarHeight: 0.75,
+  /** How far the pillars stand below the thread. */
+  baseOffset: 0.32,
+  tubeRadius: 0.009,
+  /**
+   * Scroll progress over which the arcade fades in and out again. It exists only for the
+   * hero → Penang journey (held hero pose at 0.5, Penang at 1.5), so it never lingers at
+   * either held pose.
+   */
+  visible: { in: [0.55, 0.85], out: [1.15, 1.42] },
+} as const;
+
+/**
+ * Where the camera crosses the threshold (the hero/Penang boundary): low in the arcade
+ * entrance, looking down it towards the Penang knot. The near fade starts early here, so
+ * each arch dissolves before it can fill the frame or cross the headings.
+ */
+const THRESHOLD_ENTRANCE: CameraWaypoint = {
+  position: [threadPoint(-1.6)[0], threadPoint(-1.6)[1] + 0.5, -1.6],
+  target: [threadPoint(-7)[0], threadPoint(-7)[1] + 0.15, -7],
+  fade: [1.8, 3.2, 8, 12],
+};
 
 /** The three plies twisted around the centre line (world units, radians per unit of z). */
 export const BRAID = {
@@ -70,7 +116,10 @@ function orbit(
  * a near top-down view, so the whole cord reads like a route on a map.
  */
 export const cameraPoses: readonly CameraPose[] = [
-  orbit('hero', threadPoint(-1), { distance: 9, pitch: 0.3, yaw: 0.9 }),
+  {
+    ...orbit('hero', threadPoint(-1), { distance: 9, pitch: 0.3, yaw: 0.9 }),
+    via: THRESHOLD_ENTRANCE,
+  },
   orbit('penang', threadPoint(KNOT_DEPTHS.penang), { distance: 5.5, pitch: 0.42, yaw: 0.85 }),
   orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 5.5, pitch: 0.5, yaw: 1.05 }),
   orbit('kuala-lumpur', threadPoint(KNOT_DEPTHS['kuala-lumpur']), {

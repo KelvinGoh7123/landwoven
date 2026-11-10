@@ -6,26 +6,77 @@
  * smoothstep, so the motion is continuous (no jump at section boundaries) and eases into
  * and out of each pose. Before the first midpoint and after the last, the end poses hold.
  *
+ * A pose may carry a `via` waypoint: the blend to the next pose then follows a quadratic
+ * Bézier that passes exactly through it at the section boundary (eased progress 0.5), so
+ * the camera sweeps through a point without stopping there.
+ *
+ * Each sample also carries its depth-fade window, blended the same way, so the fade is as
+ * deterministic as the camera.
+ *
  * Reduced motion ("discrete"): the pose of the section under the viewport centre, with no
- * interpolation, so the camera changes only when the section changes.
+ * interpolation and no waypoints, so the camera changes only when the section changes.
  */
-import { FRAMING, type CameraPose, type Vec3 } from '../content/cameraPath.ts';
+import {
+  FADE,
+  FRAMING,
+  THRESHOLD,
+  type CameraPose,
+  type CameraWaypoint,
+  type FadeWindow,
+  type Vec3,
+} from '../content/cameraPath.ts';
 
 export interface SampledPose {
   position: Vec3;
   target: Vec3;
+  fade: FadeWindow;
   /** Index of the pose (discrete) or the pair being blended, for change detection. */
   key: string;
 }
 
 // Exact at both ends (t = 0 gives a, t = 1 gives b), so held poses are bit-for-bit stable.
 const lerp = (a: number, b: number, t: number) => a * (1 - t) + b * t;
-const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
-  lerp(a[0], b[0], t),
-  lerp(a[1], b[1], t),
-  lerp(a[2], b[2], t),
-];
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+type Tuple = readonly number[];
+
+/** Linear blend, or a quadratic Bézier passing through `via` at t = 0.5. */
+function blend<T extends Tuple>(a: T, b: T, t: number, via?: T): T {
+  return a.map((start, i) => {
+    const end = b[i] as number;
+    if (!via) return lerp(start, end, t);
+    // Control point chosen so the curve passes through `via` at t = 0.5.
+    const control = 2 * (via[i] as number) - (start + end) / 2;
+    const u = 1 - t;
+    // Exact at the ends: t = 0 gives start, t = 1 gives end.
+    if (t === 0) return start;
+    if (t === 1) return end;
+    return u * u * start + 2 * u * t * control + t * t * end;
+  }) as unknown as T;
+}
+
+const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** The waypoint's own fade window, or FADE scaled by its camera-target distance. */
+export function fadeFor(point: CameraWaypoint): FadeWindow {
+  if (point.fade) return point.fade;
+  const d = distance(point.position, point.target);
+  return [d * FADE.near[0], d * FADE.near[1], d * FADE.far[0], d * FADE.far[1]];
+}
+
+/** Keeps every edge pair ordered so the shader's smoothsteps are always well defined. */
+function ordered([a, b, c, d]: FadeWindow): FadeWindow {
+  const nearEnd = Math.max(b, a + 0.01);
+  const farStart = Math.max(c, nearEnd);
+  return [a, nearEnd, farStart, Math.max(d, farStart + 0.01)];
+}
+
+const held = (pose: CameraPose, key: string): SampledPose => ({
+  position: pose.position,
+  target: pose.target,
+  fade: fadeFor(pose),
+  key,
+});
 
 export function sampleCamera(
   progress: number,
@@ -38,25 +89,35 @@ export function sampleCamera(
 
   if (options.discrete) {
     const index = Math.min(count - 1, Math.max(0, Math.floor(p)));
-    const pose = poses[index] as CameraPose;
-    return { position: pose.position, target: pose.target, key: `pose-${index}` };
+    return held(poses[index] as CameraPose, `pose-${index}`);
   }
 
   // Shift so pose k sits at k (its section's midpoint), then clamp to the ends.
   const x = Math.min(count - 1, Math.max(0, p - 0.5));
   const index = Math.min(count - 2, Math.floor(x));
-  if (count === 1 || index < 0) {
-    const pose = poses[0] as CameraPose;
-    return { position: pose.position, target: pose.target, key: 'pose-0' };
-  }
+  if (count === 1 || index < 0) return held(poses[0] as CameraPose, 'pose-0');
   const from = poses[index] as CameraPose;
   const to = poses[index + 1] as CameraPose;
   const t = smoothstep(x - index);
+  const via = from.via;
   return {
-    position: lerp3(from.position, to.position, t),
-    target: lerp3(from.target, to.target, t),
+    position: blend(from.position, to.position, t, via?.position),
+    target: blend(from.target, to.target, t, via?.target),
+    fade: ordered(blend(fadeFor(from), fadeFor(to), t, via && fadeFor(via))),
     key: `blend-${index}-${t.toFixed(4)}`,
   };
+}
+
+/**
+ * Opacity of the hero → Penang threshold arcade at a scroll position (0 to 1). Always 0
+ * in discrete (reduced-motion) mode, where the camera only holds section poses.
+ */
+export function thresholdVisibility(progress: number, discrete = false): number {
+  if (discrete || !Number.isFinite(progress)) return 0;
+  const ramp = (edge0: number, edge1: number) =>
+    smoothstep(Math.min(1, Math.max(0, (progress - edge0) / (edge1 - edge0))));
+  const { in: fadeIn, out: fadeOut } = THRESHOLD.visible;
+  return ramp(fadeIn[0], fadeIn[1]) * (1 - ramp(fadeOut[0], fadeOut[1]));
 }
 
 export interface Framing {
