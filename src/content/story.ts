@@ -1,6 +1,6 @@
 /**
  * Volume 01 story content (Phase 1 Step 7; Penang finalised in Phase 3; Perak aligned
- * with the Lenggong Valley in Phase 4, still provisional).
+ * with the Lenggong Valley in Phase 4).
  *
  * Editorial copy that follows the beats in PROJECT_PLAN.md §3, factual but brief.
  * Chapters still marked `provisional` show the development note; their final text and
@@ -106,7 +106,6 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    * Beat 03 is marked as lying beyond the landscape shown in the scene.
    */
   perak: {
-    provisional: true,
     features: { intro: PERAK_DISCOVERY_INTRO, items: perakDiscoveries },
     lede: [
       'In the Lenggong Valley, the Perak River runs between forested granite ranges and steep-walled limestone hills. Along it, open-air and cave sites hold traces of early people across an immense span of time.',
@@ -133,7 +132,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
         eyebrow: 'Beat 03 · Beyond this view',
         heading: 'Beneath the limestone',
         body: [
-          'In the limestone hill of Bukit Kepala Gajah, three caves have revealed prehistoric burials. In one of them, Gua Gunung Runtuh, lay Perak Man: about 10,000 years old, South-East Asia’s oldest and most complete human skeleton.',
+          'In the limestone hill of Bukit Kepala Gajah, three caves have revealed prehistoric burials. In one of them, Gua Gunung Runtuh, lay Perak Man: about 10,000 years old, described by UNESCO as South-East Asia’s oldest and most complete human skeleton.',
         ],
       },
       {

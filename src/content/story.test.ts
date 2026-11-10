@@ -13,15 +13,17 @@ describe('story content', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z]+(-[a-z]+)*$/);
   });
 
-  it('keeps Perak a provisional, four-beat Lenggong Valley story with no Kinta tin narrative', () => {
+  it('keeps Perak a final, four-beat Lenggong Valley story with no Kinta tin narrative', () => {
     const perak = chapterContent.perak;
     const text = [perak.lede, ...perak.beats.flatMap((b) => [b.heading, b.body])]
       .flat()
       .map((part) => (typeof part === 'string' ? part : part.ms))
       .join(' ');
-    expect(perak.provisional).toBe(true);
+    expect(perak.provisional).toBeFalsy();
     expect(perak.beats).toHaveLength(4);
     expect(text).toContain('Lenggong Valley');
     expect(text).not.toMatch(/kinta|\btin\b|dredge|mining/i);
+    // UNESCO's ranking of Perak Man is attributed to UNESCO.
+    expect(text).toContain('described by UNESCO as South-East Asia’s oldest and most complete');
   });
 });

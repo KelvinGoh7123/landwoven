@@ -46,9 +46,8 @@ describe('story sections', () => {
       else expect(note).toBeNull();
     }
     expect(chapterContent.penang.provisional).toBeFalsy();
-    expect(chapterContent.perak.provisional && chapterContent['kuala-lumpur'].provisional).toBe(
-      true,
-    );
+    expect(chapterContent.perak.provisional).toBeFalsy();
+    expect(chapterContent['kuala-lumpur'].provisional).toBe(true);
   });
 
   it('marks Malay terms with lang="ms"', () => {
