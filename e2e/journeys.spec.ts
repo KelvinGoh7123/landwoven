@@ -44,6 +44,17 @@ test('chapter links update the hash, focus and active chapter, and follow back/f
   await expect(page).toHaveURL(/#kuala-lumpur$/);
   await expect(railLink(page, 'Chapter 03 Kuala Lumpur')).toHaveAttribute('aria-current', 'step');
   await expect(page.locator('[aria-current="step"]')).toHaveCount(2); // header + rail, one chapter
+  // aria-current updates on hashchange, before the smooth scroll ends. Wait until the
+  // chapter has settled at its anchor so Back can't interrupt the scroll mid-way.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+        const top = document.getElementById('kuala-lumpur')?.getBoundingClientRect().top ?? NaN;
+        return Math.round(top - padding);
+      }),
+    )
+    .toBe(0);
 
   await page.goBack();
   await expect(page).toHaveURL(/#perak$/);

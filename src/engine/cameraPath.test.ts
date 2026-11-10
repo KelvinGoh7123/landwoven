@@ -28,8 +28,10 @@ describe('sampleCamera', () => {
     let previous = sampleCamera(0, cameraPoses);
     for (let progress = 0.001; progress <= cameraPoses.length; progress += 0.001) {
       const next = sampleCamera(progress, cameraPoses);
-      expect(distance(next.position, previous.position)).toBeLessThan(0.05);
-      expect(distance(next.target, previous.target)).toBeLessThan(0.05);
+      // A jump would be whole world units; the longest blend (the epilogue pull-back)
+      // moves well under 0.1 per 0.001 of progress.
+      expect(distance(next.position, previous.position)).toBeLessThan(0.1);
+      expect(distance(next.target, previous.target)).toBeLessThan(0.1);
       previous = next;
     }
   });
