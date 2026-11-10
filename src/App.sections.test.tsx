@@ -33,8 +33,22 @@ describe('story sections', () => {
       expect(headings.slice(1).map((h) => [h.tagName, h.textContent])).toEqual(
         chapterContent[chapter.id].beats.map((beat) => ['H3', beat.heading]),
       );
-      expect(within(section).getByText(/^Provisional text\./)).toBeInTheDocument();
     }
+  });
+
+  it('shows the development note only on chapters still marked provisional', () => {
+    render(<App />);
+    for (const chapter of volume01.chapters) {
+      const note = within(document.getElementById(chapter.id) as HTMLElement).queryByText(
+        /^Provisional text\./,
+      );
+      if (chapterContent[chapter.id].provisional) expect(note).toBeInTheDocument();
+      else expect(note).toBeNull();
+    }
+    expect(chapterContent.penang.provisional).toBeFalsy();
+    expect(chapterContent.perak.provisional && chapterContent['kuala-lumpur'].provisional).toBe(
+      true,
+    );
   });
 
   it('marks Malay terms with lang="ms"', () => {

@@ -26,7 +26,7 @@ export function ChapterSection({
         <p className="chapter-section__lede">
           <RichText text={content.lede} />
         </p>
-        <p className="provisional">{PROVISIONAL_NOTE}</p>
+        {content.provisional ? <p className="provisional">{PROVISIONAL_NOTE}</p> : null}
       </div>
 
       {content.features ? (

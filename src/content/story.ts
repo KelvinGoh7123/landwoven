@@ -1,9 +1,10 @@
 /**
- * Volume 01 placeholder story content (Phase 1 Step 7).
+ * Volume 01 story content (Phase 1 Step 7; Penang finalised in Phase 3).
  *
- * PROVISIONAL editorial copy that follows the beats in PROJECT_PLAN.md §3. It is written
- * to be factual but brief; final text, sources and per-beat progress ranges arrive with
- * each chapter's phase. Chapter identity (number, place, title) stays in volume01.ts.
+ * Editorial copy that follows the beats in PROJECT_PLAN.md §3, factual but brief.
+ * Chapters still marked `provisional` show the development note; their final text and
+ * sources arrive with their own phase. Chapter identity (number, place, title) stays in
+ * volume01.ts.
  */
 import type { ChapterId } from '../styles/tokens.ts';
 import { penangFeatures, type HeritageFeature } from './heritage.ts';
@@ -24,6 +25,8 @@ export interface ChapterContent {
   beats: readonly Beat[];
   /** Optional sourced heritage features, shown after the chapter opening (heritage.ts). */
   features?: readonly HeritageFeature[];
+  /** True while the chapter's scene and story are still in development (shows the note). */
+  provisional?: boolean;
 }
 
 export const PROVISIONAL_NOTE =
@@ -38,10 +41,17 @@ export const hero = {
 } as const;
 
 export const chapterContent: Record<ChapterId, ChapterContent> = {
+  /*
+   * Penang sources: George Town World Heritage Incorporated, "Shophouses"
+   * (https://gtwhi.com.my/our-work/shophouses/) for the 2008 inscription and the shophouse
+   * row; Special Area Plan, George Town (2016), A4.2.17 for 1786, A4.7.6-A4.7.7 for the
+   * clan jetties and D5.10 for lime wash. Beat 03 is marked as lying beyond the street
+   * shown in the scene.
+   */
   penang: {
     features: penangFeatures,
     lede: [
-      'George Town grew as a trading port on the Strait of Malacca. Its shophouse streets, clan jetties and painted walls hold the memory of the communities who arrived by sea.',
+      'George Town grew as a trading port on the Strait of Malacca. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the communities who arrived by sea.',
     ],
     beats: [
       {
@@ -53,34 +63,33 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
         ],
       },
       {
-        id: 'penang-five-foot-way',
+        id: 'penang-shophouse-row',
         eyebrow: 'Beat 02',
-        heading: 'The five-foot way',
+        heading: 'Shop below, home above',
         body: [
-          'Rows of shophouses share a covered walkway along the street front, the ',
-          { ms: 'kaki lima' },
-          ', shading pedestrians from sun and rain.',
+          'Shophouses stand side by side along the street with no gaps between them. The ground floor was typically used for business and trading, and the proprietors lived on the upper floor.',
         ],
       },
       {
         id: 'penang-jetties',
-        eyebrow: 'Beat 03',
+        eyebrow: 'Beat 03 · Beyond this street',
         heading: 'The clan jetties',
         body: [
-          'Timber houses stand on stilts over the water, each jetty traditionally home to families sharing a clan name.',
+          'On George Town’s waterfront, timber houses stand on stilts along jetties of timber planks. Each jetty is home to members of one clan, sharing the same surname.',
         ],
       },
       {
-        id: 'penang-walls',
+        id: 'penang-living-heritage',
         eyebrow: 'Beat 04',
-        heading: 'Memory on the walls',
+        heading: 'A living heritage',
         body: [
-          'Street murals and the old façades of the George Town World Heritage Site, inscribed by UNESCO in 2008, keep everyday history in view.',
+          'In 2008, George Town and Melaka were inscribed together by UNESCO as the Historic Cities of the Straits of Malacca, for a cultural diversity carried in their buildings and in everyday life.',
         ],
       },
     ],
   },
   perak: {
+    provisional: true,
     lede: [
       'In the Kinta Valley, limestone towers rise out of the mist. Beneath and around them lies the story of tin, which shaped the towns of the valley.',
     ],
@@ -120,6 +129,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
     ],
   },
   'kuala-lumpur': {
+    provisional: true,
     lede: [
       'The capital began where two rivers meet. From a tin-mining settlement it rose into a city where old arches and new towers share the same skyline.',
     ],
