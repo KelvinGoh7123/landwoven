@@ -13,6 +13,17 @@
  * - river: its deeper centre and shallower banks come from the vertex colours (see
  *   landscape.ts); on Standard and High a slow tonal change along its course.
  *
+ * Atmosphere (Step 4.3) is a grade on the landscape's own lit colour (the thread keeps the
+ * shared scene lights), with no extra lights, passes or shadow maps:
+ * - a low, soft key from the far end of the valley: faces turned to it warm slightly,
+ *   faces turned away fall into cool forest shade, so limestone walls, runnels and ridge
+ *   contours separate by orientation (all tiers);
+ * - atmospheric perspective: colour eases into a dark jade haze from the Perak
+ *   background with distance, ahead of the alpha fade, so far ridges soften rather than
+ *   vanish; the river keeps part of its darkness (all tiers);
+ * - cooler, darker low ground on the valley floor (standard and high);
+ * - haze that settles low in the valley and thins over high crests (high).
+ *
  * `PERAK_DETAIL` (1 low, 2 standard, 3 high) adds layers; every tier shows the same
  * forms. Fine patterns fade out by their size on screen (`fwidth`), so they never
  * shimmer when far away or at low pixel density. Everything depends only on world
@@ -27,6 +38,8 @@ export const SURFACE = { ridge: 0, tower: 1, river: 2 } as const;
 export type SurfaceKind = (typeof SURFACE)[keyof typeof SURFACE];
 
 const S = PERAK_LANDSCAPE.surface;
+const A = PERAK_LANDSCAPE.lighting;
+const keyLength = Math.hypot(...A.key);
 
 const glsl = (value: number) => value.toFixed(4);
 const vec3 = ({ r, g, b }: Color) => `vec3(${glsl(r)}, ${glsl(g)}, ${glsl(b)})`;
@@ -55,6 +68,11 @@ const fragmentHead = () => /* glsl */ `#include <common>
 #define PK_GREY_TINT ${vec3(tint('pk-tin', S.mineralGrey))}
 #define PK_WARM_TINT ${vec3(tint('pk-shaft', S.mineralWarm))}
 #define PK_CANOPY_TINT ${vec3(tint('pk-pond', S.canopyHue))}
+#define PK_KEY vec3(${A.key.map((v) => glsl(v / keyLength)).join(', ')})
+#define PK_WARM_LIGHT ${vec3(tint('pk-shaft', A.warmAmount).multiplyScalar(A.keyGain))}
+#define PK_COOL_LIGHT ${vec3(tint('pk-jade', A.coolAmount).multiplyScalar(A.shadeGain))}
+#define PK_HAZE ${vec3(mixTone(A.haze))}
+#define PK_GROUND ${glsl(PERAK_LANDSCAPE.groundY)}
 varying vec2 vPkSurface;
 varying vec3 vPkWorld;
 float pkHash(vec3 p) {
@@ -138,6 +156,24 @@ const normalBody = /* glsl */ `#include <normal_fragment_maps>
   diffuseColor.rgb *= mix(1.0, mix(${glsl(S.overhangShade)}, 1.0, smoothstep(-0.5, 0.15, upness)), pkBare);
 }`;
 
+// Atmosphere: a grade on the lit colour (see the header).
+const lightingBody = /* glsl */ `{
+  vec3 worldNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+  float lit = smoothstep(-0.25, 0.85, dot(worldNormal, PK_KEY));
+  outgoingLight *= mix(PK_COOL_LIGHT, PK_WARM_LIGHT, lit);
+  float height = pkP.y - PK_GROUND;
+#if PERAK_DETAIL >= 2
+  outgoingLight *= mix(${glsl(A.valleyShade)}, 1.0, smoothstep(0.0, 1.6, height));
+#endif
+  float haze = smoothstep(${glsl(A.hazeRange[0])}, ${glsl(A.hazeRange[1])}, length(vViewPosition));
+#if PERAK_DETAIL >= 3
+  haze *= mix(1.15, 0.8, smoothstep(0.0, 4.0, height));
+#endif
+  haze *= ${glsl(A.hazeAmount)} * (pkKind > 1.5 ? ${glsl(A.riverHaze)} : 1.0);
+  outgoingLight = mix(outgoingLight, PK_HAZE, clamp(haze, 0.0, 1.0));
+}
+#include <opaque_fragment>`;
+
 /** onBeforeCompile part for the landscape's colour pass (combine with the fade). */
 export function withLandscapeSurfaces(shader: WebGLProgramParametersWithUniforms) {
   shader.vertexShader = shader.vertexShader
@@ -146,5 +182,6 @@ export function withLandscapeSurfaces(shader: WebGLProgramParametersWithUniforms
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', fragmentHead())
     .replace('#include <color_fragment>', fragmentBody)
-    .replace('#include <normal_fragment_maps>', normalBody);
+    .replace('#include <normal_fragment_maps>', normalBody)
+    .replace('#include <opaque_fragment>', lightingBody);
 }

@@ -177,6 +177,31 @@ export const PERAK_LANDSCAPE = {
     overhangShade: 0.72,
   },
   /**
+   * Atmosphere (Step 4.3; see scenes/perak/landscapeMaterial.ts): a grade on the
+   * landscape's own lit colour, so the thread keeps the shared scene lights. A low, soft
+   * key from the far end of the valley warms the faces turned to it (pk-shaft) and
+   * leaves those turned away in cool forest shade (pk-jade); with distance, colour eases
+   * into a dark jade haze drawn from the Perak background, before the far alpha fade.
+   */
+  lighting: {
+    /** Direction towards the key light, world space (normalised in the shader). */
+    key: [0.35, 0.6, -0.72] as const,
+    /** Hue-only tint strengths, and the brightness of the lit and shaded sides. */
+    warmAmount: 0.35,
+    coolAmount: 0.4,
+    keyGain: 1.12,
+    shadeGain: 0.84,
+    /** Standard and High: cooler, darker low ground on the valley floor. */
+    valleyShade: 0.86,
+    /** The haze colour (background pk-cave lifted towards pk-jade). */
+    haze: { base: 'pk-cave', toward: 'pk-jade', amount: 0.28 } as ToneMix,
+    /** Distance from the camera over which the haze builds up, and its full strength. */
+    hazeRange: [5, 24] as const,
+    hazeAmount: 0.62,
+    /** The river keeps part of its darkness through the haze. */
+    riverHaze: 0.5,
+  },
+  /**
    * A restrained suggestion of the river: a thin flat ribbon on the valley floor that
    * winds near the thread, from beyond the Penang street to the far end of the valley.
    */
