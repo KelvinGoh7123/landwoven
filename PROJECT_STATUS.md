@@ -1,18 +1,61 @@
 # LANDWOVEN — Project Status
 
-_Last updated: 2026-11-09_
+_Last updated: 2026-11-10_
 
-## Current phase: **1 — Foundation** (in progress)
+## Current phase: **1 — Foundation** (complete locally; not merged, pushed or deployed)
 
 | #   | Phase                             | Branch                        | Status                                        |
 | --- | --------------------------------- | ----------------------------- | --------------------------------------------- |
 | 0   | Planning & repository setup       | `feat/phase-0-planning`       | 🟢 Complete (fast-forward merged into `main`) |
-| 1   | Foundation                        | `feat/phase-1-foundation`     | 🟡 In progress (Step 1 of 10: docs)           |
+| 1   | Foundation                        | `feat/phase-1-foundation`     | 🟢 Complete locally (Steps 1–10; not merged)  |
 | 2   | Cinematic hero & scroll engine    | `feat/phase-2-cinematic-hero` | ⚪ Not started                                |
 | 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`         | ⚪ Not started                                |
 | 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`          | ⚪ Not started                                |
 | 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`   | ⚪ Not started                                |
 | 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`         | ⚪ Not started                                |
+
+## Phase 1 log: complete locally (2026-11-10)
+
+Phase 1 is complete on `feat/phase-1-foundation`, with the limitations below. It is **not** merged into `main`, pushed or deployed.
+
+**Implemented foundation**
+
+- React 19, Vite 8 and TypeScript 6 (strict), on Node.js 24 with npm.
+- Tailwind CSS v4, driven by the LANDWOVEN design tokens: `src/styles/tokens.ts` → generated `tokens.css`.
+- Self-hosted variable fonts (Fraunces, Inter, JetBrains Mono), Latin subset only.
+- Responsive header and ChapterRail: a vertical rail from 1024px and a bottom bar below it, using native hash navigation with history support.
+- Accessible reduced-motion switch: follows the OS setting, the reader can override it, and the choice is saved when storage is available.
+- Hero, three chapter sections (lede and four beats each) and an epilogue, with **provisional** text.
+- A fixed, `aria-hidden` placeholder Stage layer for the future canvas.
+- Chapter palette switching on `<html>`: instant between light and dark, a background blend only between chapters.
+- Testing: 102 Vitest unit/component tests, plus 9 Playwright journeys including 3 axe WCAG A/AA scans.
+- GitHub Actions `quality` workflow (`.github/workflows/ci.yml`).
+
+**Not done or not verified**
+
+- The 3D experience is not implemented (Phase 2).
+- The story text is provisional.
+- The CI workflow has been validated locally but has **not** run on GitHub-hosted runners (there's no remote).
+- The site has not been deployed.
+
+**Commits (approved)**
+
+| Step | Hash      | Message                                                          |
+| ---- | --------- | ---------------------------------------------------------------- |
+| 1    | `5940a86` | `docs: adopt react 19 and node 24 lts`                           |
+| 2    | `ec6cbfe` | `chore: scaffold vite react typescript app`                      |
+| 3    | `394fd24` | `feat: add design tokens and tailwind theme`                     |
+| 4    | `aa729f2` | `chore: configure eslint and prettier`                           |
+| 4    | `22ebbd9` | `style: format markdown documentation`                           |
+| 5    | `cbbddc7` | `test: set up vitest with token contrast checks`                 |
+| 6    | `7506a16` | `feat: implement responsive layout shell and chapter navigation` |
+| 7    | `81cacef` | `feat: add placeholder story sections and stage layer`           |
+| 8    | `f34b478` | `test: add focused playwright and accessibility checks`          |
+| 9    | `4c69691` | `fix: avoid palette fade when loading directly into a chapter`   |
+| 9    | `dc845e7` | `ci: add github actions quality workflow`                        |
+| 10   | (this)    | `docs: complete phase 1 foundation handover`                     |
+
+**Verification (last full run, Step 9):** `npm run check` passed (102 tests); `npm run test:e2e` passed 9/9 in CI mode with one worker; `npm audit --omit=dev` found 0 vulnerabilities. Browser checks ran in local headless Chromium only.
 
 ## Phase 0 log: complete (2026-11-09)
 
@@ -51,6 +94,9 @@ _Last updated: 2026-11-09_
 | 2026-11-09 | Branding: `LANDWOVEN.` · Tagline: `Every Land Has a Story.` · Volume 01: `Threads of the Peninsula`            |
 | 2026-11-09 | Background audio: disabled by default, never autoplays; an optional Phase 6 enhancement                        |
 | 2026-11-09 | `prompt.txt` stays local and git-ignored                                                                       |
+| 2026-11-10 | Active chapter drives a page-wide palette swap: instant light ↔ dark, background blend only dark ↔ dark        |
+| 2026-11-10 | Testing policy: meaningful tests only; one `npm run check` per commit; browser checks at 360/768/1440          |
+| 2026-11-10 | Playwright pinned to 1.64.1 (matches the installed Chromium 1248); Chromium only                               |
 
 ## Open questions
 
@@ -65,3 +111,28 @@ _Last updated: 2026-11-09_
 | Cultural misrepresentation                  | Stylised depictions, factual captions, sources in the colophon |
 | Trademarked landmarks (e.g. the KL skyline) | Generic stylised tower forms                                   |
 | `gh` CLI missing                            | Manual repo creation via the web UI when approved              |
+
+### Outstanding issues at the end of Phase 1 (2026-11-10)
+
+- **A. Dependency advisory GHSA-g3hv-75wg-m249 (moderate, development-only).** It affects `minimatch` versions ≥7.0.0 and <11.0.1 (patched in 11.0.1), pulled in through `typescript-eslint` → `@typescript-eslint/typescript-estree` (`minimatch@10.2.6`). The production audit is clean. _Reviewed 2026-11-10:_ even the newest `typescript-eslint` (8.72.2) requires `minimatch ^10.2.2`, so no compatible fix exists. There's no forced fix or override, and CI doesn't fail on it. Re-check when typescript-eslint updates.
+- **B. Accessibility.** Automated axe scans found no violations in the tested states (the light hero and dark chapters, at desktop and 360px). That does **not** establish full WCAG 2.2 AA compliance. Real screen-reader testing (NVDA/VoiceOver) and a broader manual review are future tasks, by Phase 6 at the latest.
+- **C. Historical content** is provisional. Facts need authoritative references and editorial review before publication, with sources recorded in the colophon.
+- **D. "Volume 02 is in preparation"** may imply a second volume is actively being developed. Correct the wording before public launch unless it becomes accurate.
+- **E. Chapter boundaries.** The palette follows the chapter crossing the viewport's centre, so the next chapter's opening can briefly show in the previous palette. Review this together with Phase 2 scroll and camera synchronisation.
+- **F. CI** has been validated locally only (YAML structure, action versions, and the same commands run locally). Confirm it on the first GitHub-hosted run once a remote exists (approval required).
+
+## Phase 2 handover
+
+Phase 2 (`feat/phase-2-cinematic-hero`) builds on this foundation. Its focus areas are listed below. They are goals, not finalised technical designs, which need approval before implementation.
+
+- Integrating Three.js, React Three Fiber and Drei, the first point at which these may be added.
+- Replacing the placeholder `src/scenes/Stage.tsx` with the single persistent real-time canvas (`aria-hidden`, behind the DOM story layer).
+- Cinematic camera movement driven by native scrolling. GSAP ScrollTrigger becomes the single source of scroll progress and replaces the IntersectionObserver in `src/app/useActiveChapter.ts`.
+- A continuous woven-thread journey, starting with the transition from the hero into Penang.
+- Loading states and a no-WebGL fallback; the DOM text must stay fully readable without WebGL.
+- Responsive performance within the budgets in PROJECT_PLAN.md §5, plus a bundle-size check.
+- Reduced motion: `useMotionPreference().reducedMotion` and `<html data-motion>` must drive a static or crossfade path.
+- Accessibility of all content outside the canvas, keeping the existing unit tests, E2E journeys and axe scans passing.
+- Revisiting issue E (chapter-boundary palette timing) alongside the camera.
+
+Before Phase 2 begins, decide whether to merge `feat/phase-1-foundation` into `main` and whether to create the GitHub remote. Both need explicit approval.

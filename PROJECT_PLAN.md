@@ -58,7 +58,7 @@ See also: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) · [PROJECT_STATUS.md](PROJECT_ST
 - **CameraRig** turns each chapter's `cameraKeyframes` into a `CatmullRomCurve3` for position and a second curve for the look-at target. It samples them by eased progress and damps toward the target (`maath/easing`, declared as a direct dependency rather than relied on transitively through drei). The chapter boundaries share keyframes, so the camera flight is continuous with no cuts.
 - **Scene lifecycle:** each chapter scene is a `React.lazy` module. `ActiveScenes` mounts the current chapter and its nearest neighbour, and unmounting disposes geometries, materials and textures. The next chapter preloads at about 70% progress through the current one.
 - **Quality tiers** (`high | medium | low`) are chosen once from a WebGL2 check, `hardwareConcurrency`, `devicePixelRatio`, a viewport heuristic and saved-data hints. The tier is then adjusted live by drei `<PerformanceMonitor>`. It controls DPR cap, shadows, post-processing, particle and instance counts, and fog quality.
-- **No router.** It's one page with hash anchors (`#penang`, `#perak`, `#kuala-lumpur`), which avoids SPA 404 handling on GitHub Pages. The anchor syncs with `history.replaceState` as chapters change.
+- **No router.** It's one page with hash anchors (`#penang`, `#perak`, `#kuala-lumpur`), which avoids SPA 404 handling on GitHub Pages. In Phase 1 the active chapter is read from the hash and the scroll position and the URL is never rewritten; syncing the hash with `history.replaceState` is planned for Phase 2.
 
 ### 1.3 Data-driven content
 
@@ -80,28 +80,33 @@ interface Chapter {
 
 ### 1.4 Folder layout
 
+Planned layout. Phase 1 built the parts not marked _(Phase 2+)_; `App.tsx` lives at `src/App.tsx`.
+
 ```
 src/
-  app/            App.tsx, providers (Quality, MotionPreference, Sound)
-  content/        volume01.ts, chapters/{penang,perak,kualaLumpur}.ts
-  engine/         scrollStore.ts, useChapterProgress.ts, cameraPath.ts,
+  App.tsx         page shell (skip link, header, rail, Stage, story, footer)
+  app/            MotionPreference.tsx, useActiveChapter.ts; Quality and Sound providers (Phase 2+)
+  content/        volume01.ts (chapter identity), story.ts (provisional copy);
+                  per-chapter configs with beats/camera keyframes (Phase 2+)
+  engine/         (Phase 2+) scrollStore.ts, useChapterProgress.ts, cameraPath.ts,
                   CameraRig.tsx, quality.ts, preload.ts
-  scenes/         Stage.tsx, ActiveScenes.tsx
-                  shared/ (Thread, Atmosphere, Lighting, Grain)
-                  hero/, penang/, perak/, kualaLumpur/, epilogue/
-  components/     ui/ (Button, Eyebrow, Rule, Toggle)
-                  layout/ (Header, ChapterRail, Footer, SkipLink)
-                  story/ (ChapterTitle, Beat, Caption, HotspotList, Preloader)
-  styles/         tokens.css, tokens.ts, globals.css, contrast.test.ts
-  lib/            math.ts, dispose.ts, a11y.ts, webgl.ts
-  test/           setup.ts, utils.tsx
+  scenes/         Stage.tsx (Phase 1: empty fixed placeholder); ActiveScenes.tsx,
+                  shared/, hero/, penang/, perak/, kualaLumpur/, epilogue/ (Phase 2+)
+  components/     ui/ (MotionToggle, Wordmark)
+                  layout/ (Header, ChapterRail, ChapterLink, Footer, SkipLink)
+                  story/ (Hero, ChapterSection, ChapterTitle, Beat, RichText, Epilogue);
+                  Caption, HotspotList, Preloader (Phase 2+)
+  styles/         tokens.ts (source of truth) → tokens.css (generated), globals.css,
+                  layout.css, fonts.css, contrast.test.ts
+  lib/            contrast.ts, hashNavigation.ts, storage.ts; math, dispose, webgl (Phase 2+)
+  test/           setup.ts, matchMedia.ts
 public/
   assets/models/      *.glb (meshopt-compressed)
   assets/textures/    *.ktx2 / *.webp
   assets/posters/     per-chapter fallback stills
   assets/audio/       optional CC0 ambience
 assets-src/       Blender sources and raw exports (not served)
-e2e/              Playwright specs
+e2e/              Playwright specs (journeys, axe) + shared fixtures
 .github/workflows/ ci.yml, deploy.yml
 ```
 
@@ -253,7 +258,7 @@ Each phase runs on its own branch. At the end of each phase I report: **(1)** th
 | Component | Vitest + RTL                                   | ChapterRail (`aria-current`, keyboard), MotionToggle, SkipLink, Preloader fallback, hotspot list. R3F is mocked at the `<Stage>` boundary                                                                                           |
 | E2E       | Playwright (Chromium; mobile viewport project) | Page loads with no console errors; navigation by clicking chapters and with the keyboard; reduced-motion emulation; WebGL-disabled fallback; axe scan with zero serious or critical violations; screenshots at 390×844 and 1440×900 |
 
-Scripts (planned): `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test:watch`, `e2e`, `format`, `check` (which runs lint, typecheck, test and build together).
+Scripts: `dev`, `build`, `preview`, `tokens`, `tokens:check`, `format`, `format:check`, `lint`, `typecheck`, `test`, `test:watch`, `test:e2e`, and `check` (tokens:check → format:check → lint → typecheck → test → build). `test:e2e` is separate from `check`.
 
 ### 7.2 Git workflow
 
@@ -264,10 +269,11 @@ Scripts (planned): `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test
 
 ### 7.3 CI: `.github/workflows/ci.yml`
 
-- Triggers: `pull_request`, and `push` to `main`.
-- Job `verify` on `ubuntu-latest` with Node 24 LTS (`actions/setup-node` with `node-version-file: .nvmrc` and `cache: npm`):
-  `npm ci` → `npm run lint` → `npm run typecheck` → `npm run test -- --run` → `npm run build` → bundle-size check → `npx playwright install --with-deps chromium` → `npm run e2e`
-- Artifacts: the Playwright report, uploaded on failure.
+- Triggers: `push` to `main`, `pull_request` targeting `main`, and manual `workflow_dispatch`.
+- Job `quality` on `ubuntu-latest` (20-minute timeout) with Node 24 LTS (`actions/setup-node@v7` with `node-version-file: .nvmrc` and `cache: npm`):
+  `npm ci` → `npm run check` → `npx playwright install --with-deps chromium` → `npm run test:e2e` (with `E2E_USE_EXISTING_BUILD=1`, so Playwright serves the `dist/` that `check` built instead of building again). Playwright uses one worker and two retries in CI.
+- Artifacts: the Playwright report and test results, uploaded only on failure and kept 7 days.
+- A bundle-size check is planned for Phase 2, when the 3D vendor chunk arrives.
 - `concurrency` cancels superseded runs. Permissions are `contents: read`.
 
 ### 7.4 Deployment: `.github/workflows/deploy.yml`

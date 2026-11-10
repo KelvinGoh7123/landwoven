@@ -22,13 +22,14 @@ From Phase 2: three · @react-three/fiber v9 · @react-three/drei · gsap + Scro
 
 - `npm run dev`: dev server
 - `npm run tokens`: regenerate `src/styles/tokens.css` from `src/styles/tokens.ts` (the token source of truth; never edit the CSS by hand). `npm run tokens:check` verifies they're in sync. The generated `tokens.css` must be excluded from Prettier (`.prettierignore`, set up in Step 4).
-- `npm run lint` / `npm run typecheck` / `npm run test -- --run` / `npm run build` / `npm run e2e`
-- `npm run check`: runs lint, typecheck, test and build. **This must pass before you propose any commit.**
+- `npm run lint` / `npm run typecheck` / `npm run test` (Vitest, single run) / `npm run build`
+- `npm run check`: runs six stages in order: `tokens:check`, `format:check`, `lint`, `typecheck`, `test` and `build`. **This must pass before you propose any commit.**
+- `npm run test:e2e`: Playwright (Chromium) + axe against the production preview under `/landwoven/`. It builds first, unless `E2E_USE_EXISTING_BUILD=1` is set (CI does this, because `check` has already built `dist/`). Not part of `check`.
 
 ## Architecture rules
 
 - One persistent `<Canvas>` (`src/scenes/Stage.tsx`) sits behind a semantic DOM story layer. All readable content lives in the DOM, and the Canvas is `aria-hidden`.
-- GSAP ScrollTrigger is the **only** source of scroll progress. It writes into `src/engine/scrollStore.ts`. Read the store in `useFrame` imperatively, and never through `setState` per frame.
+- From Phase 2, GSAP ScrollTrigger is the **only** source of scroll progress. It writes into `src/engine/scrollStore.ts` and replaces the Phase 1 IntersectionObserver in `src/app/useActiveChapter.ts` (hash handling stays). Read the store in `useFrame` imperatively, and never through `setState` per frame.
 - Native scroll is preserved, so there's no scroll hijacking.
 - Chapter content and camera keyframes live in typed config files under `src/content/`. Scenes are `React.lazy` and must dispose their resources on unmount.
 - Respect the quality tier and the reduced-motion preference in every scene.

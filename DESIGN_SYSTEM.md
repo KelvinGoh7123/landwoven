@@ -41,7 +41,7 @@ The experience is one continuous, scroll-driven 3D camera journey, and the woven
 
 ### 2.2 Chapter palettes
 
-The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpur"` on `<html>`, which remaps the semantic tokens `--chapter-bg`, `--chapter-fg`, `--chapter-accent`, `--chapter-accent-2` and `--chapter-shadow`. Those tokens transition over `--dur-slow`.
+The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpur"` on `<html>`, which remaps the semantic tokens `--chapter-bg`, `--chapter-fg`, `--chapter-accent`, `--chapter-accent-2` and `--chapter-shadow`. `App.tsx` sets it from the active chapter. Text colour never animates. The background blends over `--dur-slow` only between two chapter palettes (all dark, so the paper text stays readable throughout); swaps between the light default and a chapter are instant, because a crossfade would pass through unreadable contrast.
 
 **Penang: The Streets of Memory** (dusk shophouse pastels)
 
@@ -215,6 +215,8 @@ The Fraunces `SOFT` axis is intentionally **not** used. It ships only in Fontsou
 | **Preloader**              | Thread line + percentage (mono) + Begin button                                                        | `aria-live="polite"` progress; a "Continue without 3D" escape appears after 8s                                              |
 | **Button**                 | Text + thread underline that draws on hover                                                           | Variants `primary` (ink fill) and `ghost`; focus ring `2px --thread-gold`, offset 3px                                       |
 
+**Phase 1 implementation notes (approved deviations).** The Header is a solid sticky bar: wordmark, an inline chapter list from `lg` (1024px) and the Motion switch; the menu dialog and transparent-over-Canvas behaviour arrive with the Canvas. Below `lg`, the ChapterRail becomes a bottom bar and is the only chapter navigation. Rail labels are always visible rather than on hover. The rail is one Tab stop (roving tabindex). Its active state is a filled knot plus an underline in `--chapter-fg`, with `aria-current="step"`; gold is decorative only.
+
 ### Focus indicator (approved)
 
 All focusable elements share one global `:focus-visible` style (`src/styles/globals.css`, tokens in `focus` in `tokens.ts`):
@@ -228,7 +230,7 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 - **Why it's layered:** `thread-gold` on `paper` is only about **2.06:1**, below the **3:1** that WCAG 1.4.11 requires for focus indicators. The solid ink band sits between the element and the gold ring. Gold against ink is about **7.84:1** and ink against paper about **16.13:1**, so the indicator stays clearly visible on light surfaces (where the ink band carries it) and dark surfaces (where the gold ring carries it).
 - The ring appears for keyboard focus only (`:focus-visible`). Mouse focus shows no outline.
 - Components must not override or remove this style. If an element needs `box-shadow` for something else, keep the focus layers on top.
-- Actual focus behaviour is verified when interactive components land (Phase 1 Step 6) and with the Playwright accessibility checks (Step 8).
+- Focus behaviour is covered by the unit tests and the Playwright keyboard journey (Phase 1). Programmatic focus targets (`<main>` and story sections, `tabIndex={-1}`) intentionally show no ring; every interactive control keeps it.
 
 ---
 
