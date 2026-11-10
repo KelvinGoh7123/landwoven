@@ -5,6 +5,7 @@
 @import 'tailwindcss';
 @import './fonts.css';
 @import './tokens.css';
+@import './layout.css';
 
 @layer base {
   html {
@@ -60,15 +61,41 @@
     outline: none;
   }
 
+  /*
+   * Motion. <html data-motion="reduced|full"> is the *effective* setting written by
+   * MotionPreferenceProvider (OS preference unless the reader chose otherwise). Before
+   * JavaScript runs, or without it, the OS preference applies on its own.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion='reduced']) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  :root[data-motion='full'] {
+    scroll-behavior: smooth;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+    :root:not([data-motion='full']),
+    :root:not([data-motion='full']) *,
+    :root:not([data-motion='full']) *::before,
+    :root:not([data-motion='full']) *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+
+  :root[data-motion='reduced'],
+  :root[data-motion='reduced'] *,
+  :root[data-motion='reduced'] *::before,
+  :root[data-motion='reduced'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

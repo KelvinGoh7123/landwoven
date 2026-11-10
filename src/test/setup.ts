@@ -2,11 +2,21 @@
  * Vitest setup: runs before every test file.
  * - Adds jest-dom matchers (toBeInTheDocument, toHaveAccessibleName, …) to Vitest's expect.
  * - Unmounts React trees after each test (needed because Vitest globals are disabled).
+ * - Gives every test a clean browser state: no-preference matchMedia, empty storage,
+ *   no URL hash and no motion attribute.
  */
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
+import { installMatchMedia } from './matchMedia.ts';
+
+beforeEach(() => {
+  installMatchMedia();
+  window.localStorage.clear();
+  window.history.replaceState(null, '', window.location.pathname);
+});
 
 afterEach(() => {
   cleanup();
+  delete document.documentElement.dataset.motion;
 });

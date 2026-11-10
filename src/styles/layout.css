@@ -1,0 +1,458 @@
+/*
+ * Layout shell styles (Phase 1 Step 6): skip link, header, chapter rail, sections, footer,
+ * Motion toggle. Colours come only from design tokens. Meaningful UI (text, active
+ * indicators, control outlines) uses --chapter-fg on --chapter-bg, or paper/bone on ink:
+ * approved AA pairs. Thread-gold is decorative here, never the only cue.
+ */
+
+:root {
+  /* Component sizes (not design tokens: they are derived from the type and space scales). */
+  --header-h: 4rem;
+  --rail-bar-h: 4rem;
+  --rail-reserve: 12rem;
+  --target-min: 44px; /* WCAG 2.5.8 minimum is 24px; the design system asks for 44px. */
+  --hairline-color: color-mix(in oklab, currentColor 30%, transparent);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Anchor targets land below the sticky header (and above the mobile bar). */
+  scroll-padding-top: calc(var(--header-h) + var(--line-hairline)); /* + header border */
+}
+
+@media (width < 64rem) {
+  :root {
+    scroll-padding-bottom: calc(var(--rail-bar-h) + var(--safe-bottom));
+  }
+
+  /* Reserve space so the fixed bottom bar never covers the end of the page. */
+  body {
+    padding-bottom: calc(var(--rail-bar-h) + var(--safe-bottom));
+  }
+}
+
+@layer components {
+  /* ------------------------------------------------------------- skip link */
+
+  .skip-link {
+    position: fixed;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    z-index: var(--z-skip);
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    padding-inline: var(--space-4);
+    background-color: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    text-decoration: none;
+    translate: 0 calc(-100% - var(--space-6));
+  }
+
+  .skip-link:focus {
+    translate: 0 0;
+  }
+
+  /* --------------------------------------------------------------- wordmark */
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* ----------------------------------------------------------------- header */
+
+  .site-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-chrome);
+    background-color: var(--chapter-bg);
+    color: var(--chapter-fg);
+    border-block-end: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    max-inline-size: var(--container-max);
+    min-block-size: var(--header-h);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .site-header__home {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .site-header__nav {
+    display: none;
+  }
+
+  .site-header__nav ul {
+    display: flex;
+    gap: var(--space-6);
+  }
+
+  @media (width >= 64rem) {
+    .site-header__nav {
+      display: block;
+      margin-inline-start: auto;
+    }
+  }
+
+  /* ----------------------------------------------------------- chapter link */
+
+  .chapter-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-min);
+    min-inline-size: var(--target-min);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Knot: hollow when inactive, filled when active — a shape cue, in --chapter-fg (≥ 3:1). */
+  .chapter-link__knot {
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border: var(--line-thread) solid currentColor;
+    background-color: var(--chapter-bg);
+    rotate: 45deg;
+  }
+
+  .chapter-link[aria-current] .chapter-link__knot {
+    background-color: currentColor;
+  }
+
+  .chapter-link__numeral {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--step-1);
+    line-height: 1;
+  }
+
+  .chapter-link__place {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: var(--line-thread);
+    text-underline-offset: 0.4em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-weave);
+  }
+
+  /* Hover: the thread draws under the label (decorative; the label itself stays fg). */
+  .chapter-link:hover .chapter-link__place {
+    text-decoration-color: var(--thread-gold);
+  }
+
+  /* Active: label underlined in --chapter-fg, plus the filled knot and aria-current. */
+  .chapter-link[aria-current] .chapter-link__place {
+    text-decoration-color: currentColor;
+  }
+
+  /* ----------------------------------------------------------- chapter rail */
+
+  .chapter-rail {
+    position: fixed;
+    z-index: var(--z-chrome);
+    color: var(--chapter-fg);
+  }
+
+  .chapter-rail__list {
+    position: relative;
+  }
+
+  /* Mobile / tablet: compact bottom bar above the safe-area inset. */
+  @media (width < 64rem) {
+    .chapter-rail {
+      inset-inline: 0;
+      inset-block-end: 0;
+      padding-block-end: var(--safe-bottom);
+      padding-inline: max(var(--space-2), env(safe-area-inset-left, 0px))
+        max(var(--space-2), env(safe-area-inset-right, 0px));
+      background-color: var(--chapter-bg);
+      border-block-start: var(--line-hairline) solid var(--hairline-color);
+    }
+
+    .chapter-rail__list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      max-inline-size: 40rem;
+      margin-inline: auto;
+    }
+
+    .chapter-link--rail {
+      position: relative;
+      display: grid;
+      /* Knot + numeral centred on row 1, place name across row 2 (it may be the widest). */
+      grid-template-columns: 1fr auto auto 1fr;
+      align-content: center;
+      column-gap: var(--space-2);
+      row-gap: var(--space-1);
+      min-block-size: var(--rail-bar-h);
+      padding-inline: var(--space-1);
+      text-align: center;
+    }
+
+    .chapter-link--rail .chapter-link__knot {
+      grid-column: 2;
+      align-self: center;
+    }
+
+    .chapter-link--rail .chapter-link__numeral {
+      grid-column: 3;
+    }
+
+    .chapter-link--rail .chapter-link__place {
+      grid-column: 1 / -1;
+      letter-spacing: 0.04em;
+    }
+
+    /* Active bar along the top edge of the item (fg colour, not gold). */
+    .chapter-link--rail[aria-current]::before {
+      content: '';
+      position: absolute;
+      inset-inline: var(--space-3);
+      inset-block-start: 0;
+      block-size: 3px;
+      background-color: currentColor;
+    }
+  }
+
+  /* Desktop: vertical rail of knots on a gold thread, at the right edge. */
+  @media (width >= 64rem) {
+    .chapter-rail {
+      inset-inline-end: var(--gutter);
+      inset-block-start: 50%;
+      translate: 0 -50%;
+    }
+
+    .chapter-rail__list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    /* The thread: decorative, runs through the centres of the knots. */
+    .chapter-rail__list::before {
+      content: '';
+      position: absolute;
+      inset-block: var(--space-5);
+      inset-inline-start: calc(0.25rem + var(--line-thread) / 2);
+      inline-size: var(--line-thread);
+      background-color: var(--thread-gold);
+    }
+
+    .chapter-link--rail {
+      position: relative;
+      gap: var(--space-3);
+    }
+  }
+
+  /* ------------------------------------------------------------------- main */
+
+  .site-main {
+    position: relative;
+    z-index: var(--z-content);
+  }
+
+  /* Keep content and footer links clear of the fixed vertical rail. */
+  @media (width >= 64rem) {
+    .site-main,
+    .site-footer {
+      padding-inline-end: var(--rail-reserve);
+    }
+  }
+
+  /*
+   * <main> and chapter sections are programmatic focus targets (tabIndex=-1) for the skip
+   * link and chapter navigation, not interactive controls. A focus ring around a whole
+   * viewport-sized section adds noise, so it is omitted for these targets only.
+   */
+  .site-main:focus,
+  .hero:focus,
+  .chapter-section:focus {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .hero {
+    display: grid;
+    place-content: center;
+    min-block-size: calc(100svh - var(--header-h));
+    padding: var(--space-section) var(--gutter);
+    text-align: center;
+  }
+
+  .chapter-section {
+    display: grid;
+    align-content: center;
+    min-block-size: calc(100svh - var(--header-h));
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-section) var(--gutter);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  /* ---------------------------------------------------------- chapter title */
+
+  .chapter-title__numeral {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: min(var(--step-7), 30vw);
+    line-height: var(--leading-display);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .chapter-title__heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-block-start: var(--space-5);
+  }
+
+  .chapter-title__place {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .chapter-title__title {
+    font-size: var(--step-5);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .chapter-title__rule {
+    inline-size: var(--space-9);
+    margin-block-start: var(--space-6);
+  }
+
+  /* ----------------------------------------------------------------- footer */
+
+  .site-footer {
+    position: relative;
+    z-index: var(--z-content);
+    background-color: var(--ink);
+    color: var(--paper);
+    border-block-start: var(--line-thread) solid var(--thread-gold);
+  }
+
+  .site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-7);
+    max-inline-size: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-8) var(--gutter);
+  }
+
+  .site-footer__brand {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .site-footer__brand .eyebrow,
+  .site-footer__credits dt {
+    color: var(--bone);
+  }
+
+  .site-footer__credits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5) var(--space-7);
+  }
+
+  .site-footer__credits div {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .site-footer__top {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: var(--thread-gold);
+    text-decoration-thickness: var(--line-thread);
+    text-underline-offset: 0.35em;
+  }
+
+  /* ---------------------------------------------------------- motion toggle */
+
+  .motion-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target-min);
+    padding-inline: var(--space-3);
+    border: var(--line-hairline) solid var(--hairline-color);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    line-height: 1.15;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* Narrow phones: the full label "Reduce motion" stacks onto two lines instead of shrinking. */
+  @media (width < 30rem) {
+    .motion-toggle__label {
+      inline-size: min-content;
+    }
+  }
+
+  /* Track and thumb outlines use currentColor (--chapter-fg): ≥ 3:1 against the header. */
+  .motion-toggle__track {
+    position: relative;
+    flex: none;
+    inline-size: 2rem;
+    block-size: 1.125rem;
+    border: var(--line-thread) solid currentColor;
+    border-radius: var(--radius-pill);
+  }
+
+  .motion-toggle__thumb {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 0.1875rem;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border: var(--line-thread) solid currentColor;
+    border-radius: var(--radius-pill);
+    translate: 0 -50%;
+    transition: translate var(--dur-fast) var(--ease-weave);
+  }
+
+  /* On: thumb slides right and fills (position + fill, not colour alone). */
+  .motion-toggle[aria-checked='true'] .motion-toggle__thumb {
+    translate: 0.8125rem -50%;
+    background-color: currentColor;
+  }
+}

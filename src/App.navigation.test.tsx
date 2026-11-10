@@ -1,0 +1,177 @@
+/**
+ * Layout shell integration: landmarks, skip link, chapter navigation, URL hash and
+ * history behaviour, using the real App.
+ */
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { App } from './App.tsx';
+
+const nav = (name: 'Primary' | 'Chapters') => screen.getByRole('navigation', { name });
+
+/** Links currently marked as the active chapter, across both navigations. */
+function currentLinks() {
+  return [nav('Primary'), nav('Chapters')].flatMap((n) =>
+    within(n)
+      .getAllByRole('link')
+      .filter((l) => l.getAttribute('aria-current') === 'step')
+      .map((l) => l.textContent),
+  );
+}
+
+describe('landmarks and structure', () => {
+  it('has banner, two labelled navigations, main and contentinfo landmarks', () => {
+    render(<App />);
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(nav('Primary')).toBeInTheDocument();
+    expect(nav('Chapters')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+  });
+
+  it('gives each chapter a section labelled by its h2, reachable by its id', () => {
+    render(<App />);
+    const main = screen.getByRole('main');
+    const headings = within(main).getAllByRole('heading', { level: 2 });
+    expect(headings.map((h) => h.textContent)).toEqual([
+      'Chapter 01: Penang, The Streets of Memory',
+      'Chapter 02: Perak, The Echoes of Time',
+      'Chapter 03: Kuala Lumpur, Between Two Worlds',
+    ]);
+    for (const id of ['penang', 'perak', 'kuala-lumpur']) {
+      const section = document.getElementById(id);
+      expect(section?.tagName).toBe('SECTION');
+      expect(main).toContainElement(section);
+      const heading = section?.querySelector('h2');
+      expect(section).toHaveAttribute('aria-labelledby', heading?.id);
+      expect(within(main).getByRole('region', { name: heading?.textContent ?? '' })).toBe(section);
+    }
+  });
+
+  it('renders each chapter section exactly once (no duplicated anchor targets)', () => {
+    render(<App />);
+    for (const id of ['hero', 'penang', 'perak', 'kuala-lumpur', 'story']) {
+      expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1);
+    }
+  });
+});
+
+describe('skip link', () => {
+  it('is the first Tab stop and moves focus to the main story', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.tab();
+    const skip = screen.getByRole('link', { name: 'Skip to story' });
+    expect(skip).toHaveFocus();
+    expect(skip).toHaveAttribute('href', '#story');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+});
+
+describe('chapter navigation', () => {
+  it('follows a chapter link: updates the hash, focuses the section, marks it active', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(currentLinks()).toEqual([]);
+
+    await user.click(within(nav('Chapters')).getByRole('link', { name: 'Chapter 02 Perak' }));
+
+    expect(window.location.hash).toBe('#perak');
+    expect(document.getElementById('perak')).toHaveFocus();
+    await waitFor(() => expect(currentLinks()).toEqual(['Chapter 02 Perak', 'Chapter 02 Perak']));
+  });
+
+  it('keeps exactly one chapter active as the reader moves between chapters', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    for (const name of ['Chapter 01 Penang', 'Chapter 03 Kuala Lumpur', 'Chapter 02 Perak']) {
+      await user.click(within(nav('Primary')).getByRole('link', { name }));
+      await waitFor(() => expect(currentLinks()).toEqual([name, name]));
+    }
+  });
+
+  it('works from the keyboard: Tab to the rail, arrow to a chapter, Enter', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const rail = within(nav('Chapters'));
+    rail.getByRole('link', { name: 'Chapter 01 Penang' }).focus();
+    await user.keyboard('{End}{Enter}');
+    expect(window.location.hash).toBe('#kuala-lumpur');
+    expect(document.getElementById('kuala-lumpur')).toHaveFocus();
+    await waitFor(() => expect(currentLinks()).toHaveLength(2));
+    expect(rail.getByRole('link', { name: 'Chapter 03 Kuala Lumpur' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+  });
+
+  it('marks the chapter from an initial URL hash', () => {
+    window.history.replaceState(null, '', '#kuala-lumpur');
+    render(<App />);
+    expect(currentLinks()).toEqual(['Chapter 03 Kuala Lumpur', 'Chapter 03 Kuala Lumpur']);
+  });
+
+  it('ignores an initial hash that is not a chapter', () => {
+    window.history.replaceState(null, '', '#not-a-chapter');
+    render(<App />);
+    expect(currentLinks()).toEqual([]);
+  });
+
+  it('adds one history entry per new chapter and none when re-selecting the current one', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const start = window.history.length;
+    const perak = within(nav('Primary')).getByRole('link', { name: 'Chapter 02 Perak' });
+
+    await user.click(perak);
+    expect(window.history.length).toBe(start + 1);
+    await user.click(perak);
+    await user.click(within(nav('Chapters')).getByRole('link', { name: 'Chapter 02 Perak' }));
+    expect(window.history.length).toBe(start + 1);
+  });
+
+  it('follows browser back and forward', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(nav('Primary')).getByRole('link', { name: 'Chapter 01 Penang' }));
+    await user.click(within(nav('Primary')).getByRole('link', { name: 'Chapter 03 Kuala Lumpur' }));
+    await waitFor(() => expect(window.location.hash).toBe('#kuala-lumpur'));
+    const length = window.history.length;
+
+    act(() => window.history.back());
+    await waitFor(() => expect(window.location.hash).toBe('#penang'));
+    await waitFor(() => expect(currentLinks()).toEqual(['Chapter 01 Penang', 'Chapter 01 Penang']));
+
+    act(() => window.history.forward());
+    await waitFor(() => expect(window.location.hash).toBe('#kuala-lumpur'));
+    await waitFor(() =>
+      expect(currentLinks()).toEqual(['Chapter 03 Kuala Lumpur', 'Chapter 03 Kuala Lumpur']),
+    );
+    // Traversal never writes history, so nothing was added.
+    expect(window.history.length).toBe(length);
+  });
+
+  it('clears the active chapter when returning to the start', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(within(nav('Primary')).getByRole('link', { name: 'Chapter 01 Penang' }));
+    await waitFor(() => expect(currentLinks()).toHaveLength(2));
+    await user.click(screen.getByRole('link', { name: 'Landwoven. Back to the start' }));
+    expect(window.location.hash).toBe('#hero');
+    await waitFor(() => expect(currentLinks()).toEqual([]));
+  });
+});
+
+describe('footer', () => {
+  it('shows placeholder credits without invented names or external links', () => {
+    render(<App />);
+    const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveTextContent('Author credit to be added');
+    expect(footer).toHaveTextContent('Portfolio link to be added');
+    const hrefs = within(footer)
+      .getAllByRole('link')
+      .map((l) => l.getAttribute('href'));
+    expect(hrefs).toEqual(['#hero']);
+  });
+});
