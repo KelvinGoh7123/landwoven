@@ -9,21 +9,23 @@
  * simple shuttered upper windows and repeated rooflines. No signage, inscriptions or
  * ornament.
  *
- * Reference: George Town World Heritage Incorporated, "Shophouses"
- * (https://gtwhi.com.my/our-work/shophouses/); UNESCO, "Melaka and George Town, Historic
- * Cities of the Straits of Malacca" (https://whc.unesco.org/en/list/1223/).
+ * References: George Town World Heritage Incorporated, "Shophouses"
+ * (https://gtwhi.com.my/our-work/shophouses/); "Special Area Plan, George Town, Historic
+ * Cities of the Straits of Malacca" (GTWHI, 2016), which gives for these styles: walls of
+ * lime-plastered clay brick in light indigo blue, ochre or white, timber joinery, unglazed
+ * terracotta roof tiles (mostly V-shaped "Indian" tiles on shophouses) and, on later rows,
+ * party walls rising above the roof tiles as firebreaks; UNESCO, "Melaka and George Town,
+ * Historic Cities of the Straits of Malacca" (https://whc.unesco.org/en/list/1223/).
  *
  * World layout: the woven thread is the street's centre line (it runs almost straight
  * at x ≈ -1.15 between z = -4 and z = -15). The main row lines the far (-x) side from
  * just before the Penang knot, facing the camera's three-quarter view; a short row on the
  * near side starts only beyond the knot, so nothing stands between the camera and it.
  *
- * Open visual-review notes (accepted for the Step 3.1 blockout):
+ * Open visual-review notes:
  * - The Penang → Perak departure is busy on wide screens: the camera leaves along the
  *   street, so buildings sit behind the late beats until the fade-out completes.
  * - The chapter rail overlaps the street on wide screens; its readability wash stays.
- * - The first far-row unit's blank end wall reads as a large flat plane through the
- *   arcade (Step 3.2).
  */
 import type { ColorToken } from '../styles/tokens.ts';
 
@@ -33,8 +35,15 @@ export interface ShophouseUnit {
   storeys: 2 | 3;
   /** Windows per upper storey. */
   bays: 2 | 3;
-  /** Façade colour (index into PENANG_STREET.tones). */
+  /** Façade plaster colour (index into PENANG_STREET.tones). */
   tone: number;
+}
+
+/** A colour mixed from two tokens: `base` moved towards `toward` by `amount` (0 to 1). */
+export interface ToneMix {
+  base: ColorToken;
+  toward: ColorToken;
+  amount: number;
 }
 
 export interface ShophouseRow {
@@ -63,30 +72,46 @@ export const PENANG_STREET = {
   roof: { rise: 0.31, eave: 0.08 },
   pillar: 0.08,
   window: { height: 0.34, widthShare: 0.5, sill: 0.15 },
-  door: { widthShare: 0.42, height: 0.5 },
+  /** Plaster surround around each opening, and the projecting sill below a window. */
+  surround: 0.018,
+  door: { widthShare: 0.36, height: 0.5 },
+  /** Ground-floor windows either side of the door (shuttered, with a low sill). */
+  shopWindow: { widthShare: 0.18, height: 0.32, sill: 0.14 },
   /**
    * The street is a soft silhouette, never solid: it dissolves into whichever chapter
    * palette is behind the canvas, like the far thread, and stays quieter than the thread.
    */
   opacity: 0.62,
-  /** Façade colours: restrained pastels from the palette, toned towards the dusk sky. */
+  /**
+   * Lime-wash plaster colours of the period, mixed from palette tokens: light indigo
+   * blue, aged white, ochre and white. Muted, never saturated; each unit also gets a
+   * small deterministic shift in lightness so neighbours never match exactly.
+   */
   tones: [
-    'pg-celadon',
-    'bone',
-    'pg-ochre',
-    'paper',
-    'pg-celadon',
-    'pg-ochre',
-  ] as const satisfies readonly ColorToken[],
+    { base: 'paper', toward: 'pg-indigo', amount: 0.46 },
+    { base: 'bone', toward: 'paper', amount: 0.25 },
+    { base: 'pg-ochre', toward: 'paper', amount: 0.3 },
+    { base: 'paper', toward: 'bone', amount: 0.15 },
+  ] as const satisfies readonly ToneMix[],
+  /** Everything is toned towards the dusk sky by this much (lighting comes in Step 3.3). */
   dusk: 0.3,
-  colors: {
+  materials: {
     sky: 'pg-indigo',
-    roof: 'pg-terracotta',
-    shutter: 'pg-sea',
-    trim: 'bone',
-    walkway: 'mist',
-    door: 'ink-soft',
-  } as const satisfies Record<string, ColorToken>,
+    /** Unglazed terracotta tiles; each roof shifts slightly towards `roofLight` or `roofDark`. */
+    roof: { base: 'pg-terracotta', toward: 'bone', amount: 0.08 },
+    roofLight: 'pg-ochre',
+    roofDark: 'ink-soft',
+    /** Plaster mouldings, surrounds and pillars. */
+    trim: { base: 'paper', toward: 'bone', amount: 0.4 },
+    /** Weathered lime wash on exposed party walls. */
+    partyWall: { base: 'bone', toward: 'mist', amount: 0.3 },
+    /** Warm timber: louvred shutters, and the darker doors. */
+    shutter: { base: 'pg-ochre', toward: 'ink-soft', amount: 0.52 },
+    door: { base: 'pg-ochre', toward: 'ink-soft', amount: 0.68 },
+    /** Worn clay floor tiles of the five-foot way, with a granite kerb. */
+    floor: { base: 'pg-terracotta', toward: 'mist', amount: 0.55 },
+    kerb: { base: 'mist', toward: 'bone', amount: 0.2 },
+  } as const satisfies Record<string, ToneMix | ColorToken>,
   rows: [
     {
       // Far side, from just before the Penang knot to where the thread turns away.
@@ -98,9 +123,9 @@ export const PENANG_STREET = {
         { width: 0.85, storeys: 2, bays: 2, tone: 1 },
         { width: 0.94, storeys: 2, bays: 3, tone: 2 },
         { width: 0.88, storeys: 3, bays: 2, tone: 3 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 4 },
-        { width: 0.91, storeys: 2, bays: 3, tone: 1 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 5 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 0 },
+        { width: 0.91, storeys: 2, bays: 3, tone: 2 },
+        { width: 0.85, storeys: 2, bays: 2, tone: 1 },
         { width: 0.88, storeys: 2, bays: 2, tone: 3 },
         { width: 0.94, storeys: 3, bays: 3, tone: 0 },
         { width: 0.85, storeys: 2, bays: 2, tone: 2 },

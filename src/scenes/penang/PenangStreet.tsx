@@ -1,12 +1,15 @@
 /**
- * Penang (Chapter 01) environment, Step 3.1 blockout: a short shophouse street that the
- * woven thread runs down. See content/penang.ts for the layout and its references.
+ * Penang (Chapter 01) environment: a short George Town shophouse street that the woven
+ * thread runs down. See content/penang.ts for the layout, materials and references.
  *
  * Everything is built once per visit from two unit shapes, a box and a pitched-roof
- * prism, drawn as two instanced meshes that share one material (per-instance colour),
- * each with a depth-only pre-pass, so the whole street costs four draw calls. Nothing is rebuilt while scrolling: the camera
- * moves, and the street's opacity follows scroll progress through the same fade uniforms
- * as the thread. It loads as its own chunk and disposes its GPU resources on unmount.
+ * prism, drawn as two instanced meshes that share one material. Each instance carries
+ * its colour and a surface type (plaster, louvred or boarded timber, terracotta tile,
+ * floor tile) that streetMaterial.ts turns into procedural detail, so the façades gain
+ * material character without textures. Each mesh has a depth-only pre-pass, so the whole
+ * street costs four draw calls. Nothing is rebuilt while scrolling: the camera moves,
+ * and the street's opacity follows scroll progress through the same fade uniforms as the
+ * thread. It loads as its own chunk and disposes its GPU resources on unmount.
  */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -15,6 +18,7 @@ import {
   BufferGeometry,
   Color,
   Float32BufferAttribute,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   MeshLambertMaterial,
@@ -24,16 +28,18 @@ import {
   type Group,
   type Material,
 } from 'three';
-import { PENANG_STREET, type ShophouseRow } from '../../content/penang.ts';
+import { PENANG_STREET, type ShophouseRow, type ToneMix } from '../../content/penang.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
 import { withFade, type FadeUniform, type OpacityUniform } from '../stageMaterials.ts';
+import { streetSurfaces, SURFACE, type Surface } from './streetMaterial.ts';
 
-/** A placed unit shape: centre (base centre for prisms) and size in world units. */
+/** A placed unit shape: centre (base centre for prisms), size, colour and surface. */
 interface Part {
   position: [number, number, number];
   size: [number, number, number];
   color: Color;
+  surface: Surface;
 }
 
 /** Unit prism: base -0.5..0.5 on x at y = 0, ridge at y = 1, along z -0.5..0.5. */
@@ -60,109 +66,260 @@ function prismGeometry() {
   return geometry;
 }
 
-const tint = (token: ColorToken, toward: ColorToken, amount: number) =>
-  new Color(colors[token]).lerp(new Color(colors[toward]), amount);
+const S = PENANG_STREET;
+const sky = new Color(colors[S.materials.sky]);
+
+/** A palette mix, toned towards the dusk sky (by `S.dusk` plus `extraDusk`). */
+function shade(tone: ToneMix, extraDusk = 0, lightness = 1) {
+  return new Color(colors[tone.base])
+    .lerp(new Color(colors[tone.toward]), tone.amount)
+    .multiplyScalar(lightness)
+    .lerp(sky, S.dusk + extraDusk);
+}
+
+const mixToward = (color: Color, token: ColorToken, amount: number) =>
+  color.clone().lerp(new Color(colors[token]), amount);
+
+/** Small deterministic variation in -1..1 for unit `index` (no randomness per visit). */
+const vary = (index: number, step: number, period: number) =>
+  ((index * step) % period) / ((period - 1) / 2) - 1;
 
 /** Lays out every box and roof prism of the street for one detail level. */
 function buildStreet(detail: QualitySettings['penang']) {
-  const S = PENANG_STREET;
-  const { sky } = S.colors;
+  const M = S.materials;
   const boxes: Part[] = [];
   const prisms: Part[] = [];
-  const trim = tint(S.colors.trim, sky, S.dusk + 0.05);
-  const roof = tint(S.colors.roof, sky, S.dusk - 0.08);
-  const shutter = tint(S.colors.shutter, sky, 0.1);
-  const walkway = tint(S.colors.walkway, sky, 0.5);
-  const door = tint(S.colors.door, sky, 0.2);
+  const trim = shade(M.trim);
+  const partyWall = shade(M.partyWall);
+  const door = shade(M.door, -0.15);
+  const floor = shade(M.floor, 0.1);
+  const kerb = shade(M.kerb, 0.05);
+  const { surround: s, pillar: p } = S;
+  let index = 0;
 
   const placeRow = (row: ShophouseRow) => {
     // u: across the row, + towards the street, 0 on the upper façade line.
     const x = (u: number) => row.frontX + row.facing * u;
     const y = (height: number) => S.groundY + height;
-    const box = (u: number, h: number, z: number, size: Part['size'], color: Color) =>
-      boxes.push({ position: [x(u), y(h), z], size, color });
+    const box = (
+      u: number,
+      h: number,
+      z: number,
+      size: Part['size'],
+      color: Color,
+      surface: Surface = SURFACE.plaster,
+    ) => boxes.push({ position: [x(u), y(h), z], size, color, surface });
+    const prism = (
+      u: number,
+      h: number,
+      z: number,
+      size: Part['size'],
+      color: Color,
+      surface: Surface,
+    ) => prisms.push({ position: [x(u), y(h), z], size, color, surface });
+    const pillar = (z: number) => {
+      box(-p / 2, S.groundStorey / 2, z, [p, S.groundStorey, p], trim);
+      if (detail.facadeDetail) {
+        // A plain square cap under the beam and a base block: no carved brackets.
+        box(-p / 2, S.groundStorey - 0.018, z, [p + 0.03, 0.036, p + 0.03], trim);
+        box(-p / 2, 0.03, z, [p + 0.022, 0.06, p + 0.022], trim);
+      }
+    };
+    const gable = (z: number, top: number) =>
+      prism(
+        -S.depth / 2,
+        top,
+        z,
+        [S.depth + 0.03, S.roof.rise + 0.04, 0.045],
+        partyWall,
+        SURFACE.plaster,
+      );
 
     let z0 = row.startZ;
     let lastTop = 0;
-    for (const unit of row.units) {
-      const { width: w } = unit;
+    row.units.forEach((unit, position) => {
+      const w = unit.width;
       const zMid = z0 - w / 2;
       const top = S.groundStorey + (unit.storeys - 1) * S.upperStorey;
-      const tone = S.tones[unit.tone % S.tones.length] ?? 'paper';
-      const wall = tint(tone, sky, S.dusk);
+      const upper = top - S.groundStorey;
+      const back = S.depth - S.walkwayDepth;
+      const tone = S.tones[unit.tone % S.tones.length] ?? S.tones[0];
+      const lightness = 1 + 0.045 * vary(index, 37, 9);
+      const wall = shade(tone, 0, lightness);
       // Fake the walkway's shade: the recessed ground floor is darker than the façade.
-      const shaded = tint(tone, sky, S.dusk + 0.32);
+      const shaded = shade(tone, 0.3, lightness);
+      const roofShift = vary(index, 5, 7);
+      const roof = mixToward(
+        shade(M.roof),
+        roofShift > 0 ? M.roofLight : M.roofDark,
+        0.12 * Math.abs(roofShift),
+      );
+      const shutter = mixToward(shade(M.shutter, -0.15), 'pg-terracotta', 0.05 * ((index * 3) % 4));
+      const isEnd = position === 0;
 
       // Masses: upper storeys flush with the pillar line, ground floor set back.
-      box(-S.depth / 2, (S.groundStorey + top) / 2, zMid, [S.depth, top - S.groundStorey, w], wall);
-      const back = S.depth - S.walkwayDepth;
+      box(-S.depth / 2, S.groundStorey + upper / 2, zMid, [S.depth, upper, w], wall);
       box(-S.walkwayDepth - back / 2, S.groundStorey / 2, zMid, [back, S.groundStorey, w], shaded);
-      // Square pillar on the party-wall line, carrying the upper façade over the walkway.
-      box(-S.pillar / 2, S.groundStorey / 2, z0, [S.pillar, S.groundStorey, S.pillar], trim);
+      pillar(z0);
 
-      // Pitched roof, ridge parallel to the street, eaves overhanging front and back.
-      prisms.push({
-        position: [x(-S.depth / 2), y(top), zMid],
-        size: [S.depth + S.roof.eave * 2, S.roof.rise, w - 0.02],
-        color: roof,
-      });
-      // Party wall rising as a gable between neighbours.
-      prisms.push({
-        position: [x(-S.depth / 2), y(top), z0],
-        size: [S.depth + 0.03, S.roof.rise + 0.04, 0.045],
-        color: trim,
-      });
+      // Terracotta roof, ridge parallel to the street, eaves overhanging front and back.
+      prism(
+        -S.depth / 2,
+        top,
+        zMid,
+        [S.depth + S.roof.eave * 2, S.roof.rise, w - 0.02],
+        roof,
+        SURFACE.tile,
+      );
+      if (isEnd) {
+        // Exposed end of the row: a full firebreak gable standing proud of the roof and
+        // its eaves, in weathered plain lime wash like the party walls.
+        prism(
+          -S.depth / 2,
+          top,
+          z0 - 0.025,
+          [S.depth + S.roof.eave * 2 + 0.03, S.roof.rise + 0.06, 0.07],
+          partyWall,
+          SURFACE.plaster,
+        );
+        // Lime-wash skin on the exposed party wall; the front corner keeps the façade colour.
+        const skin = 0.008;
+        const skinDepth = S.depth - 0.05;
+        box(
+          -0.05 - skinDepth / 2,
+          S.groundStorey + upper / 2,
+          z0 + skin / 2,
+          [skinDepth, upper, skin],
+          partyWall,
+        );
+        box(
+          -S.walkwayDepth - back / 2,
+          S.groundStorey / 2,
+          z0 + skin / 2,
+          [back, S.groundStorey, skin],
+          shade(M.partyWall, 0.2),
+        );
+      } else {
+        gable(z0, top);
+      }
 
-      // Upper windows: simple shuttered openings, one row per upper storey.
+      // Upper windows: louvred timber shutters in plain plaster surrounds.
       const bayWidth = w / unit.bays;
       const windowWidth = bayWidth * S.window.widthShare;
       for (let storey = 1; storey < unit.storeys; storey += 1) {
         const sill = S.groundStorey + (storey - 1) * S.upperStorey + S.window.sill;
+        const h = sill + S.window.height / 2;
         for (let bay = 0; bay < unit.bays; bay += 1) {
           const zc = z0 - (bay + 0.5) * bayWidth;
-          const h = sill + S.window.height / 2;
+          const leafSize: Part['size'] = [0.016, S.window.height, windowWidth / 2 - 0.006];
           if (detail.shutterLeaves === 2) {
-            const leaf = windowWidth / 2 - 0.008;
-            box(0.01, h, zc + windowWidth / 4, [0.02, S.window.height, leaf], shutter);
-            box(0.01, h, zc - windowWidth / 4, [0.02, S.window.height, leaf], shutter);
+            box(0.012, h, zc + windowWidth / 4, leafSize, shutter, SURFACE.louvre);
+            box(0.012, h, zc - windowWidth / 4, leafSize, shutter, SURFACE.louvre);
           } else {
-            box(0.01, h, zc, [0.02, S.window.height, windowWidth], shutter);
+            box(0.012, h, zc, [0.016, S.window.height, windowWidth], shutter, SURFACE.louvre);
+          }
+          if (detail.facadeDetail) {
+            box(0.005, h, zc, [0.01, S.window.height + s * 2, windowWidth + s * 2], trim);
+            box(0.016, sill - s - 0.01, zc, [0.032, 0.02, windowWidth + s * 2 + 0.024], trim);
           }
         }
       }
 
-      if (detail.mouldings) {
-        // String course over the walkway, cornice under the eave, pilaster on the party wall.
-        box(0.008, S.groundStorey + 0.025, zMid, [0.055, 0.05, w], trim);
-        box(0.018, top - 0.035, zMid, [0.07, 0.07, w], trim);
-        const upper = top - S.groundStorey;
+      // Entry: a boarded timber door in the recessed shopfront (every tier).
+      const doorWidth = w * S.door.widthShare;
+      const shopFront = -S.walkwayDepth;
+      box(
+        shopFront + 0.008,
+        S.door.height / 2,
+        zMid,
+        [0.016, S.door.height, doorWidth],
+        door,
+        SURFACE.boards,
+      );
+
+      if (detail.facadeDetail) {
+        // String course over the walkway, cornice under the eave, pilaster on the party
+        // wall, and a timber fascia board along the eave.
+        box(0.008, S.groundStorey + 0.022, zMid, [0.05, 0.045, w], trim);
+        box(0.018, top - 0.032, zMid, [0.07, 0.065, w], trim);
         box(0.01, S.groundStorey + upper / 2, z0, [0.04, upper, 0.06], trim);
+        box(S.roof.eave - 0.008, top - 0.012, zMid, [0.014, 0.03, w - 0.02], door, SURFACE.boards);
+        if (isEnd) {
+          // The mouldings return a short way along the exposed wall, framed by a corner
+          // pilaster, and a plinth protects its base. No openings: it is a party wall.
+          const returnLength = 0.42;
+          box(0.053 - returnLength / 2, top - 0.032, z0, [returnLength, 0.065, 0.07], trim);
+          box(
+            0.033 - returnLength / 2,
+            S.groundStorey + 0.022,
+            z0,
+            [returnLength, 0.045, 0.05],
+            trim,
+          );
+          box(-0.03, S.groundStorey + upper / 2, z0 + 0.012, [0.08, upper, 0.024], trim);
+          box(-S.walkwayDepth - back / 2, 0.06, z0 + 0.012, [back, 0.12, 0.024], shaded);
+        }
       }
-      if (detail.walkwayDetail) {
-        // Raised walkway floor and a plain timber door in the recessed shopfront.
-        box(-S.walkwayDepth / 2 + 0.02, 0.025, zMid, [S.walkwayDepth + 0.04, 0.05, w], walkway);
+
+      if (detail.streetDetail) {
+        // Shuttered shop windows either side of the door, a plaster door surround, the
+        // clay-tiled walkway floor with a granite kerb, and a ridge cap.
+        const shopWidth = w * S.shopWindow.widthShare;
+        const shopH = S.shopWindow.sill + S.shopWindow.height / 2;
+        for (const side of [-1, 1]) {
+          const zc = zMid + side * (w / 4 + doorWidth / 4);
+          box(
+            shopFront + 0.008,
+            shopH,
+            zc,
+            [0.016, S.shopWindow.height, shopWidth],
+            shutter,
+            SURFACE.louvre,
+          );
+          box(
+            shopFront + 0.012,
+            S.shopWindow.sill - 0.01,
+            zc,
+            [0.024, 0.02, shopWidth + 0.03],
+            trim,
+          );
+        }
         box(
-          -S.walkwayDepth + 0.01,
-          S.door.height / 2,
+          shopFront + 0.004,
+          (S.door.height + s) / 2,
           zMid,
-          [0.02, S.door.height, w * S.door.widthShare],
-          door,
+          [0.008, S.door.height + s, doorWidth + s * 2],
+          trim,
+        );
+        box(
+          -S.walkwayDepth / 2 + 0.01,
+          0.02,
+          zMid,
+          [S.walkwayDepth + 0.02, 0.04, w],
+          floor,
+          SURFACE.floor,
+        );
+        box(0, 0.025, zMid, [0.04, 0.05, w], kerb);
+        prism(
+          -S.depth / 2,
+          top + S.roof.rise - 0.012,
+          zMid,
+          [0.07, 0.03, w - 0.02],
+          mixToward(roof, M.roofDark, 0.25),
+          SURFACE.tile,
         );
       }
 
       z0 -= w;
       lastTop = top;
-    }
-    // Closing pillar and gable at the end of the row.
-    box(-S.pillar / 2, S.groundStorey / 2, z0, [S.pillar, S.groundStorey, S.pillar], trim);
-    prisms.push({
-      position: [x(-S.depth / 2), y(lastTop), z0],
-      size: [S.depth + 0.03, S.roof.rise + 0.04, 0.045],
-      color: trim,
+      index += 1;
     });
+    // Closing pillar and gable at the far end of the row (it faces away from the camera).
+    pillar(z0);
+    gable(z0, lastTop);
   };
 
-  PENANG_STREET.rows.forEach(placeRow);
+  S.rows.forEach(placeRow);
   return { boxes, prisms };
 }
 
@@ -175,6 +332,14 @@ function instanced(geometry: BufferGeometry, material: Material, parts: Part[]) 
     mesh.setMatrixAt(index, matrix);
     mesh.setColorAt(index, color);
   });
+  // Surface type per instance (the geometry is shared only with this mesh's depth pass).
+  geometry.setAttribute(
+    'aSurface',
+    new InstancedBufferAttribute(
+      Float32Array.from(parts, (part) => part.surface),
+      1,
+    ),
+  );
   mesh.computeBoundingSphere();
   return mesh;
 }
@@ -205,21 +370,20 @@ export default function PenangStreet({
 }) {
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const { shutterLeaves, mouldings, walkwayDetail } = detail.penang;
+  const { shutterLeaves, facadeDetail, streetDetail } = detail.penang;
 
   const street = useMemo(() => {
-    const { boxes, prisms } = buildStreet({ shutterLeaves, mouldings, walkwayDetail });
+    const { boxes, prisms } = buildStreet({ shutterLeaves, facadeDetail, streetDetail });
     // Box geometry is centred; prisms sit on their base. One material for both.
     const box = new BoxGeometry();
     const prism = prismGeometry();
-    const fadeShader = withFade(fade, opacity);
     const material = new MeshStandardMaterial({
       roughness: 0.92,
       metalness: 0,
       transparent: true,
-      opacity: PENANG_STREET.opacity,
+      opacity: S.opacity,
     });
-    material.onBeforeCompile = fadeShader;
+    material.onBeforeCompile = streetSurfaces(fade, opacity, S.groundY);
     // Writes depth only where the street is substantially visible, so faded-out parts
     // never hide the thread. Transparent, so it sorts after the thread.
     const depth = new MeshLambertMaterial({
@@ -227,7 +391,7 @@ export default function PenangStreet({
       transparent: true,
       alphaTest: 0.35,
     });
-    depth.onBeforeCompile = fadeShader;
+    depth.onBeforeCompile = withFade(fade, opacity);
     const colour = [instanced(box, material, boxes), instanced(prism, material, prisms)];
     colour.forEach((mesh) => (mesh.renderOrder = 2));
     return {
@@ -239,7 +403,7 @@ export default function PenangStreet({
         depth.dispose();
       },
     };
-  }, [shutterLeaves, mouldings, walkwayDetail, fade, opacity]);
+  }, [shutterLeaves, facadeDetail, streetDetail, fade, opacity]);
 
   useEffect(
     () => () => {
@@ -250,7 +414,7 @@ export default function PenangStreet({
   );
   // The chunk arrives after the first frames; draw once it is in the scene.
   useLayoutEffect(() => invalidate(), [street, invalidate]);
-  // Skip both draw calls whenever the street is fully faded out (most of the journey).
+  // Skip the draw calls whenever the street is fully faded out (most of the journey).
   useFrame(() => {
     if (group.current) group.current.visible = opacity.value > 0.001;
   });
