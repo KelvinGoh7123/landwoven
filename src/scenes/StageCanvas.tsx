@@ -34,11 +34,14 @@ import {
   threadPoint,
 } from '../content/cameraPath.ts';
 import { frameForAspect, sampleCamera, thresholdVisibility } from '../engine/cameraPath.ts';
+import type { QualitySettings } from '../engine/quality.ts';
 import { scrollStore } from '../engine/scrollStore.ts';
 import { colors } from '../styles/tokens.ts';
 
 export interface StageCanvasProps {
   reducedMotion: boolean;
+  /** Rendering detail for the selected quality tier (fixed for the visit). */
+  quality: QualitySettings;
   onReady: () => void;
   onFail: () => void;
 }
@@ -98,7 +101,7 @@ function plyCurve(phase: number) {
   return new CatmullRomCurve3(points, false, 'centripetal');
 }
 
-function Thread({ fade }: { fade: FadeUniform }) {
+function Thread({ fade, detail }: { fade: FadeUniform; detail: QualitySettings }) {
   const plies = useMemo(
     () =>
       Array.from({ length: BRAID.strands }, (_, index) =>
@@ -106,7 +109,8 @@ function Thread({ fade }: { fade: FadeUniform }) {
       ),
     [],
   );
-  const segments = Math.round((THREAD_DEPTH.start - THREAD_DEPTH.end) / BRAID.step) * 2;
+  const samples = Math.round((THREAD_DEPTH.start - THREAD_DEPTH.end) / BRAID.step);
+  const segments = Math.round(samples * detail.thread.segmentsPerSample);
   const knots = useMemo(
     () =>
       Object.values(KNOT_DEPTHS).map((z) => ({
@@ -125,7 +129,9 @@ function Thread({ fade }: { fade: FadeUniform }) {
         const color = index === 0 ? colors['thread-gold-bright'] : colors['thread-gold'];
         return (
           <mesh key={index}>
-            <tubeGeometry args={[curve, segments, BRAID.strandRadius, 5, false]} />
+            <tubeGeometry
+              args={[curve, segments, BRAID.strandRadius, detail.thread.radialSegments, false]}
+            />
             <meshStandardMaterial
               color={color}
               emissive={color}
@@ -140,7 +146,9 @@ function Thread({ fade }: { fade: FadeUniform }) {
       })}
       {knots.map(({ position, quaternion }, index) => (
         <mesh key={index} position={position} quaternion={quaternion}>
-          <torusKnotGeometry args={[0.1, 0.016, 96, 6, 2, 3]} />
+          <torusKnotGeometry
+            args={[0.1, 0.016, detail.knot.tubularSegments, detail.knot.radialSegments, 2, 3]}
+          />
           <meshStandardMaterial
             color={colors['thread-gold-bright']}
             emissive={colors['thread-gold-bright']}
@@ -175,16 +183,26 @@ function archCurve() {
  * revealed by the same depth fade as the thread, so it emerges as the camera approaches
  * and dissolves as the camera passes through it.
  */
-function Threshold({ fade, opacity }: { fade: FadeUniform; opacity: OpacityUniform }) {
+function Threshold({
+  fade,
+  opacity,
+  detail,
+}: {
+  fade: FadeUniform;
+  opacity: OpacityUniform;
+  detail: QualitySettings;
+}) {
   const group = useRef<Group>(null);
   // Skip the draw calls entirely while the arcade is invisible (most of the journey).
   useFrame(() => {
     if (group.current) group.current.visible = opacity.value > 0.001;
   });
   // One geometry shared by every arch; disposed explicitly because it is passed as a prop.
+  const { tubularSegments, radialSegments } = detail.arch;
   const geometry = useMemo(
-    () => new TubeGeometry(archCurve(), 120, THRESHOLD.tubeRadius, 4, false),
-    [],
+    () =>
+      new TubeGeometry(archCurve(), tubularSegments, THRESHOLD.tubeRadius, radialSegments, false),
+    [tubularSegments, radialSegments],
   );
   useEffect(() => () => geometry.dispose(), [geometry]);
   const arches = useMemo(
@@ -279,7 +297,7 @@ function CameraRig({
   return null;
 }
 
-export default function StageCanvas({ reducedMotion, onReady, onFail }: StageCanvasProps) {
+export default function StageCanvas({ reducedMotion, quality, onReady, onFail }: StageCanvasProps) {
   const fade = useMemo<FadeUniform>(() => ({ value: new Vector4(0.8, 2.6, 20, 32) }), []);
   const threshold = useMemo<OpacityUniform>(() => {
     const uniform: OpacityUniform = {
@@ -295,7 +313,7 @@ export default function StageCanvas({ reducedMotion, onReady, onFail }: StageCan
     <Canvas
       className="stage__canvas"
       frameloop="demand"
-      dpr={[1, 1.5]} // Cap pixel density for mobile GPUs and battery.
+      dpr={[1, quality.dprCap]} // Cap pixel density by tier, for GPUs and battery.
       camera={{ fov: 36, near: 0.1, far: 90 }}
       gl={{ alpha: true, antialias: true, powerPreference: 'default' }}
       tabIndex={-1}
@@ -318,8 +336,8 @@ export default function StageCanvas({ reducedMotion, onReady, onFail }: StageCan
       <ambientLight intensity={0.7} />
       <directionalLight position={[3, 6, 4]} intensity={1.4} />
       <CameraRig reducedMotion={reducedMotion} fade={fade} threshold={threshold} />
-      <Thread fade={fade} />
-      <Threshold fade={fade} opacity={threshold} />
+      <Thread fade={fade} detail={quality} />
+      <Threshold fade={fade} opacity={threshold} detail={quality} />
     </Canvas>
   );
 }

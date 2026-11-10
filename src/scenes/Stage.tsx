@@ -8,9 +8,18 @@
  * - `data-state` is `loading` → `ready`, or `fallback` (no WebGL, chunk/render error, or
  *   context loss). The fallback is a static CSS/SVG thread, so the page looks intentional
  *   without 3D.
+ * - `data-quality` names the rendering tier (engine/quality.ts) whenever 3D is in use. It
+ *   is chosen once per visit and only affects pixel density and geometry detail.
  */
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import { useMotionPreference } from '../app/MotionPreference.tsx';
+import {
+  QUALITY,
+  readDeviceCapabilities,
+  readQualityOverride,
+  selectQualityTier,
+  type QualityTier,
+} from '../engine/quality.ts';
 import { supportsWebGL } from '../lib/webgl.ts';
 
 const StageCanvas = lazy(() => import('./StageCanvas.tsx'));
@@ -47,19 +56,43 @@ function StaticThread() {
 }
 
 export function Stage() {
-  const [state, setState] = useState<StageState>(() => (supportsWebGL() ? 'loading' : 'fallback'));
+  // Decided once per visit. Without WebGL 2 (none, or WebGL 1 only) the static fallback
+  // is used and the 3D chunk is never requested; the tier, and any ?quality= override,
+  // only applies once WebGL 2 is confirmed.
+  const [{ state: initialState, tier }] = useState<{
+    state: StageState;
+    tier: QualityTier | null;
+  }>(() =>
+    supportsWebGL()
+      ? {
+          state: 'loading',
+          tier: selectQualityTier(
+            readDeviceCapabilities(),
+            readQualityOverride(window.location.search),
+          ),
+        }
+      : { state: 'fallback', tier: null },
+  );
+  const [state, setState] = useState<StageState>(initialState);
   const { reducedMotion } = useMotionPreference();
   const fail = () => setState('fallback');
 
   return (
-    <div className="stage" aria-hidden="true" data-testid="stage" data-state={state}>
-      {state === 'fallback' ? (
+    <div
+      className="stage"
+      aria-hidden="true"
+      data-testid="stage"
+      data-state={state}
+      data-quality={state === 'fallback' || tier === null ? undefined : tier}
+    >
+      {state === 'fallback' || tier === null ? (
         <StaticThread />
       ) : (
         <StageErrorBoundary onError={fail}>
           <Suspense fallback={null}>
             <StageCanvas
               reducedMotion={reducedMotion}
+              quality={QUALITY[tier]}
               onReady={() => setState('ready')}
               onFail={fail}
             />

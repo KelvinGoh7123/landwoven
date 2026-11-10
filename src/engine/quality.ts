@@ -1,0 +1,126 @@
+/**
+ * Rendering quality tiers (PROJECT_PLAN.md §1.2, §5).
+ *
+ * A tier is chosen once per visit, before the 3D chunk loads, from coarse device hints the
+ * browser already exposes. Nothing is stored, logged or sent anywhere. The choice is
+ * deliberately conservative and simple: there is no GPU benchmark and no live adjustment
+ * yet. Viewport size is not used, and a phone is not assumed to be slow.
+ *
+ * The tier only changes rendering cost (pixel density and geometry detail). Every tier
+ * renders the same journey: the woven thread, the three knots and the hero → Penang
+ * arcade, along the same camera path. Reduced motion is independent of the tier.
+ *
+ * Development / testing override: add `?quality=low|standard|high` to the URL. It's read
+ * only, never written, and has no UI.
+ */
+
+export const QUALITY_TIERS = ['low', 'standard', 'high'] as const;
+export type QualityTier = (typeof QUALITY_TIERS)[number];
+
+/** Tier used when the device gives no useful hints (documented safe default). */
+export const DEFAULT_TIER: QualityTier = 'standard';
+
+export interface QualitySettings {
+  /** Upper bound for the canvas device-pixel ratio (the lower bound is always 1). */
+  dprCap: number;
+  /** Woven thread: tube segments per curve sample, and sides around each ply. */
+  thread: { segmentsPerSample: number; radialSegments: number };
+  /** Chapter knots (torus knot): segments along and around the tube. */
+  knot: { tubularSegments: number; radialSegments: number };
+  /** Hero → Penang arcade: segments along and around each arch tube. */
+  arch: { tubularSegments: number; radialSegments: number };
+}
+
+/**
+ * Initial values, not measured thresholds. `high` is exactly the detail shipped before
+ * tiers existed; lower tiers trade smoothness of the curves and pixel density, never
+ * parts of the scene.
+ */
+export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
+  low: {
+    dprCap: 1,
+    thread: { segmentsPerSample: 1, radialSegments: 4 },
+    knot: { tubularSegments: 48, radialSegments: 4 },
+    arch: { tubularSegments: 60, radialSegments: 3 },
+  },
+  standard: {
+    dprCap: 1.25,
+    thread: { segmentsPerSample: 1.5, radialSegments: 5 },
+    knot: { tubularSegments: 72, radialSegments: 6 },
+    arch: { tubularSegments: 90, radialSegments: 4 },
+  },
+  high: {
+    dprCap: 1.5,
+    thread: { segmentsPerSample: 2, radialSegments: 5 },
+    knot: { tubularSegments: 96, radialSegments: 6 },
+    arch: { tubularSegments: 120, radialSegments: 4 },
+  },
+};
+
+/**
+ * Coarse hints; any of them may be unknown (undefined) in a given browser. Selection only
+ * runs once WebGL 2 is confirmed (lib/webgl.ts): without it there is no 3D stage, so
+ * neither detection nor an override can force rendering on an unsupported device.
+ */
+export interface DeviceCapabilities {
+  /** Logical CPU cores (`navigator.hardwareConcurrency`). */
+  cores?: number | undefined;
+  /** Approximate device memory in GB (`navigator.deviceMemory`, Chromium only). */
+  memoryGB?: number | undefined;
+  /** The user asked to save data (Save-Data or prefers-reduced-data). */
+  saveData?: boolean | undefined;
+}
+
+const known = (value: number | undefined): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0;
+
+/**
+ * Picks a tier for a WebGL 2 device. Rules, in order:
+ *  1. A valid override wins (development and tests).
+ *  2. Save-data requests, or a clearly weak device (≤ 2 cores or ≤ 2 GB) → low.
+ *  3. ≥ 8 cores and ≥ 8 GB reported memory → high. Unknown memory never qualifies, so
+ *     browsers without the memory hint (e.g. Safari, Firefox) stay on standard.
+ *  4. Everything else, including "nothing known" → standard.
+ */
+export function selectQualityTier(
+  capabilities: DeviceCapabilities,
+  override?: string | null,
+): QualityTier {
+  if (override && (QUALITY_TIERS as readonly string[]).includes(override)) {
+    return override as QualityTier;
+  }
+  const { cores, memoryGB, saveData } = capabilities;
+  if (saveData) return 'low';
+  if ((known(cores) && cores <= 2) || (known(memoryGB) && memoryGB <= 2)) return 'low';
+  if (known(cores) && cores >= 8 && known(memoryGB) && memoryGB >= 8) return 'high';
+  return DEFAULT_TIER;
+}
+
+/** Reads the hints from the current browser, tolerating anything missing or blocked. */
+export function readDeviceCapabilities(): DeviceCapabilities {
+  try {
+    const nav = navigator as Navigator & {
+      deviceMemory?: number;
+      connection?: { saveData?: boolean };
+    };
+    const reducedData =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-data: reduce)').matches;
+    return {
+      cores: nav.hardwareConcurrency,
+      memoryGB: nav.deviceMemory,
+      saveData: nav.connection?.saveData === true || reducedData,
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** The `?quality=` override from a location search string, if present. */
+export function readQualityOverride(search: string): string | null {
+  try {
+    return new URLSearchParams(search).get('quality');
+  } catch {
+    return null;
+  }
+}
