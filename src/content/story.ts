@@ -164,7 +164,6 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    */
   'kuala-lumpur': {
     features: { intro: KL_DISCOVERY_INTRO, items: klDiscoveries },
-    provisional: true,
     lede: [
       'In the centre of Kuala Lumpur, Kampung Baru has been a Malay neighbourhood since the turn of the twentieth century. Its timber houses and tree-shaded lanes keep a village scale within sight of the city’s towers.',
     ],
