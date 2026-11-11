@@ -2,19 +2,19 @@
 
 _Last updated: 2026-11-11_
 
-## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography merged locally into `main`)
+## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography and the text-scaling accessibility correction merged locally into `main`)
 
-Nothing has been pushed or deployed, and there is no remote. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
-| #   | Phase                             | Branch                       | Status                                                             |
-| --- | --------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                      |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)           |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)   |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)   |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)   |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)   |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (documentary photography merged locally, `9b43ddb`) |
+| #   | Phase                             | Branch                       | Status                                                                           |
+| --- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                    |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                         |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                 |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                 |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                 |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                 |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography `9b43ddb` and text scaling `771c62e` merged locally) |
 
 ## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11)
 
@@ -32,15 +32,22 @@ Phase 6 is **in progress**, not complete. Completed so far:
   - _Verification:_ `npm run check` passed (160 unit tests), `npm run test:e2e` passed 10/10 (Chromium) and `npm run test:e2e:webkit` passed 6/6. Targeted axe checks found no violations, and no image-loading layout shifts were detected.
   - Branch `feat/phase-6-documentary-photography`, fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`.
 - **Fallback decision (2026-11-11):** the documentary photographs are HTML, so they stay accessible without WebGL, and the static woven-thread SVG fallback remains. Separate chapter fallback posters are deferred unless later testing shows they are necessary.
+- **Text-scaling accessibility correction (completed, `771c62e`):** at enlarged browser text sizes (WCAG 1.4.4 Resize Text), the page overflowed sideways on narrow screens.
+  - _Root causes:_ the header could not wrap, so the Reduce Motion control was pushed past the right edge. The discovery buttons' minimum content width (padding plus the longest title word) exceeded narrow screens. The bottom chapter bar's equal columns could not fit the enlarged place labels.
+  - _Resolution (CSS only, in `src/styles/layout.css`):_ the header wraps responsively and keeps the Reduce Motion control visible, the discovery buttons reflow, and the chapter navigation sizes to its labels. Nothing is hidden or truncated, there is no `overflow-x: hidden` workaround, type sizes and target sizes are unchanged, and the existing keyboard and focus behaviour is preserved. The narrow-screen rules use a rem breakpoint, so they follow the reader's text size and never apply at the default size.
+  - _Verification:_ real browser text-only zoom (not page zoom) in Chromium and Firefox, at text sizes from 100% to 200% and widths from 320px to 1440px. There was zero horizontal overflow in every tested combination, and all header controls, discovery buttons and chapter links stayed visible. `npm run check` passed (160 unit tests), the final `npm run test:e2e` run passed 14/14 (Chromium, including the new `e2e/text-scaling.spec.ts`), and `npm run test:e2e:webkit` passed 6/6. Representative axe checks reported no violations.
+  - Branch `feat/phase-6-text-scaling-accessibility`, fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`.
+- **Signature hero and epilogue design (approved, not implemented):** the design study was approved (a dark ink hero and epilogue, a static three-strand SVG opening and a three-photo closing composition). Implementation has not started.
 
 Nothing has been pushed or deployed, and there is no remote.
 
 **Still open in Phase 6**
 
 - A desktop hero layout shift of 0.0246, about 342 ms after load, before any photograph exists. Its cause is unconfirmed, and it is not attributed to the photography.
-- Header overflow at 200% text-only zoom.
+- An unexplained, one-off Chromium navigation/history E2E failure (the chapter links and back/forward journey) in the first full run of the text-scaling verification. The focused rerun and the next complete suite passed. No root cause was established; investigate if it recurs.
+- At 200% text on narrow phones, the bottom chapter bar grows to about 128px tall. This is an accepted accessibility trade-off and not currently a blocker.
 - The footer and the final Sources and Assets colophon (the epilogue's Sources colophon is still a placeholder).
-- Real Safari verification on macOS and iOS.
+- Real Safari verification on macOS and iOS, including iOS Dynamic Type.
 - Performance testing on real mobile devices and GPUs.
 - Manual screen-reader validation (NVDA and VoiceOver).
 - Hosting, metadata (title, description, social preview, favicon) and deployment preparation.
