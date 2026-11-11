@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { FeatureIntro, HeritageFeature } from '../../content/heritage.ts';
 import { featureStore } from '../../engine/featureStore.ts';
 import { RichText } from './RichText.tsx';
@@ -18,6 +18,8 @@ import { RichText } from './RichText.tsx';
  * - Only the open panel takes space, so the closed block stays compact. Panels open below
  *   the buttons, so the buttons never move; the chapter's height change is picked up by
  *   the scroll tracking's resize re-measure (engine/useScrollTracking.ts).
+ * - Opening a feature that closes another chapter's panel above the viewport keeps the
+ *   activated button in place, with or without native scroll anchoring (see below).
  */
 export function HeritageFeatures({
   idPrefix,
@@ -34,6 +36,36 @@ export function HeritageFeatures({
   const openId = features.some((feature) => feature.id === selected) ? selected : null;
 
   const section = useRef<HTMLDivElement>(null);
+
+  // Viewport anchor for the button just activated: its on-screen top before the
+  // selection changed. Consumed by the layout effect below in the same commit.
+  const anchor = useRef<{ id: string; top: number } | null>(null);
+
+  const toggle = (id: string, open: boolean) => {
+    const box = buttons.current.get(id)?.getBoundingClientRect();
+    // Only a button the visitor can see is anchored; for one scrolled out of view the
+    // browser's own behaviour stands.
+    const visible = box && box.bottom > 0 && box.top < window.innerHeight;
+    anchor.current = visible ? { id, top: box.top } : null;
+    featureStore.select(open ? null : id);
+  };
+
+  // Keep the activated (visible) button where the visitor saw it. Selecting a feature can
+  // close a panel in an earlier chapter, above the viewport; browsers with native scroll
+  // anchoring compensate for that collapse, others (WebKit) let the page jump. After React
+  // commits, and before paint, measure the button again and scroll by only the
+  // displacement that remains, so a browser that already compensated gets no second
+  // adjustment, and a selection that moves nothing above the button (opening or closing
+  // within this chapter) changes nothing. It runs once per activation, never on scroll.
+  useLayoutEffect(() => {
+    const pending = anchor.current;
+    anchor.current = null;
+    if (!pending) return;
+    const button = buttons.current.get(pending.id);
+    if (!button?.isConnected) return;
+    const shift = button.getBoundingClientRect().top - pending.top;
+    if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
+  }, [openId]);
 
   const close = () => {
     if (!openId) return;
@@ -76,7 +108,7 @@ export function HeritageFeatures({
                   if (element) buttons.current.set(feature.id, element);
                   else buttons.current.delete(feature.id);
                 }}
-                onClick={() => featureStore.select(open ? null : feature.id)}
+                onClick={() => toggle(feature.id, open)}
               >
                 <span className="features__number" aria-hidden="true">
                   {feature.number}

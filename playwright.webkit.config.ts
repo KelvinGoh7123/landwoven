@@ -1,0 +1,14 @@
+import { defineConfig, devices } from '@playwright/test';
+import base from './playwright.config.ts';
+
+/**
+ * Focused WebKit regression (`npm run test:e2e:webkit`): only `e2e/*.webkit.ts`, which the
+ * default config's test pattern never matches, so `npm run test:e2e` stays Chromium-only.
+ * WebKit has no native scroll anchoring, so it is where cross-chapter viewport bugs show.
+ * Same production preview, port and build step as the default config.
+ */
+export default defineConfig({
+  ...base,
+  testMatch: '**/*.webkit.ts',
+  projects: [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }],
+});

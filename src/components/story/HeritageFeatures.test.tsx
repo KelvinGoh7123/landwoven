@@ -5,7 +5,7 @@
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App.tsx';
 import { HERITAGE_INTRO, penangFeatures } from '../../content/heritage.ts';
 import { klDiscoveries } from '../../content/kualaLumpurHeritage.ts';
@@ -229,5 +229,86 @@ describe('Kuala Lumpur heritage discoveries', () => {
       await user.click(button(discovery.title));
       expect(new Set(domIds()).size).toBe(domIds().length);
     }
+  });
+});
+
+describe('Viewport across chapters', () => {
+  // jsdom has no layout, so the geometry is modelled: the Kuala Lumpur buttons sit at
+  // `top` while a Perak panel is open above them, and move up by the panel's height when
+  // it closes, unless the browser's native scroll anchoring has already compensated.
+  const PANEL = 485;
+  const [discovery] = perakDiscoveries as [(typeof perakDiscoveries)[number]];
+  const [houses] = klDiscoveries as [(typeof klDiscoveries)[number]];
+
+  function setup({ top, nativeAnchoring }: { top: number; nativeAnchoring: boolean }) {
+    const perakOpen = () => document.getElementById(`${discovery.id}-panel`)?.hidden === false;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const inKL = this.closest('[data-chapter="kl"]') !== null;
+      const y = inKL && !perakOpen() && !nativeAnchoring ? top - PANEL : top;
+      return DOMRect.fromRect({ x: 0, y, width: 300, height: 46 });
+    });
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    render(
+      <>
+        <div>
+          <HeritageFeatures
+            idPrefix="perak"
+            intro={chapterContent.perak.features!.intro}
+            features={perakDiscoveries}
+          />
+        </div>
+        <div data-chapter="kl">
+          <HeritageFeatures
+            idPrefix="kuala-lumpur"
+            intro={chapterContent['kuala-lumpur'].features!.intro}
+            features={klDiscoveries}
+          />
+        </div>
+      </>,
+    );
+    return { user: userEvent.setup(), scrollBy };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps the activated button in place when an earlier chapter’s panel collapses', async () => {
+    const { user, scrollBy } = setup({ top: 400, nativeAnchoring: false });
+    await user.click(toggle(discovery.title));
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    await user.click(toggle(houses.title));
+    expect(panel(discovery.title)).toBeNull();
+    expect(panel(houses.title)).toBeInTheDocument();
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    expect(scrollBy).toHaveBeenCalledWith({ top: -PANEL, behavior: 'instant' });
+  });
+
+  it('adds nothing when native scroll anchoring has already kept the button in place', async () => {
+    const { user, scrollBy } = setup({ top: 400, nativeAnchoring: true });
+    await user.click(toggle(discovery.title));
+    await user.click(toggle(houses.title));
+    expect(panel(houses.title)).toBeInTheDocument();
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('adds nothing when no earlier panel collapses, or within one chapter', async () => {
+    const { user, scrollBy } = setup({ top: 400, nativeAnchoring: false });
+    const [, villages] = klDiscoveries as [unknown, (typeof klDiscoveries)[number]];
+    await user.click(toggle(houses.title));
+    await user.click(toggle(villages.title));
+    await user.click(toggle(villages.title));
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Escape}');
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('leaves a button that was out of view to the browser', async () => {
+    const { user, scrollBy } = setup({ top: -120, nativeAnchoring: false });
+    await user.click(toggle(discovery.title));
+    await user.click(toggle(houses.title));
+    expect(panel(houses.title)).toBeInTheDocument();
+    expect(scrollBy).not.toHaveBeenCalled();
   });
 });
