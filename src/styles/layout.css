@@ -23,6 +23,18 @@
   color-scheme: dark;
 }
 
+/*
+ * Enlarged text on narrow screens: the header wraps onto two rows of 44px targets (see
+ * .site-header__inner), so it is at least that tall. The breakpoint is in rem, so it
+ * follows the reader's text size: about 20rem is where the wordmark and the Motion toggle
+ * stop fitting side by side.
+ */
+@media (width < 20rem) {
+  :root {
+    --header-h: max(4rem, 2 * var(--target-min));
+  }
+}
+
 @media (width < 64rem) {
   :root {
     scroll-padding-bottom: calc(var(--rail-bar-h) + var(--safe-bottom));
@@ -82,11 +94,19 @@
     border-block-end: var(--line-hairline) solid var(--hairline-color);
   }
 
+  /*
+   * Enlarged text (WCAG 1.4.4): when the wordmark and the Motion toggle no longer fit on
+   * one line, the toggle wraps onto a second line instead of pushing past the right edge.
+   * No row gap: both rows (44px targets) still fit within --header-h at 200% text, so the
+   * sticky header keeps the height that scroll-padding-top assumes.
+   */
   .site-header__inner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    align-content: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: 0 var(--space-4);
     max-inline-size: var(--container-max);
     min-block-size: var(--header-h);
     margin-inline: auto;
@@ -101,6 +121,15 @@
     text-decoration: none;
   }
 
+  /*
+   * The header wordmark never grows wider than the space between the gutters (it is
+   * about 7.8em wide, and does not wrap). Only on the narrowest screens with greatly
+   * enlarged text does this cap apply; otherwise it stays at --step-1.
+   */
+  .site-header__home .wordmark {
+    font-size: min(var(--step-1), calc((100vw - 2 * var(--gutter)) / 7.8));
+  }
+
   .site-header__nav {
     display: none;
   }
@@ -113,6 +142,13 @@
   @media (width >= 64rem) {
     .site-header__nav {
       display: block;
+      margin-inline-start: auto;
+    }
+  }
+
+  /* Without the header chapter list, the toggle keeps to the right, also when it wraps. */
+  @media (width < 64rem) {
+    .site-header__inner > .motion-toggle {
       margin-inline-start: auto;
     }
   }
@@ -238,6 +274,30 @@
       inset-block-start: 0;
       block-size: 3px;
       background-color: currentColor;
+    }
+  }
+
+  /*
+   * Enlarged text on narrow screens (the header's 20rem breakpoint, which follows the
+   * reader's text size): three equal columns can no longer hold the longest place word
+   * (e.g. "LUMPUR"). Each item takes the width of its own content instead, spread across
+   * the bar, with tighter spacing around the knot and numeral. Type sizes, the order and
+   * the 64px items are unchanged.
+   */
+  @media (width < 20rem) {
+    .chapter-rail {
+      padding-inline: max(var(--space-1), env(safe-area-inset-left, 0px))
+        max(var(--space-1), env(safe-area-inset-right, 0px));
+    }
+
+    .chapter-rail__list {
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
+    }
+
+    .chapter-link--rail {
+      column-gap: var(--space-1);
+      padding-inline: 0;
     }
   }
 
@@ -544,6 +604,22 @@
 
   .features__toggle:hover {
     border-color: currentColor;
+  }
+
+  /*
+   * Enlarged text on narrow screens (the header's 20rem breakpoint): the block's and the
+   * buttons' inline spacing gives way so the longest word of a title (e.g. "Workshops")
+   * fits beside its number. Type sizes and the 44px targets are unchanged.
+   */
+  @media (width < 20rem) {
+    .features {
+      padding-inline: var(--space-1);
+    }
+
+    .features__toggle {
+      gap: var(--space-2);
+      padding-inline: var(--space-2);
+    }
   }
 
   /* Open: the gold thread on the leading edge, plus aria-expanded for assistive tech. */
