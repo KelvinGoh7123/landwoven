@@ -67,16 +67,18 @@ The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpu
 
 `pk-tin` and `pk-pond` are legacy names from the superseded Kinta Valley concept (PROJECT_PLAN.md §8), kept for compatibility; their colour values are unchanged.
 
-**Kuala Lumpur: Between Two Worlds** (muddy confluence, night)
+**Kuala Lumpur: Between Two Worlds** (Kampung Baru and the surrounding towers)
 
 | Token           | Hex       | Role                    |
 | --------------- | --------- | ----------------------- |
-| `--kl-river`    | `#6B5A3E` | The muddy confluence    |
-| `--kl-brick`    | `#A4553A` | Colonial-Moorish brick  |
-| `--kl-dome`     | `#D6C7A1` | Domes, arches           |
+| `--kl-river`    | `#6B5A3E` | Timber, posts, ground   |
+| `--kl-brick`    | `#A4553A` | Clay-toned house roofs  |
+| `--kl-dome`     | `#D6C7A1` | Plaster, lit tower tops |
 | `--kl-glass`    | `#5B8FB0` | Tower glass             |
 | `--kl-tungsten` | `#E3A857` | Window light (emissive) |
-| `--kl-night`    | `#0D1424` | Night sky               |
+| `--kl-night`    | `#0D1424` | Sky, deep shadow        |
+
+`kl-river`, `kl-brick` and `kl-dome` are legacy names from the superseded confluence and colonial-Moorish concept (PROJECT_PLAN.md §8), kept for compatibility; their colour values are unchanged.
 
 **Semantic chapter roles (approved)**
 
@@ -240,11 +242,11 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 
 |                  | Penang                              | Perak                                           | Kuala Lumpur                             |
 | ---------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------- |
-| Time of day      | Dusk                                | Misty morning → afternoon                       | Blue hour → night                        |
-| Key light        | Warm low sun + lantern points       | Soft overcast over the valley                   | Cool moon + tungsten windows             |
+| Time of day      | Dusk                                | Misty morning → afternoon                       | Set and reviewed in Step 5.3             |
+| Key light        | Warm low sun + lantern points       | Soft overcast over the valley                   | Restrained urban light (Step 5.3)        |
 | Fog              | Light, `--pg-indigo`                | Shader distance haze, `--pk-jade` (all tiers)   | Light haze, `--kl-night`                 |
-| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water | Brick, plaster, glass (fake reflections) |
-| Signature motion | Lantern sway, water ripples         | Drifting valley mist                            | Window lights blinking on, river flow    |
+| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water | Timber, clay roofs, plaster; tower glass |
+| Signature motion | Lantern sway, water ripples         | Drifting valley mist                            | Not yet decided (no river)               |
 
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Thread in 3D:** an emissive gold tube with a soft additive glow (a sprite halo, not bloom on low), which is always the brightest element on screen.

@@ -160,14 +160,19 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 ### 3.4 Chapter 03: Kuala Lumpur, _Between Two Worlds_
 
-- **Scene:** the muddy confluence of two rivers, a colonial-Moorish arcade and dome silhouettes, then a vertical ascent into a night skyline of glass towers with tungsten-lit windows (instanced).
-- **Beats:**
-  1. _The muddy confluence._ The camera is at water level where the two rivers meet, which is where the city's name comes from.
-  2. _The old city._ It moves along arches and domes at blue hour.
-  3. _The ascent._ It cranes up through the towers as night falls.
-  4. _Between two worlds._ It holds a final frame of old domes in the foreground and new towers behind.
-- **Interactions:** a scroll-scrubbed day-to-night transition, and window lights that flicker on as the camera rises.
-- **IP note:** the towers are **generic stylised forms**, not replicas of trademarked buildings.
+- **Setting:** Kampung Baru, a Malay urban village in central Kuala Lumpur, framed by the city's surrounding high-rises. The chapter's themes are living Malay urban heritage, traditional and modernised vernacular houses, contrasting architectural scales, the coexistence of low-rise community space with dense high-rise development, and continuity of identity in a changing city. It presents the neighbourhood as living, neither abandoned nor frozen in time. The earlier concept (river confluence, colonial-Moorish arcades and domes, and a night ascent) is superseded (see §8).
+- **Scene (Step 5.1, implemented and committed locally):** a stylised Kampung Baru streetscape blockout, not a reconstruction of the neighbourhood or of any building. Eight Malay houses (long and hipped roofs, some raised on posts and some with enclosed ground floors, verandas) sit with trees and lanes just beyond the knot, and eleven generic towers rise behind them. It fades in after the Perak valley and out before the epilogue, and every quality tier shows the same forms. The KL camera pitch stays at 0.46: on desktop the towers deliberately run past the top of the frame (accepted), while mobile frames the complete skyline.
+- **Planned:**
+  - **Step 5.2, materials:** materials suited to the vernacular houses (timber walls and posts, clay-toned roofs, plastered modernised ground floors) and to the contemporary high-rises (glass and concrete, with fake reflections), from the existing KL palette.
+  - **Step 5.3, lighting and depth:** restrained cinematic urban lighting and atmospheric depth within the existing camera choreography. The time of day is decided and reviewed in this step; the chapter is not locked to a night-only skyline.
+  - **Step 5.4, heritage storytelling and accessible interaction:** final, sourced beats and historically grounded HTML discoveries, keyboard- and screen-reader-accessible like Perak's. They must not imply that any procedural house or tower represents a specific real building or location.
+- **Beats (aligned with Kampung Baru, still provisional until Step 5.4; sourced in `story.ts`):**
+  1. _A village in the city._ Kampung Baru, the "new village", reserved for Malays at the turn of the twentieth century and now among the city's oldest surviving Malay urban villages.
+  2. _Houses that change._ Malay houses from the 1900s, their roofs, walls and pillars modernised into forms between the traditional and the modern.
+  3. _A rising skyline._ The surrounding towers, and streets where the village roofline still leads or new development dominates.
+  4. _Between two worlds._ A living cultural landscape rather than a static heritage site, its future shared by residents, planners and the city.
+- **Interactions:** the Step 5.4 discoveries.
+- **IP note:** the towers are **generic stylised forms**, not replicas of trademarked buildings (no Petronas Towers or Merdeka 118), and the scene shows no signage, sacred buildings or culturally specific ornament.
 
 ### 3.5 Epilogue / colophon
 
@@ -249,7 +254,7 @@ Each phase runs on its own branch. At the end of each phase I report: **(1)** th
 | 2   | `feat/phase-2-cinematic-hero` | Install three, R3F v9, drei, gsap and maath; scrollStore, ScrollTrigger wiring, cameraPath and CameraRig, quality tiers, Preloader, hero thread-to-peninsula scene, knot navigation                                                                                                                                                            | Smooth scrubbed camera; reduced-motion path; unit tests for the engine                    |
 | 3   | `feat/phase-3-penang`         | Penang scene, beats, hotspots, palette swap (poster deferred to Phase 6)                                                                                                                                                                                                                                                                       | Scene within budget; hotspots reachable by keyboard                                       |
 | 4   | `feat/phase-4-perak`          | Lenggong valley blockout (4.1), limestone and granite materials (4.2), atmosphere and depth (4.3), sourced archaeological beats and accessible discoveries (4.4) (poster deferred to Phase 6)                                                                                                                                                  | Within budget; haze adds no draw call; sourced content; discoveries reachable by keyboard |
-| 5   | `feat/phase-5-kuala-lumpur`   | Confluence, old city, ascent, skyline, day-to-night transition, epilogue braid                                                                                                                                                                                                                                                                 | Within budget; continuous flight across all chapters                                      |
+| 5   | `feat/phase-5-kuala-lumpur`   | Kampung Baru village and skyline blockout (5.1), vernacular and high-rise materials (5.2), urban lighting and depth (5.3), sourced heritage beats and accessible discoveries (5.4), epilogue braid                                                                                                                                             | Within budget; continuous flight across all chapters                                      |
 | 6   | `feat/phase-6-polish`         | Perf pass, axe and manual a11y audit, no-WebGL fallback including the Penang and Perak posters (deferred from Phases 3 and 4), audio, OG and meta, `deploy.yml`, README finalised                                                                                                                                                              | Lighthouse targets met; deploy workflow ready (run only with approval)                    |
 
 ---
@@ -307,4 +312,5 @@ Scripts: `dev`, `build`, `preview`, `tokens`, `tokens:check`, `format`, `format:
 - Penang fallback poster: deferred from Phase 3 to Phase 6 as a visual-polish and launch-readiness deliverable (**approved** 2026-11-10). Until then the static woven-thread SVG fallback is the functional fallback; it must be revisited before production launch.
 - Perak fallback poster: deferred from Phase 4 to Phase 6, alongside Penang's (**approved** 2026-11-11). The static woven-thread SVG stays the functional fallback, and no-WebGL visitors keep the complete HTML story and heritage discoveries; the poster must be revisited before production launch.
 - Perak setting: the **Lenggong Valley** (**approved** 2026-11-10, after Step 4.1). It supersedes the original Kinta Valley concept (karst towers, a cave light shaft, a tin dredge on a mining pond and old-town arches). Kinta's tin-mining history is not part of this chapter and is not mixed into the Lenggong story; it may return only as a separate future concept.
+- Kuala Lumpur setting: **Kampung Baru** and the surrounding modern skyline (**approved** 2026-11-11, after Step 5.1). It supersedes the original concept (the muddy confluence at water level, colonial-Moorish arcades and domes at blue hour, and a crane up into a night skyline with flickering windows). The city's wider history, including the confluence its name refers to, is not modelled in 3D and appears in the story only where it is clearly marked as beyond the scene.
 - Author name and portfolio links: **placeholders** until provided.
