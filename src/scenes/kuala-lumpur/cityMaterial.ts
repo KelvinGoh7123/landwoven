@@ -1,5 +1,5 @@
 /**
- * Procedural surface treatment for the Kuala Lumpur city (Phase 5 Step 5.2). One
+ * Procedural surface treatment for the Kuala Lumpur city (Phase 5 Steps 5.2–5.3). One
  * MeshStandardMaterial covers the whole city; the per-vertex `aSurface` and `aFace`
  * attributes (see city.ts) say what each face is and where a fragment lies on it, so
  * the materials read differently without textures, extra meshes or draw calls:
@@ -21,13 +21,30 @@
  * openings and tower floors; Standard adds boards, roof courses and ribs, mullions and
  * fins, footings and balusters; High adds shutters, pane variation and a faint plaster
  * mottling. Fine patterns fade out by their size on screen (`fwidth`), so they never
- * shimmer when far away or at low pixel density. Everything depends only on the
- * geometry: no time, no animation, no light added (lighting is Step 5.3).
+ * shimmer when far away or at low pixel density.
+ *
+ * Light and depth (Step 5.3) are a grade on the city's own lit colour, applied last
+ * (see KL_CITY.lighting); the thread keeps the shared scene lights, and nothing is added
+ * as lights, passes, shadow maps or post-processing:
+ * - a low, warm late-afternoon key: house faces turned to it warm slightly, faces turned
+ *   away keep a cool, subdued shade (all tiers);
+ * - the towers take a cooler key and a deeper cool shade, so the warm village stands
+ *   inside a cooler city (all tiers);
+ * - atmospheric perspective: colour eases into a haze from the night background lifted
+ *   towards tower glass, by distance, ahead of the far alpha fade, so the far skyline
+ *   softens while the village stays clear (all tiers);
+ * - the village darkens softly towards the ground under raised floors, and each tower
+ *   differs slightly in tone (standard and high);
+ * - haze that gathers low between the towers and thins with height (high).
+ *
+ * Everything depends only on the geometry and the camera: no time, no animation, the
+ * same frame for the same scroll position in either direction. No noise lookups are used
+ * by the grade.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
 import { KL_CITY } from '../../content/kualaLumpur.ts';
 import type { ToneMix } from '../../content/perak.ts';
-import { colors } from '../../styles/tokens.ts';
+import { colors, type ColorToken } from '../../styles/tokens.ts';
 import { ROLE, SURFACE } from './city.ts';
 
 const S = KL_CITY.surface;
@@ -36,6 +53,14 @@ const glsl = (value: number) => value.toFixed(4);
 const vec3 = ({ r, g, b }: Color) => `vec3(${glsl(r)}, ${glsl(g)}, ${glsl(b)})`;
 const mixTone = ({ base, toward, amount }: ToneMix) =>
   new Color(colors[base]).lerp(new Color(colors[toward]), amount);
+/** A hue-only tint from a token: its colour scaled to a peak of 1, eased towards white. */
+const tint = (token: ColorToken, amount: number) => {
+  const c = new Color(colors[token]);
+  const peak = Math.max(c.r, c.g, c.b) || 1;
+  return new Color(1, 1, 1).lerp(new Color(c.r / peak, c.g / peak, c.b / peak), amount);
+};
+const L = KL_CITY.lighting;
+const keyLength = Math.hypot(...L.key);
 
 const vertexHead = /* glsl */ `#include <common>
 attribute vec4 aSurface;
@@ -54,6 +79,12 @@ const fragmentHead = () => /* glsl */ `#include <common>
 #define KL_CONCRETE ${vec3(mixTone(KL_CITY.tones.concrete))}
 #define KL_WEATHERED ${vec3(mixTone(KL_CITY.tones.weathered))}
 #define KL_GROUND ${glsl(KL_CITY.groundY)}
+#define KL_KEY vec3(${L.key.map((v) => glsl(v / keyLength)).join(', ')})
+#define KL_VILLAGE_WARM ${vec3(tint('kl-tungsten', L.villageWarm).multiplyScalar(L.villageKeyGain))}
+#define KL_VILLAGE_COOL ${vec3(tint('kl-glass', L.villageCool).multiplyScalar(L.villageShadeGain))}
+#define KL_TOWER_KEY ${vec3(tint('kl-glass', L.towerKey).multiplyScalar(L.towerKeyGain))}
+#define KL_TOWER_SHADE ${vec3(tint('kl-glass', L.towerShade).multiplyScalar(L.towerShadeGain))}
+#define KL_HAZE ${vec3(mixTone(L.haze))}
 varying vec4 vKlSurface;
 varying vec2 vKlFace;
 varying vec3 vKlWorld;
@@ -243,6 +274,33 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
   }
 }`;
 
+// Light and depth: a grade on the lit colour (see the header).
+const lightingBody = () => /* glsl */ `{
+  int klKind = int(vKlSurface.x + 0.5);
+  bool klTower = klKind >= ${SURFACE.glass};
+  float height = vKlWorld.y - KL_GROUND;
+  vec3 worldNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+  float lit = smoothstep(-0.25, 0.85, dot(worldNormal, KL_KEY));
+  outgoingLight *= klTower ? mix(KL_TOWER_SHADE, KL_TOWER_KEY, lit)
+                           : mix(KL_VILLAGE_COOL, KL_VILLAGE_WARM, lit);
+#if KL_DETAIL >= 2
+  if (klTower) {
+    // Each tower a little lighter or darker (seeded by its façade and bay width, which
+    // differ from tower to tower).
+    outgoingLight *= 1.0 + ${glsl(L.towerSpread)} * (fract((vKlFace.y + vKlSurface.y * 0.37) * 157.3) - 0.5) * 2.0;
+  } else {
+    // Soft darkening towards the ground, under raised floors and around posts.
+    outgoingLight *= mix(${glsl(L.contactShade)}, 1.0, smoothstep(0.0, ${glsl(L.contactHeight)}, height));
+  }
+#endif
+  float haze = smoothstep(${glsl(L.hazeRange[0])}, ${glsl(L.hazeRange[1])}, length(vViewPosition));
+#if KL_DETAIL >= 3
+  haze *= mix(1.15, 0.85, smoothstep(0.0, 6.0, height));
+#endif
+  outgoingLight = mix(outgoingLight, KL_HAZE, clamp(haze * ${glsl(L.hazeAmount)}, 0.0, 1.0));
+}
+#include <opaque_fragment>`;
+
 /** onBeforeCompile part for the city's colour pass (combine with the fade). */
 export function withCitySurfaces(shader: WebGLProgramParametersWithUniforms) {
   shader.vertexShader = shader.vertexShader
@@ -250,5 +308,6 @@ export function withCitySurfaces(shader: WebGLProgramParametersWithUniforms) {
     .replace('#include <project_vertex>', vertexBody);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', fragmentHead())
-    .replace('#include <color_fragment>', fragmentBody());
+    .replace('#include <color_fragment>', fragmentBody())
+    .replace('#include <opaque_fragment>', lightingBody());
 }

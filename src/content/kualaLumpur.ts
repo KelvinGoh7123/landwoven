@@ -393,7 +393,7 @@ export const KL_CITY = {
       setbacks: [],
       crown: 'flat',
       facade: 'banded',
-      bay: 0.2,
+      bay: 0.19,
     },
     {
       x: -13.8,
@@ -474,6 +474,38 @@ export const KL_CITY = {
     baluster: 0.032,
     /** Tower floor-to-floor height. */
     floor: 0.36,
+  },
+  /**
+   * Cinematic light and depth (Step 5.3), a grade on the city's own lit colour in its
+   * colour pass: no extra lights, passes or shadow maps, so the thread keeps the shared
+   * scene lights. A low, warm late-afternoon key from the +x side (towards the camera's
+   * right) warms the house faces turned to it, while faces turned away keep a cool,
+   * subdued shade. The towers take a cooler version of the same light, so the warm
+   * village stands inside a cooler city. Distance eases colour into a haze drawn from the
+   * night background lifted towards tower glass, ahead of the far alpha fade (`depth`).
+   */
+  lighting: {
+    /** Direction towards the key light, world space (normalised in the shader). */
+    key: [0.85, 0.42, -0.32] as const,
+    /** Village: warm key tint (from kl-tungsten) and cool shade (from kl-glass), with gains. */
+    villageWarm: 0.3,
+    villageCool: 0.32,
+    villageKeyGain: 1.14,
+    villageShadeGain: 0.8,
+    /** Towers: a cooler key (kl-glass) and a deeper cool shade. */
+    towerKey: 0.18,
+    towerShade: 0.45,
+    towerKeyGain: 1.04,
+    towerShadeGain: 0.72,
+    /** Height over which the village darkens towards the ground (standard and high). */
+    contactHeight: 0.24,
+    contactShade: 0.78,
+    /** Slight tonal difference from tower to tower (standard and high). */
+    towerSpread: 0.1,
+    /** The haze colour, and the distance over which it builds up to its full strength. */
+    haze: { base: 'kl-night', toward: 'kl-glass', amount: 0.3 } as ToneMix,
+    hazeRange: [10, 24] as const,
+    hazeAmount: 0.5,
   },
   /**
    * Scroll progress over which the city fades in (as the camera leaves the Perak valley,
