@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-11_
 
-## Current phase: **4 — Perak** complete and merged locally into `main` (Phase 5, Kuala Lumpur, not started)
+## Current phase: **5 — Kuala Lumpur** implemented, completion cleanup committed locally (local merge into `main` pending, Phase 6 not started)
 
-Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. Phase 5 has **not** been merged into `main`, which is still at `62cbd0ff79c9c7cb37f829e37935e12e8b8a103e`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
 | #   | Phase                             | Branch                       | Status                                                           |
 | --- | --------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
@@ -13,8 +13,56 @@ Nothing has been pushed or deployed, and there is no remote. Phase 3 was fast-fo
 | 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`) |
 | 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`) |
 | 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`) |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | ⚪ Not started                                                   |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟡 Complete and committed locally; local merge pending           |
 | 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang and Perak posters)  |
+
+## Phase 5 log: Kuala Lumpur (2026-11-11)
+
+Phase 5 runs on `feat/phase-5-kuala-lumpur`, branched from `main` at `62cbd0ff79c9c7cb37f829e37935e12e8b8a103e`. Steps 5.1–5.4, the Kampung Baru editorial alignment, a read-only completion review and the fix for the cross-browser viewport problem it found are committed locally, and so is the completion cleanup. The local merge into `main` is still pending and needs separate approval.
+
+**Setting decision:** the chapter's approved setting is **Kampung Baru** and the surrounding modern skyline (_Between Two Worlds_). The earlier concept (river confluence, colonial-Moorish arcades and domes, and a night ascent) is superseded; see PROJECT_PLAN.md §3.4 and §8.
+
+| Step      | Hash      | Message                                                        |
+| --------- | --------- | -------------------------------------------------------------- |
+| 5.1       | `fcb5216` | `feat(3d): build kuala lumpur architectural contrast blockout` |
+| Alignment | `2ebf488` | `fix(story): align kuala lumpur narrative with kampung baru`   |
+| Alignment | `04a31a6` | `docs: align kuala lumpur plan and art direction`              |
+| 5.2       | `606a7eb` | `feat(3d): refine kuala lumpur architectural materials`        |
+| 5.3       | `5ef5d2d` | `feat(3d): add kuala lumpur cinematic lighting and depth`      |
+| 5.4       | `1b30c95` | `feat(story): add kuala lumpur heritage discoveries`           |
+| Review    | `d98b692` | `fix(story): preserve discovery viewport across chapters`      |
+| Cleanup   | `d72792e` | `test(e2e): serialize webkit viewport regressions`             |
+| Cleanup   | `e093900` | `fix(story): finalize kuala lumpur chapter content`            |
+| Cleanup   | (this)    | `docs: reconcile kuala lumpur phase completion status`         |
+
+Full hashes: 5.1 `fcb5216e0882767a055a04de8eb101672b80ed04`; editorial story `2ebf488f55a749046da133bf1d29c0f3ac88af6c`; editorial documentation `04a31a6b027a005f2c9256c801a396222e6d2cad`; 5.2 `606a7eb131e4bbb14a93df798892a15000458eb8`; 5.3 `5ef5d2db8fdddf0b851727e97c6c7bdf2e9b5e6d`; 5.4 `1b30c95462c124afd41745c57c27a0ff9ceeed94`; viewport fix `d98b692ce81e0160e64e3190b7b35d086c4d8b52`; cleanup test configuration `d72792ee20013dc36a4e378d2a7887a6d2e58043`; cleanup story `e0939002ccce8b4c48f5338657bc4be3570090f5`.
+
+- **Step 5.1 (committed):** a stylised Kampung Baru blockout, not a reconstruction of the neighbourhood or of any building. Eight Malay houses with trees and lanes sit beyond the knot, with eleven generic towers behind them. It is one lazily loaded chunk drawn in two draw calls (a depth pre-pass and a colour pass), and every quality tier shows the same forms. The KL camera pitch stays at 0.46; on desktop the towers deliberately run past the top of the frame (accepted).
+- **Editorial alignment (completed):** the Kampung Baru lede and four beats (`2ebf488`), sourced in `story.ts`, and the matching PROJECT_PLAN.md and DESIGN_SYSTEM.md art direction (`04a31a6`). `kl-river`, `kl-brick` and `kl-dome` are kept as legacy token names with unchanged values.
+- **Step 5.2, architectural materials (completed):** procedural surfaces in one material: timber boards, plastered modernised ground floors, clay-tile and corrugated-metal roofs, posts and balustrades, and tower glazing with concrete frames, slabs and fins. Each tier adds detail to the same forms, with no textures or extra draw calls.
+- **Step 5.3, cinematic atmosphere (completed):** a grade in the city shader, with no extra lights, passes, shadow maps or post-processing. A low, warm late-afternoon key falls on the village, the towers take a cooler key and shade, and distance haze softens the far skyline. Standard and high add ground darkening under raised floors and per-tower tone; high adds low haze between the towers.
+- **Step 5.4, heritage discoveries (completed):** three sourced HTML discoveries (houses that evolve, a village among towers, keeping a living heritage). They reuse the shared disclosure component, are keyboard- and screen-reader-accessible, and keep one open feature across the page.
+- **Completion review (2026-11-11, read-only):** it covered the visitor journey, sources, discoveries, navigation, reduced motion, fallbacks, axe and the quality tiers, and found one blocker: cross-chapter viewport stability in WebKit (below).
+- **Cross-browser viewport fix (committed, `d98b692`):**
+  - _Root cause:_ opening a later chapter's discovery closes a discovery left open in an earlier chapter, collapsing its panel above the viewport. Chromium and Firefox compensate through native scroll anchoring. The tested Playwright WebKit build did not, so the page jumped by the collapsed height (about 400–590px) and the activated button could leave the viewport.
+  - _Resolution (`HeritageFeatures.tsx`):_ before the selection changes, the app records the activated button's on-screen position (only if the button is visible). After React commits, and before paint, it measures the remaining displacement and scrolls by it only when that exceeds 1px. Browsers that already compensated get no second adjustment, and actions within one chapter change nothing.
+  - _Verified:_ Playwright WebKit's jumps fell from about 400–590px to 0–1px. Chromium and Firefox still hold the button at 0px with no app correction. With native anchoring disabled, the app correction holds them at 0px too.
+  - _Regression test:_ `npm run test:e2e:webkit` (`e2e/viewport.webkit.ts`, `playwright.webkit.config.ts`) runs six cases: Perak → Kuala Lumpur at 1440 and 360px, and Penang → Perak at 1440px, each with pointer and keyboard activation. A build with the correction disabled failed all six (394–591px); the fix passes all six. The default `npm run test:e2e` stays Chromium-only and unchanged (10 tests), and CI does not run the WebKit suite.
+  - _Serialized (cleanup, `d72792e`):_ the first cleanup run of the suite, with parallel workers, passed 5/6. Repeated parallel runs showed GPU-memory exhaustion (Direct3D `OUT_OF_MEMORY`), WebGL context loss, page crashes and timeouts. Parallel worker contention is the likely contributing factor, not a confirmed cause (no controlled baseline comparison was run). A serial run passed 30/30 (each case five times), so the dedicated suite now uses one worker. With that configuration the six cases passed 6/6 on one worker, with no memory errors, context loss, timeouts or displacement failures.
+  - _Limits:_ Playwright WebKit is not Safari. It does not establish behaviour in real macOS or iOS Safari, which still needs testing before publication.
+- **Completion cleanup (completed, committed locally):** Kuala Lumpur is no longer `provisional`, so no chapter shows the development note; the optional `provisional` mechanism remains for future chapters. The WebKit suite is serialized, and this file, PROJECT_PLAN.md and DESIGN_SYSTEM.md (the KL time of day) are reconciled. Before the cleanup commits, `npm run check` passed (149 tests), `npm run test:e2e` passed 10/10 (Chromium), and Kuala Lumpur was checked at 1440 and 360px: no note, unchanged ids and anchors, and direct `#kuala-lumpur` navigation and chapter tracking intact. The local merge into `main` follows only with separate approval.
+
+**Deferred to Phase 6 or before publication (none resolved by Phase 5)**
+
+- Real Safari testing on supported macOS and iOS devices.
+- GPU frame times and responsiveness on real low-powered devices are unmeasured.
+- The Penang and Perak custom fallback posters (Phase 6), and a review of whether Kuala Lumpur needs its own poster.
+- Whether to add the dedicated WebKit regression suite to CI (not decided).
+- The existing Vite large-chunk warning, and a bundle review.
+- The existing `THREE.Clock` deprecation warning (a warning, not an error).
+- Accepted visuals: the desktop Kuala Lumpur skyline crop (pitch 0.46), subtle architectural material patterns, and a minor overlap between the thread or chapter rail and the mobile chapter title.
+- The epilogue's Sources colophon is a placeholder and must be completed before public release.
+- Final accessibility testing: automated axe results alone do not establish WCAG conformance (see issue B).
 
 ## Phase 4 log: Perak (2026-11-11)
 
@@ -192,6 +240,8 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 | 2026-11-10 | Phase 3: the Penang fallback poster is deferred to Phase 6; the static woven-thread SVG stays the functional fallback until then (approved)                          |
 | 2026-11-10 | Phase 4: the Perak setting is the Lenggong Valley; the Kinta Valley concept is superseded (approved)                                                                 |
 | 2026-11-11 | Phase 4: the Perak fallback poster is deferred to Phase 6, alongside Penang's (approved)                                                                             |
+| 2026-11-11 | Phase 5: the Kuala Lumpur setting is Kampung Baru and its surrounding skyline; the confluence and colonial-Moorish concept is superseded (approved)                  |
+| 2026-11-11 | Phase 5: the app keeps an activated discovery's viewport position itself; a separate WebKit regression suite stays out of the Chromium `test:e2e` (approved)         |
 
 ## Open questions
 
@@ -211,7 +261,7 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 
 - **A. Dependency advisory GHSA-g3hv-75wg-m249 (moderate, development-only).** It affects `minimatch` versions ≥7.0.0 and <11.0.1 (patched in 11.0.1), pulled in through `typescript-eslint` → `@typescript-eslint/typescript-estree` (`minimatch@10.2.6`). The production audit is clean. _Reviewed 2026-11-10:_ even the newest `typescript-eslint` (8.72.2) requires `minimatch ^10.2.2`, so no compatible fix exists. There's no forced fix or override, and CI doesn't fail on it. Re-check when typescript-eslint updates.
 - **B. Accessibility.** Automated axe scans found no violations in the tested states (the light hero and dark chapters, at desktop and 360px). That does **not** establish full WCAG 2.2 AA compliance. Real screen-reader testing (NVDA/VoiceOver) and a broader manual review are future tasks, by Phase 6 at the latest.
-- **C. Historical content** is provisional for Kuala Lumpur (Perak's was finalised in Phase 4, sourced from UNESCO, the nomination dossier and the Department of National Heritage Malaysia, as noted in `story.ts` and `perakHeritage.ts`). Penang's hotspots cite their sources, and its beats are checked against GTWHI and the Special Area Plan (noted in `story.ts`). The colophon's source list is a placeholder and must be completed before publication.
+- **C. Historical content** is no longer provisional for any chapter. Perak's was finalised in Phase 4 (sourced from UNESCO, the nomination dossier and the Department of National Heritage Malaysia, as noted in `story.ts` and `perakHeritage.ts`), and Kuala Lumpur's in Phase 5 (sourced in `story.ts` and `kualaLumpurHeritage.ts`). Penang's hotspots cite their sources, and its beats are checked against GTWHI and the Special Area Plan (noted in `story.ts`). The colophon's source list is a placeholder and must be completed before publication.
 - **D. "Volume 02 is in preparation"** may imply a second volume is actively being developed. Correct the wording before public launch unless it becomes accurate.
 - **E. Chapter boundaries.** The palette follows the chapter crossing the viewport's centre, so the next chapter's opening can briefly show in the previous palette. Review this together with Phase 2 scroll and camera synchronisation.
 - **F. CI** has been validated locally only (YAML structure, action versions, and the same commands run locally). Confirm it on the first GitHub-hosted run once a remote exists (approval required).

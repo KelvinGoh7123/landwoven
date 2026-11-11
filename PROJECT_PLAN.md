@@ -86,7 +86,7 @@ Planned layout. Phase 1 built the parts not marked _(Phase 2+)_; `App.tsx` lives
 src/
   App.tsx         page shell (skip link, header, rail, Stage, story, footer)
   app/            MotionPreference.tsx, useActiveChapter.ts; Quality and Sound providers (Phase 2+)
-  content/        volume01.ts (chapter identity), story.ts (provisional copy);
+  content/        volume01.ts (chapter identity), story.ts (chapter copy);
                   per-chapter configs with beats/camera keyframes (Phase 2+)
   engine/         (Phase 2+) scrollStore.ts, useChapterProgress.ts, cameraPath.ts,
                   CameraRig.tsx, quality.ts, preload.ts
@@ -150,7 +150,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   - **Step 4.2, materials and geological detail:** bare limestone walls and forested tops kept distinct from the granite ranges under forest; procedural weathering and faceting; a quiet river surface.
   - **Step 4.3, atmosphere and visual depth:** shader-based atmospheric perspective graded in the landscape shader (no volumetric fog, mist geometry, extra lights or passes), within the existing camera choreography. Low: a basic directional grade (warm key against cool forest shade) and a lightweight distance haze. Standard: adds valley-floor shading. High: adds elevation-sensitive haze that settles in the valley. Every tier keeps the Perak frame at six draw calls.
   - **Step 4.4, archaeological storytelling and accessible interaction:** the final, sourced beats below, and three HTML discoveries (keyboard- and screen-reader-accessible, like Penang's hotspots) on the stone-tool workshops, Perak Man and the valley's protection. Each says it lies beyond the scene, so they carry no 3D highlight. The chapter is no longer `provisional`.
-- **Remaining:** the Phase 4 completion cleanup and the local merge, both pending approval. The dedicated Perak fallback poster, further visual refinement of the landscape and real-device performance measurement are deferred to Phase 6.
+- **Status:** the Phase 4 completion cleanup is finished and Phase 4 is merged into the local `main`. The dedicated Penang and Perak fallback posters, further visual refinement of the landscape and real-device performance measurement are deferred to Phase 6.
 - **Beats (final, sourced from UNESCO and the Department of National Heritage Malaysia):**
   1. _A valley through time._ The record reaches back about 1.83 million years, through the Palaeolithic, Neolithic and Metal ages.
   2. _Traces in stone._ Stone-tool workshops by an ancient lake and on river gravels: Bukit Bunuh and Kota Tampan.
@@ -162,16 +162,19 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 - **Setting:** Kampung Baru, a Malay urban village in central Kuala Lumpur, framed by the city's surrounding high-rises. The chapter's themes are living Malay urban heritage, traditional and modernised vernacular houses, contrasting architectural scales, the coexistence of low-rise community space with dense high-rise development, and continuity of identity in a changing city. It presents the neighbourhood as living, neither abandoned nor frozen in time. The earlier concept (river confluence, colonial-Moorish arcades and domes, and a night ascent) is superseded (see §8).
 - **Scene (Step 5.1, implemented and committed locally):** a stylised Kampung Baru streetscape blockout, not a reconstruction of the neighbourhood or of any building. Eight Malay houses (long and hipped roofs, some raised on posts and some with enclosed ground floors, verandas) sit with trees and lanes just beyond the knot, and eleven generic towers rise behind them. It fades in after the Perak valley and out before the epilogue, and every quality tier shows the same forms. The KL camera pitch stays at 0.46: on desktop the towers deliberately run past the top of the frame (accepted), while mobile frames the complete skyline.
-- **Planned:**
-  - **Step 5.2, materials:** materials suited to the vernacular houses (timber walls and posts, clay-toned roofs, plastered modernised ground floors) and to the contemporary high-rises (glass and concrete, with fake reflections), from the existing KL palette.
-  - **Step 5.3, lighting and depth:** restrained cinematic urban lighting and atmospheric depth within the existing camera choreography. The time of day is decided and reviewed in this step; the chapter is not locked to a night-only skyline.
-  - **Step 5.4, heritage storytelling and accessible interaction:** final, sourced beats and historically grounded HTML discoveries, keyboard- and screen-reader-accessible like Perak's. They must not imply that any procedural house or tower represents a specific real building or location.
-- **Beats (aligned with Kampung Baru, still provisional until Step 5.4; sourced in `story.ts`):**
+- **Implemented (Steps 5.2–5.4, committed locally):**
+  - **Step 5.2, materials:** procedural materials for the vernacular houses (timber boards and posts, clay-tile and corrugated-metal roofs, plastered modernised ground floors) and the contemporary high-rises (glazing with concrete frames, slabs and fins), from the existing KL palette, in one material with no extra draw calls.
+  - **Step 5.3, lighting and depth:** restrained cinematic lighting graded in the city shader, with no extra lights or passes: a low, warm late-afternoon key on the village, cooler towers, and distance haze over the far skyline, within the existing camera choreography.
+  - **Step 5.4, heritage storytelling and accessible interaction:** the final, sourced beats below and three HTML discoveries, keyboard- and screen-reader-accessible like Perak's. They do not imply that any procedural house or tower represents a specific real building or location.
+  - **Cross-browser viewport correction (review fix):** opening a discovery that closes an earlier chapter's panel keeps the activated button in place, including in browsers without native scroll anchoring. It is covered by a separate Playwright WebKit regression suite (`npm run test:e2e:webkit`).
+  - The chapter is no longer `provisional`.
+- **Remaining:** the local merge into `main`, pending approval (the completion cleanup is committed locally). Real Safari testing, real-device performance measurement and fallback posters are Phase 6 or pre-publication work.
+- **Beats (final, aligned with Kampung Baru; sourced in `story.ts`):**
   1. _A village in the city._ Kampung Baru, the "new village", reserved for Malays at the turn of the twentieth century and now among the city's oldest surviving Malay urban villages.
   2. _Houses that change._ Malay houses from the 1900s, their roofs, walls and pillars modernised into forms between the traditional and the modern.
   3. _A rising skyline._ The surrounding towers, and streets where the village roofline still leads or new development dominates.
   4. _Between two worlds._ A living cultural landscape rather than a static heritage site, its future shared by residents, planners and the city.
-- **Interactions:** the Step 5.4 discoveries.
+- **Interactions:** the Step 5.4 discoveries: houses that evolve, a village among towers, and keeping a living heritage.
 - **IP note:** the towers are **generic stylised forms**, not replicas of trademarked buildings (no Petronas Towers or Merdeka 118), and the scene shows no signage, sacred buildings or culturally specific ornament.
 
 ### 3.5 Epilogue / colophon

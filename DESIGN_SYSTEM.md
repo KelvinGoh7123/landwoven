@@ -242,7 +242,7 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 
 |                  | Penang                              | Perak                                           | Kuala Lumpur                             |
 | ---------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------- |
-| Time of day      | Dusk                                | Misty morning → afternoon                       | Set and reviewed in Step 5.3             |
+| Time of day      | Dusk                                | Misty morning → afternoon                       | Warm late afternoon, cooler city behind  |
 | Key light        | Warm low sun + lantern points       | Soft overcast over the valley                   | Restrained urban light (Step 5.3)        |
 | Fog              | Light, `--pg-indigo`                | Shader distance haze, `--pk-jade` (all tiers)   | Light haze, `--kl-night`                 |
 | Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water | Timber, clay roofs, plaster; tower glass |
