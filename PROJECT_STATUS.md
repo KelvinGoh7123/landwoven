@@ -2,9 +2,9 @@
 
 _Last updated: 2026-11-11_
 
-## Current phase: **5 — Kuala Lumpur** implemented, completion cleanup committed locally (local merge into `main` pending, Phase 6 not started)
+## Current phase: **5 — Kuala Lumpur** complete and merged locally into `main` (Phase 6 not started)
 
-Nothing has been pushed or deployed, and there is no remote. Phase 5 has **not** been merged into `main`, which is still at `62cbd0ff79c9c7cb37f829e37935e12e8b8a103e`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
 | #   | Phase                             | Branch                       | Status                                                           |
 | --- | --------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
@@ -13,12 +13,12 @@ Nothing has been pushed or deployed, and there is no remote. Phase 5 has **not**
 | 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`) |
 | 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`) |
 | 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`) |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟡 Complete and committed locally; local merge pending           |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`) |
 | 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang and Perak posters)  |
 
 ## Phase 5 log: Kuala Lumpur (2026-11-11)
 
-Phase 5 runs on `feat/phase-5-kuala-lumpur`, branched from `main` at `62cbd0ff79c9c7cb37f829e37935e12e8b8a103e`. Steps 5.1–5.4, the Kampung Baru editorial alignment, a read-only completion review and the fix for the cross-browser viewport problem it found are committed locally, and so is the completion cleanup. The local merge into `main` is still pending and needs separate approval.
+Phase 5 ran on `feat/phase-5-kuala-lumpur`, branched from `main` at `62cbd0ff79c9c7cb37f829e37935e12e8b8a103e`, and was fast-forward merged locally into `main` at `d1a7ada` (feature HEAD `d1a7adad4748814af4732eb02143da8779c2337c`). Steps 5.1–5.4, the Kampung Baru editorial alignment, the three researched heritage discoveries, the read-only completion review, the WebKit viewport correction (its dedicated six-case regression passes with one worker) and all three completion cleanup commits are complete.
 
 **Setting decision:** the chapter's approved setting is **Kampung Baru** and the surrounding modern skyline (_Between Two Worlds_). The earlier concept (river confluence, colonial-Moorish arcades and domes, and a night ascent) is superseded; see PROJECT_PLAN.md §3.4 and §8.
 
@@ -50,7 +50,7 @@ Full hashes: 5.1 `fcb5216e0882767a055a04de8eb101672b80ed04`; editorial story `2e
   - _Regression test:_ `npm run test:e2e:webkit` (`e2e/viewport.webkit.ts`, `playwright.webkit.config.ts`) runs six cases: Perak → Kuala Lumpur at 1440 and 360px, and Penang → Perak at 1440px, each with pointer and keyboard activation. A build with the correction disabled failed all six (394–591px); the fix passes all six. The default `npm run test:e2e` stays Chromium-only and unchanged (10 tests), and CI does not run the WebKit suite.
   - _Serialized (cleanup, `d72792e`):_ the first cleanup run of the suite, with parallel workers, passed 5/6. Repeated parallel runs showed GPU-memory exhaustion (Direct3D `OUT_OF_MEMORY`), WebGL context loss, page crashes and timeouts. Parallel worker contention is the likely contributing factor, not a confirmed cause (no controlled baseline comparison was run). A serial run passed 30/30 (each case five times), so the dedicated suite now uses one worker. With that configuration the six cases passed 6/6 on one worker, with no memory errors, context loss, timeouts or displacement failures.
   - _Limits:_ Playwright WebKit is not Safari. It does not establish behaviour in real macOS or iOS Safari, which still needs testing before publication.
-- **Completion cleanup (completed, committed locally):** Kuala Lumpur is no longer `provisional`, so no chapter shows the development note; the optional `provisional` mechanism remains for future chapters. The WebKit suite is serialized, and this file, PROJECT_PLAN.md and DESIGN_SYSTEM.md (the KL time of day) are reconciled. Before the cleanup commits, `npm run check` passed (149 tests), `npm run test:e2e` passed 10/10 (Chromium), and Kuala Lumpur was checked at 1440 and 360px: no note, unchanged ids and anchors, and direct `#kuala-lumpur` navigation and chapter tracking intact. The local merge into `main` follows only with separate approval.
+- **Completion cleanup (completed, committed locally):** Kuala Lumpur is no longer `provisional`, so no chapter shows the development note; the optional `provisional` mechanism remains for future chapters. The WebKit suite is serialized, and this file, PROJECT_PLAN.md and DESIGN_SYSTEM.md (the KL time of day) are reconciled. Before the cleanup commits, `npm run check` passed (149 tests), `npm run test:e2e` passed 10/10 (Chromium), and Kuala Lumpur was checked at 1440 and 360px: no note, unchanged ids and anchors, and direct `#kuala-lumpur` navigation and chapter tracking intact. The branch was then fast-forward merged locally into `main`.
 
 **Deferred to Phase 6 or before publication (none resolved by Phase 5)**
 
