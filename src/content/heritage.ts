@@ -7,8 +7,8 @@
  * The explanations are plain DOM content, so they work without WebGL; the 3D highlight
  * (`highlight`) is decorative only.
  *
- * The types are shared by every chapter's feature set (Perak: perakHeritage.ts); only
- * Penang's features carry a 3D highlight.
+ * The types are shared by every chapter's feature set (Perak: perakHeritage.ts; Kuala
+ * Lumpur: kualaLumpurHeritage.ts); only Penang's features carry a 3D highlight.
  */
 import type { RichText } from './story.ts';
 
@@ -26,13 +26,13 @@ export type FeatureHighlight = 'walkway' | 'shutters' | 'materials';
 export interface HeritageFeature {
   /**
    * Stable id, unique across all chapters: also the base of the panel and heading
-   * element ids (Penang `feature-*`, Perak `discovery-*`).
+   * element ids (Penang `feature-*`, Perak `discovery-*`, Kuala Lumpur `kl-discovery-*`).
    */
   id: string;
   /** Short mono label on the control, e.g. "01". */
   number: string;
   title: string;
-  /** Where the feature is: in the scene (Penang), or beyond it (Perak). */
+  /** Where the feature is: in the scene (Penang), or beyond it (Perak, Kuala Lumpur). */
   place: { label: string; text: string };
   body: RichText;
   sources: readonly HeritageSource[];

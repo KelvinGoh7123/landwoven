@@ -1,13 +1,16 @@
 /**
- * Heritage features (Phase 3 Step 3.4, Perak discoveries Step 4.4): disclosure
- * behaviour, keyboard use, no WebGL, and isolation between chapters.
+ * Heritage features (Phase 3 Step 3.4, Perak discoveries Step 4.4, Kuala Lumpur
+ * discoveries Step 5.4): disclosure behaviour, keyboard use, no WebGL, and isolation
+ * between chapters.
  */
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../../App.tsx';
 import { HERITAGE_INTRO, penangFeatures } from '../../content/heritage.ts';
+import { klDiscoveries } from '../../content/kualaLumpurHeritage.ts';
 import { perakDiscoveries } from '../../content/perakHeritage.ts';
+import { chapterContent } from '../../content/story.ts';
 import { featureStore } from '../../engine/featureStore.ts';
 import { HeritageFeatures } from './HeritageFeatures.tsx';
 
@@ -142,6 +145,89 @@ describe('Perak archaeological discoveries', () => {
     for (const discovery of perakDiscoveries) {
       await user.click(within(perak()).getByRole('button', { name: discovery.title }));
       expect(new Set(ids()).size).toBe(ids().length);
+    }
+  });
+});
+
+describe('Kuala Lumpur heritage discoveries', () => {
+  const kl = () => document.getElementById('kuala-lumpur') as HTMLElement;
+  const perak = () => document.getElementById('perak') as HTMLElement;
+  const [houses, skyline] = klDiscoveries as [
+    (typeof klDiscoveries)[number],
+    (typeof klDiscoveries)[number],
+  ];
+  const button = (title: string) => within(kl()).getByRole('button', { name: title });
+  const open = (title: string) => within(kl()).queryByRole('group', { name: title });
+
+  it('open, switch and close inside the Kuala Lumpur chapter, with sources, without WebGL', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByTestId('stage')).toHaveAttribute('data-state', 'fallback');
+    const historyLength = window.history.length;
+
+    await user.click(button(houses.title));
+    expect(button(houses.title)).toHaveAttribute('aria-expanded', 'true');
+    expect(button(houses.title)).toHaveAttribute(
+      'aria-controls',
+      (open(houses.title) as HTMLElement).id,
+    );
+    // Each discovery says it lies beyond the stylised scene.
+    expect(open(houses.title)).toHaveTextContent('Beyond the scene');
+    await user.click(button(skyline.title));
+    expect(open(houses.title)).toBeNull();
+    for (const discovery of klDiscoveries) {
+      await user.click(button(discovery.title));
+      const links = within(open(discovery.title) as HTMLElement).getAllByRole('link');
+      for (const source of discovery.sources) {
+        const link = links.find((element) => element.getAttribute('href') === source.href);
+        // Named after the source, and opening safely in a new tab.
+        expect(link).toHaveAccessibleName(expect.stringContaining(source.label));
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link?.getAttribute('rel')).toContain('noopener');
+      }
+    }
+
+    // Close and Escape return focus to the discovery's button; the URL never changes.
+    const last = klDiscoveries.at(-1) as (typeof klDiscoveries)[number];
+    await user.click(screen.getByRole('button', { name: `Close: ${last.title}` }));
+    expect(open(last.title)).toBeNull();
+    expect(button(last.title)).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(open(last.title)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(open(last.title)).toBeNull();
+    expect(button(last.title)).toHaveFocus();
+    expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(historyLength);
+  });
+
+  it('opening one closes an open Perak discovery, and never asks Penang for a highlight', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const [discovery] = perakDiscoveries as [(typeof perakDiscoveries)[number]];
+
+    await user.click(within(perak()).getByRole('button', { name: discovery.title }));
+    await user.click(button(houses.title));
+    expect(within(perak()).queryByRole('group', { name: discovery.title })).toBeNull();
+    expect(open(houses.title)).toBeInTheDocument();
+    expect(featureStore.get()).toBe(houses.id);
+    expect(penangFeatures.some((feature) => feature.id === featureStore.get())).toBe(false);
+  });
+
+  it('keeps feature and beat ids unique across all three chapters', async () => {
+    const ids = Object.values(chapterContent).flatMap((chapter) => [
+      ...chapter.beats.map((beat) => beat.id),
+      ...(chapter.features?.items.map((feature) => feature.id) ?? []),
+    ]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const discovery of klDiscoveries) expect(discovery.id).toMatch(/^kl-discovery-/);
+
+    const user = userEvent.setup();
+    render(<App />);
+    const domIds = () => Array.from(document.querySelectorAll('[id]'), (element) => element.id);
+    for (const discovery of klDiscoveries) {
+      await user.click(button(discovery.title));
+      expect(new Set(domIds()).size).toBe(domIds().length);
     }
   });
 });
