@@ -2,19 +2,49 @@
 
 _Last updated: 2026-11-11_
 
-## Current phase: **5 — Kuala Lumpur** complete and merged locally into `main` (Phase 6 not started)
+## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography merged locally into `main`)
 
-Nothing has been pushed or deployed, and there is no remote. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
-| #   | Phase                             | Branch                       | Status                                                           |
-| --- | --------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                    |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)         |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`) |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`) |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`) |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`) |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-polish`        | ⚪ Not started (includes the deferred Penang and Perak posters)  |
+| #   | Phase                             | Branch                       | Status                                                             |
+| --- | --------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                      |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)           |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)   |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)   |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)   |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)   |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (documentary photography merged locally, `9b43ddb`) |
+
+## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11)
+
+Phase 6 is **in progress**, not complete. Completed so far:
+
+- **Step 6.1, launch-readiness audit (completed, read-only):** a review of the journey, accessibility, bundles, dependencies and publication blockers. It changed no files and found the project ready for Phase 6 implementation; its open items are listed below.
+- **Documentary photography research and selection (completed):** licensed real-location photographs were researched and their provenance checked. Two Kampung Baru candidates were rejected because the photographer's identity and authorisation could not be established.
+- **Documentary photography integration (completed, `9b43ddb`):** four approved real-location photographs, shown as HTML figures with captions and visible credits:
+  - _Penang:_ a shophouse documentary plate after the chapter opening, and a five-foot-way photograph inside the "The five-foot way" discovery.
+  - _Perak:_ a Gua Kajang documentary plate beside Beat 03. Its caption names it as a separate rock shelter in the Lenggong Valley, not Gua Gunung Runtuh.
+  - _Kuala Lumpur:_ a Kampung Baru (September 2010) documentary plate after the chapter opening.
+  - The images are cropped, resized and metadata-stripped into eleven responsive WebP files under `src/assets/photos/`. They load lazily, only near the viewport, so nothing is requested at the hero, and they reserve their space before loading.
+  - Licences and attribution for every photograph are recorded in `ASSETS_LICENSES.md`. The Kuala Lumpur adaptation is CC BY-SA 4.0.
+  - The photography was reviewed visually at desktop and mobile sizes and approved.
+  - _Verification:_ `npm run check` passed (160 unit tests), `npm run test:e2e` passed 10/10 (Chromium) and `npm run test:e2e:webkit` passed 6/6. Targeted axe checks found no violations, and no image-loading layout shifts were detected.
+  - Branch `feat/phase-6-documentary-photography`, fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`.
+- **Fallback decision (2026-11-11):** the documentary photographs are HTML, so they stay accessible without WebGL, and the static woven-thread SVG fallback remains. Separate chapter fallback posters are deferred unless later testing shows they are necessary.
+
+Nothing has been pushed or deployed, and there is no remote.
+
+**Still open in Phase 6**
+
+- A desktop hero layout shift of 0.0246, about 342 ms after load, before any photograph exists. Its cause is unconfirmed, and it is not attributed to the photography.
+- Header overflow at 200% text-only zoom.
+- The footer and the final Sources and Assets colophon (the epilogue's Sources colophon is still a placeholder).
+- Real Safari verification on macOS and iOS.
+- Performance testing on real mobile devices and GPUs.
+- Manual screen-reader validation (NVDA and VoiceOver).
+- Hosting, metadata (title, description, social preview, favicon) and deployment preparation.
+- The CI and production performance improvements identified in the launch audit.
 
 ## Phase 5 log: Kuala Lumpur (2026-11-11)
 
@@ -220,28 +250,29 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 
 ## Decisions log
 
-| Date       | Decision                                                                                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-09 | Stack: Vite + React + TS, three/R3F/drei, GSAP ScrollTrigger, Tailwind v4, npm                                                                                       |
-| 2026-11-09 | React 19 (approved); React Three Fiber v9 + drei + GSAP installed in Phase 2                                                                                         |
-| 2026-11-09 | Node.js 24 LTS via `.nvmrc` (`24`) and `engines` `>=24 <25`; npm with `package-lock.json` committed (approved)                                                       |
-| 2026-11-09 | One persistent Canvas plus a semantic DOM story layer; no router (hash anchors)                                                                                      |
-| 2026-11-09 | Assets are procedural first with a few Blender hero props; no paid AI generation                                                                                     |
-| 2026-11-09 | The deploy workflow starts as manual (`workflow_dispatch`) only                                                                                                      |
-| 2026-11-09 | GitHub repository name: `landwoven` (approved)                                                                                                                       |
-| 2026-11-09 | Branding: `LANDWOVEN.` · Tagline: `Every Land Has a Story.` · Volume 01: `Threads of the Peninsula`                                                                  |
-| 2026-11-09 | Background audio: disabled by default, never autoplays; an optional Phase 6 enhancement                                                                              |
-| 2026-11-09 | `prompt.txt` stays local and git-ignored                                                                                                                             |
-| 2026-11-10 | Active chapter drives a page-wide palette swap: instant light ↔ dark, background blend only dark ↔ dark                                                              |
-| 2026-11-10 | Testing policy: meaningful tests only; one `npm run check` per commit; browser checks at 360/768/1440                                                                |
-| 2026-11-10 | Playwright pinned to 1.64.1 (matches the installed Chromium 1248); Chromium only                                                                                     |
-| 2026-11-10 | Phase 2 Step 2.1: lazy 3D chunk (three + R3F) baseline 243.5 KB gzip / 920 KB raw; initial JS 74.7 KB gzip. A baseline, not a target; Vite size warning kept visible |
-| 2026-11-10 | Phase 3: the development note is shown per chapter (`provisional` in `story.ts`); Penang is no longer provisional                                                    |
-| 2026-11-10 | Phase 3: the Penang fallback poster is deferred to Phase 6; the static woven-thread SVG stays the functional fallback until then (approved)                          |
-| 2026-11-10 | Phase 4: the Perak setting is the Lenggong Valley; the Kinta Valley concept is superseded (approved)                                                                 |
-| 2026-11-11 | Phase 4: the Perak fallback poster is deferred to Phase 6, alongside Penang's (approved)                                                                             |
-| 2026-11-11 | Phase 5: the Kuala Lumpur setting is Kampung Baru and its surrounding skyline; the confluence and colonial-Moorish concept is superseded (approved)                  |
-| 2026-11-11 | Phase 5: the app keeps an activated discovery's viewport position itself; a separate WebKit regression suite stays out of the Chromium `test:e2e` (approved)         |
+| Date       | Decision                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-09 | Stack: Vite + React + TS, three/R3F/drei, GSAP ScrollTrigger, Tailwind v4, npm                                                                                            |
+| 2026-11-09 | React 19 (approved); React Three Fiber v9 + drei + GSAP installed in Phase 2                                                                                              |
+| 2026-11-09 | Node.js 24 LTS via `.nvmrc` (`24`) and `engines` `>=24 <25`; npm with `package-lock.json` committed (approved)                                                            |
+| 2026-11-09 | One persistent Canvas plus a semantic DOM story layer; no router (hash anchors)                                                                                           |
+| 2026-11-09 | Assets are procedural first with a few Blender hero props; no paid AI generation                                                                                          |
+| 2026-11-09 | The deploy workflow starts as manual (`workflow_dispatch`) only                                                                                                           |
+| 2026-11-09 | GitHub repository name: `landwoven` (approved)                                                                                                                            |
+| 2026-11-09 | Branding: `LANDWOVEN.` · Tagline: `Every Land Has a Story.` · Volume 01: `Threads of the Peninsula`                                                                       |
+| 2026-11-09 | Background audio: disabled by default, never autoplays; an optional Phase 6 enhancement                                                                                   |
+| 2026-11-09 | `prompt.txt` stays local and git-ignored                                                                                                                                  |
+| 2026-11-10 | Active chapter drives a page-wide palette swap: instant light ↔ dark, background blend only dark ↔ dark                                                                   |
+| 2026-11-10 | Testing policy: meaningful tests only; one `npm run check` per commit; browser checks at 360/768/1440                                                                     |
+| 2026-11-10 | Playwright pinned to 1.64.1 (matches the installed Chromium 1248); Chromium only                                                                                          |
+| 2026-11-10 | Phase 2 Step 2.1: lazy 3D chunk (three + R3F) baseline 243.5 KB gzip / 920 KB raw; initial JS 74.7 KB gzip. A baseline, not a target; Vite size warning kept visible      |
+| 2026-11-10 | Phase 3: the development note is shown per chapter (`provisional` in `story.ts`); Penang is no longer provisional                                                         |
+| 2026-11-10 | Phase 3: the Penang fallback poster is deferred to Phase 6; the static woven-thread SVG stays the functional fallback until then (approved)                               |
+| 2026-11-10 | Phase 4: the Perak setting is the Lenggong Valley; the Kinta Valley concept is superseded (approved)                                                                      |
+| 2026-11-11 | Phase 4: the Perak fallback poster is deferred to Phase 6, alongside Penang's (approved)                                                                                  |
+| 2026-11-11 | Phase 5: the Kuala Lumpur setting is Kampung Baru and its surrounding skyline; the confluence and colonial-Moorish concept is superseded (approved)                       |
+| 2026-11-11 | Phase 5: the app keeps an activated discovery's viewport position itself; a separate WebKit regression suite stays out of the Chromium `test:e2e` (approved)              |
+| 2026-11-11 | Phase 6: four licensed documentary photographs added as HTML figures; separate chapter fallback posters deferred unless later testing shows they are necessary (approved) |
 
 ## Open questions
 
