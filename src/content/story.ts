@@ -53,8 +53,7 @@ export const hero = {
   lede: [
     'A scroll-driven journey along one gold thread, through three places on the Malay Peninsula: an island port, an ancient valley of forest and limestone, and a Malay village among a capital’s towers.',
   ] as RichText,
-  route: 'Penang · Perak · Kuala Lumpur',
-  cta: 'Begin the journey',
+  cta: 'Explore the Stories',
 } as const;
 
 export const chapterContent: Record<ChapterId, ChapterContent> = {

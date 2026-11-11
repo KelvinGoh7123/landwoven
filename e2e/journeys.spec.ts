@@ -105,7 +105,7 @@ test('keyboard: skip link, logical Tab order, rail arrow keys and visible focus'
     'Chapter 03 Kuala Lumpur',
     'Reduce motion',
     'Chapter 01 Penang', // rail
-    'Begin the journey',
+    'Explore the Stories',
   ]);
 
   await railLink(page, 'Chapter 01 Penang').focus();
@@ -222,7 +222,8 @@ test('palette swaps keep chapter text readable at every frame (regression)', asy
       return min;
     }, selector);
 
-  // Light → dark (hero → Penang) used to cross through ~1.1:1; dark → dark may blend.
+  // Light → dark used to cross through ~1.1:1; the opening (ink) → Penang and chapter →
+  // chapter are dark → dark and may blend.
   expect(await minContrastDuring('.hero__begin')).toBeGreaterThanOrEqual(4.5);
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
   expect(await minContrastDuring('.chapter-rail a[href="#perak"]')).toBeGreaterThanOrEqual(4.5);

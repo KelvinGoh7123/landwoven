@@ -7,6 +7,16 @@
 @import './tokens.css';
 @import './layout.css';
 
+/*
+ * --chapter-bg as a typed colour, so palette blends can animate it (see "Palette swaps").
+ * The initial value is never used: tokens.css always sets the role on :root.
+ */
+@property --chapter-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -24,12 +34,18 @@
 
   /*
    * Palette swaps. Text colour never animates, and the background only blends between two
-   * dark chapter palettes, where the fg (paper) stays at AA contrast for the whole blend.
-   * Light ↔ dark swaps (hero/epilogue ↔ chapter) are instant: a crossfade would pass through
-   * unreadable mid-tones. App.tsx sets data-palette-transition only for dark → dark.
+   * dark palettes (the opening or a chapter), where the fg (paper) stays at AA contrast for
+   * the whole blend. Light ↔ dark swaps (epilogue ↔ chapter) are instant: a crossfade would
+   * pass through unreadable mid-tones. App.tsx sets data-palette-transition only for
+   * dark → dark.
+   *
+   * The blend animates the --chapter-bg role itself (registered as a colour above), so
+   * every surface that uses it (the page, header, chapter bar, rail wash, text scrims and
+   * panels) changes in step, rather than the page alone while the rest switch at once.
+   * Browsers without @property fall back to an instant, still coherent, swap.
    */
   :root[data-palette-transition='blend'] {
-    transition: background-color var(--dur-slow) var(--ease-weave);
+    transition: --chapter-bg var(--dur-slow) var(--ease-weave);
   }
 
   body {

@@ -19,9 +19,10 @@ async function violations(page: Page) {
   }));
 }
 
-test('desktop: light hero palette has no axe WCAG A/AA violations', async ({ page }) => {
+test('desktop: dark opening palette has no axe WCAG A/AA violations', async ({ page }) => {
   await openStory(page);
   await expect(page.locator('html')).not.toHaveAttribute('data-chapter', /./);
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'opening');
   expect(await violations(page)).toEqual([]);
 });
 

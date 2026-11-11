@@ -19,8 +19,23 @@
 }
 
 /* Chapter palettes are dark: let native UI (scrollbars, form controls) follow. */
-:root[data-chapter] {
+:root[data-chapter],
+:root[data-palette='opening'] {
   color-scheme: dark;
+}
+
+/*
+ * The opening (hero) palette: ink, with paper text and bone secondary text (approved AA
+ * pairs, DESIGN_SYSTEM.md §2.3), so the gold thread reads as light on dark from the first
+ * screen. Set on <html> by App.tsx while the hero is the current section (and by
+ * index.html before scripts run); the chapter palettes are unchanged.
+ */
+:root[data-palette='opening'] {
+  --chapter-bg: var(--ink);
+  --chapter-fg: var(--paper);
+  --chapter-accent: var(--thread-gold);
+  --chapter-accent-2: var(--bone);
+  --chapter-shadow: var(--ink-soft);
 }
 
 /*
@@ -410,13 +425,42 @@
   }
 
   /*
+   * The opening on tablets and phones: there the camera's opening view runs the 3D thread
+   * (or the static fallback wave) straight through the hero's own strand artwork, so the
+   * Stage stays out of sight until the first chapter, then fades back in (instantly under
+   * reduced motion). Only its visibility changes: the scene, camera and renderer carry on.
+   * On wider screens the 3D thread enters beside the composition and stays visible.
+   */
+  .stage__fallback {
+    transition: opacity var(--dur-slow) var(--ease-out-silk);
+  }
+
+  @media (width < 64rem) {
+    /* A slow-in, slow-out return, so the scene emerges with the chapter, not at once. */
+    .stage__canvas,
+    .stage__fallback {
+      transition: opacity var(--dur-cinematic) var(--ease-weave);
+    }
+
+    :root[data-palette='opening'] .stage__canvas,
+    :root[data-palette='opening'] .stage__fallback {
+      opacity: 0;
+    }
+  }
+
+  /*
    * Text scrims (DESIGN_SYSTEM.md §2.3): text never sits directly on the Stage. Each text
    * block gets a feathered wash of the current --chapter-bg, so the thread fades out behind
    * words but stays visible between blocks. It sizes to the text (no cards), is decorative
    * only (no pointer or focus effect; links keep their focus halo) and follows the palette.
    */
   :where(
-    .hero > :not(hr, a),
+    .hero__title,
+    .hero__tagline,
+    .hero__volume,
+    .hero__weave,
+    .hero__begin,
+    .hero__lede,
     .chapter-title__numeral,
     .chapter-title__heading,
     .chapter-section__lede,
@@ -433,31 +477,161 @@
 
   /* --------------------------------------------------------------- hero */
 
+  /*
+   * The opening ("The First Thread"): the wordmark, tagline and volume, the three
+   * destinations and their strands, and the call to explore fill the first screen, below
+   * the sticky header (and above the bottom chapter bar on smaller screens). The
+   * introduction follows beneath. The hero stays at least a screen tall, so the camera
+   * holds its opening pose at the top of the page.
+   */
   .hero {
     display: grid;
-    place-content: center;
     justify-items: center;
-    min-block-size: calc(100svh - var(--header-h));
-    padding: var(--space-section) var(--gutter);
+    padding: 0 var(--gutter) var(--space-section);
     text-align: center;
   }
 
-  .hero__lede {
-    max-inline-size: 46ch;
-    margin-block-start: var(--space-7);
+  .hero__opening {
+    --opening-h: calc(100svh - var(--header-h) - var(--line-hairline));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    inline-size: 100%;
+    min-block-size: var(--opening-h);
+    /* Spacing gives way on short screens, so the call to explore stays on the first one. */
+    padding-block: min(var(--space-6), 3svh);
+  }
+
+  @media (width < 64rem) {
+    .hero__opening {
+      --opening-h: calc(
+        100svh - var(--header-h) - var(--line-hairline) - var(--rail-bar-h) - var(--safe-bottom)
+      );
+    }
+  }
+
+  /*
+   * Ordinary block flow inside: block backgrounds (the scrims) paint before any text, so
+   * one line's scrim never dims the line above it, as it would between flex items.
+   */
+  .hero__content > * {
+    margin-inline: auto;
+  }
+
+  /* Large, but never wider than the screen or taller than a sixth of it. */
+  .hero__title {
+    font-size: min(var(--step-7), 12.5vw, 17svh);
+    line-height: var(--leading-display);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+  }
+
+  .hero__tagline {
+    margin-block-start: min(var(--space-4), 2svh);
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-style: italic;
+    line-height: var(--leading-heading);
+  }
+
+  .hero__volume {
+    margin-block-start: min(var(--space-5), 3svh);
+  }
+
+  .hero__volume-title {
+    font-family: var(--font-display);
     font-size: var(--step-1);
   }
 
+  /* The artwork and its labels share one width, so each label sits above its strand. */
+  .hero__weave {
+    inline-size: min(100%, 40rem, 80svh);
+    margin-block-start: min(var(--space-7), 5svh);
+  }
+
   .hero__route {
-    margin-block-start: var(--space-5);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /*
+   * Narrow screens (and enlarged text): a third of the width can no longer hold "Kuala
+   * Lumpur" on one line, so each name takes its own width, spread evenly across the
+   * artwork, and a name that no longer fits moves to a second line.
+   */
+  @media (width < 22.5rem) {
+    .hero__route {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-evenly;
+      gap: 0 var(--space-3);
+    }
+  }
+
+  .first-thread {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-block-start: var(--space-2);
+    overflow: visible;
+  }
+
+  .first-thread path {
+    fill: none;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .first-thread__stop {
+    stop-color: var(--thread-gold);
+  }
+
+  .first-thread__stop--clear {
+    stop-opacity: 0;
+  }
+
+  .first-thread__strands path {
+    stroke: url(#first-thread-rise);
+    stroke-width: 1px;
+  }
+
+  .first-thread__weave path {
+    stroke: url(#first-thread-leave);
+  }
+
+  /* Depth from line weight and opacity: a soft underlay, then three plies, front to back. */
+  .first-thread__weave .first-thread__core {
+    stroke-width: 7px;
+    opacity: 0.14;
+  }
+
+  .first-thread__weave .first-thread__ply--0 {
+    stroke-width: 1.6px;
+  }
+
+  .first-thread__weave .first-thread__ply--1 {
+    stroke-width: 1.2px;
+    opacity: 0.8;
+  }
+
+  .first-thread__weave .first-thread__ply--2 {
+    stroke-width: 1px;
+    opacity: 0.6;
+  }
+
+  .first-thread .first-thread__knot {
+    fill: var(--chapter-bg);
+    stroke: var(--thread-gold-bright);
+    stroke-width: 1.5px;
   }
 
   .hero__begin {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    inline-size: fit-content;
     gap: var(--space-3);
     min-block-size: var(--target-min);
-    margin-block-start: var(--space-6);
+    margin-block-start: min(var(--space-6), 4svh);
     padding-inline: var(--space-5);
     background-color: var(--chapter-fg);
     color: var(--chapter-bg);
@@ -466,6 +640,12 @@
     letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
     text-decoration: none;
+  }
+
+  .hero__lede {
+    max-inline-size: 46ch;
+    margin-block-start: var(--space-7);
+    font-size: var(--step-1);
   }
 
   /* The thread draws under the label on hover (decorative). */

@@ -60,3 +60,38 @@ export function useInitialHashScroll(): void {
     target?.scrollIntoView?.({ behavior: 'instant', block: 'start' });
   }, []);
 }
+
+/**
+ * Whether the opening (the hero) is the current section, from the same two sources as
+ * the active chapter: the URL hash (immediately) and scrollStore (the section under the
+ * viewport centre). A page opened without a section hash starts at the opening.
+ */
+export function useOpeningActive(openingId: string, sectionIds: readonly string[]): boolean {
+  const key = sectionIds.join('|');
+  const [active, setActive] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const id = idFromHash(window.location.hash);
+    return id === openingId || !sectionIds.includes(id);
+  });
+
+  useEffect(() => {
+    const ids = key.split('|');
+    const onHashChange = () => {
+      const id = idFromHash(window.location.hash);
+      // No hash is the top of the page (as on load). Other targets (e.g. the skip link's
+      // #story) leave it to scrollStore.
+      if (id === '' || ids.includes(id)) setActive(id === '' || id === openingId);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    const unsubscribe = scrollStore.subscribeSection(() => {
+      const section = scrollStore.getSectionId();
+      if (section !== null) setActive(section === openingId);
+    });
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      unsubscribe();
+    };
+  }, [key, openingId]);
+
+  return active;
+}

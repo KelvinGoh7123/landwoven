@@ -55,10 +55,10 @@ describe('story sections', () => {
     for (const term of terms) expect(term).toHaveAttribute('lang', 'ms');
   });
 
-  it('the hero’s Begin link leads to the first chapter', async () => {
+  it('the hero’s Explore link leads to the first chapter', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('link', { name: 'Begin the journey' }));
+    await user.click(screen.getByRole('link', { name: 'Explore the Stories' }));
     expect(window.location.hash).toBe('#penang');
     expect(document.getElementById('penang')).toHaveFocus();
   });
@@ -83,18 +83,22 @@ describe('Stage placeholder', () => {
 });
 
 describe('chapter palette', () => {
-  it('applies the active chapter palette to <html> and clears it at the start', async () => {
+  it('applies the dark opening palette at the start and each chapter palette to <html>', async () => {
     const user = userEvent.setup();
     render(<App />);
     const root = document.documentElement;
     expect(root.dataset.chapter).toBeUndefined();
-
-    // Light → dark swaps are instant (a crossfade would pass through unreadable contrast).
-    await user.click(screen.getByRole('link', { name: 'Begin the journey' }));
-    await waitFor(() => expect(root.dataset.chapter).toBe('penang'));
+    expect(root.dataset.palette).toBe('opening');
+    // The first palette is applied instantly.
     expect(root.dataset.paletteTransition).toBeUndefined();
 
-    // Dark → dark swaps may blend: the paper text stays readable throughout.
+    // Opening → chapter and chapter → chapter are dark → dark: they may blend, as the
+    // paper text stays readable throughout.
+    await user.click(screen.getByRole('link', { name: 'Explore the Stories' }));
+    await waitFor(() => expect(root.dataset.chapter).toBe('penang'));
+    expect(root.dataset.palette).toBeUndefined();
+    expect(root.dataset.paletteTransition).toBe('blend');
+
     await user.click(
       within(screen.getByRole('navigation', { name: 'Chapters' })).getByRole('link', {
         name: 'Chapter 02 Perak',
@@ -104,7 +108,14 @@ describe('chapter palette', () => {
     expect(root.dataset.paletteTransition).toBe('blend');
 
     await user.click(screen.getByRole('link', { name: 'Landwoven. Back to the start' }));
-    await waitFor(() => expect(root.dataset.chapter).toBeUndefined());
+    await waitFor(() => expect(root.dataset.palette).toBe('opening'));
+    expect(root.dataset.chapter).toBeUndefined();
+    expect(root.dataset.paletteTransition).toBe('blend');
+
+    // The epilogue keeps the light default palette: dark → light is instant.
+    window.location.hash = '#epilogue';
+    await waitFor(() => expect(root.dataset.palette).toBeUndefined());
+    expect(root.dataset.chapter).toBeUndefined();
     expect(root.dataset.paletteTransition).toBeUndefined();
   });
 });

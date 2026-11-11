@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { MotionPreferenceProvider } from './app/MotionPreference.tsx';
-import { useActiveChapter, useInitialHashScroll } from './app/useActiveChapter.ts';
+import {
+  useActiveChapter,
+  useInitialHashScroll,
+  useOpeningActive,
+} from './app/useActiveChapter.ts';
 import { ChapterRail } from './components/layout/ChapterRail.tsx';
 import { Footer } from './components/layout/Footer.tsx';
 import { Header } from './components/layout/Header.tsx';
@@ -17,6 +21,8 @@ import { Stage } from './scenes/Stage.tsx';
 const chapterIds = volume01.chapters.map((chapter) => chapter.id);
 /** Story sections in scroll order; the camera path has one pose per section. */
 const sectionIds = [TOP_ID, ...chapterIds, EPILOGUE_ID];
+/** data-palette value for the dark ink opening (layout.css). */
+const OPENING_PALETTE = 'opening';
 
 /**
  * Page shell: skip link, header, chapter rail, the fixed Stage placeholder, the story
@@ -32,29 +38,35 @@ export function App() {
 
 function Shell() {
   const activeChapter = useActiveChapter(chapterIds);
+  const openingActive = useOpeningActive(TOP_ID, sectionIds);
   useInitialHashScroll();
   // Runs after the initial hash scroll (effect order), so the first measurement is in place.
   useScrollTracking(sectionIds);
 
   // Palette swap (DESIGN_SYSTEM.md §2.2): the active chapter remaps the --chapter-* roles,
-  // so header, rail and story always use one approved bg/fg pair together. The background
-  // blends only chapter → chapter (both dark, text stays paper); see globals.css.
-  // Starts as "no chapter": before this effect first runs, <html> shows the light default
-  // palette, so loading straight into #penang is a light → dark (instant) swap.
-  const previousChapter = useRef<string | null>(null);
+  // so header, rail and story always use one approved bg/fg pair together. The opening
+  // (hero) has its own dark ink palette (data-palette="opening", layout.css; index.html
+  // sets it before scripts run). The background blends only between two dark palettes
+  // (opening or chapter), where the text stays paper; see globals.css. Light ↔ dark (the
+  // epilogue) stays instant. The first swap is always instant.
+  const previousPalette = useRef<string | null>(null);
   useEffect(() => {
     const root = document.documentElement;
-    const blend = previousChapter.current !== null && activeChapter !== null;
-    previousChapter.current = activeChapter;
+    const palette = activeChapter ?? (openingActive ? OPENING_PALETTE : null);
+    const blend = previousPalette.current !== null && palette !== null;
+    previousPalette.current = palette;
     if (blend) root.dataset.paletteTransition = 'blend';
     else delete root.dataset.paletteTransition;
     if (activeChapter) root.dataset.chapter = activeChapter;
     else delete root.dataset.chapter;
+    if (palette === OPENING_PALETTE) root.dataset.palette = OPENING_PALETTE;
+    else delete root.dataset.palette;
     return () => {
       delete root.dataset.chapter;
+      delete root.dataset.palette;
       delete root.dataset.paletteTransition;
     };
-  }, [activeChapter]);
+  }, [activeChapter, openingActive]);
 
   return (
     <>
