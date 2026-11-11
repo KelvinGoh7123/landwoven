@@ -461,12 +461,21 @@
       column-gap: var(--grid-gap);
     }
 
+    /* align-self: a beat sharing its row with a taller plate keeps its own height. */
     .beat {
       grid-column: 1 / span 5;
+      align-self: start;
     }
 
-    .beat:nth-child(even) {
+    /* of-type: a documentary plate between beats does not shift the alternation. */
+    .beat:nth-of-type(even) {
       grid-column: 8 / span 5;
+    }
+
+    /* A plate beside a beat takes the opposite column on the same row. */
+    .plate--beside {
+      grid-column: 8 / span 5;
+      align-self: start;
     }
   }
 
@@ -640,6 +649,77 @@
     letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
     cursor: pointer;
+  }
+
+  /* ------------------------------------------------------ documentary plates */
+
+  /*
+   * Documentary plates (Phase 6): a photograph with its caption and credit, in the
+   * editorial column so the scene, thread and knots stay visible beside it. A restrained
+   * frame: hairline edges, the gold thread along the top, and the same palette-aware wash
+   * as the features for legibility over the stage. The frame's aspect ratio reserves
+   * the image's space before it loads.
+   */
+  .plate {
+    --plate-wash: color-mix(in oklab, var(--chapter-bg) 88%, transparent);
+    max-inline-size: 34rem;
+    padding: var(--space-3);
+    border: var(--line-hairline) solid var(--hairline-color);
+    border-block-start: var(--line-thread) solid var(--thread-gold);
+    background-color: var(--plate-wash);
+  }
+
+  /* Holds the image's aspect ratio (set inline from its size) before it is created. */
+  .plate__frame {
+    background-color: var(--hairline-color);
+  }
+
+  .plate__image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .plate__caption {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+
+  .plate__text {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--step-0);
+  }
+
+  .plate__credit {
+    font-size: var(--step--1);
+    overflow-wrap: anywhere;
+  }
+
+  .plate__credit a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--line-hairline);
+    text-underline-offset: 0.2em;
+  }
+
+  .plate__credit a:hover {
+    text-decoration-color: var(--thread-gold);
+    text-decoration-thickness: var(--line-thread);
+  }
+
+  .plate--opening {
+    margin-block-end: var(--space-section);
+  }
+
+  /* Inside a discovery panel: already on the features wash, so no second frame. */
+  .plate--panel {
+    max-inline-size: 20rem;
+    margin-block-start: var(--space-5);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
   }
 
   /* ----------------------------------------------------------- epilogue */

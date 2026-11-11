@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { FeatureIntro, HeritageFeature } from '../../content/heritage.ts';
 import { featureStore } from '../../engine/featureStore.ts';
+import { DocumentaryPlate } from './DocumentaryPlate.tsx';
 import { RichText } from './RichText.tsx';
 
 /**
@@ -15,6 +16,8 @@ import { RichText } from './RichText.tsx';
  *   each panel are labelled groups (not landmarks). Focus stays on
  *   the button that opened a panel; closing (the Close button, or Escape) returns focus
  *   to it.
+ * - A feature may carry a documentary photograph, shown in its panel; closed panels are
+ *   hidden, so a lazy image is not requested until its panel opens.
  * - Only the open panel takes space, so the closed block stays compact. Panels open below
  *   the buttons, so the buttons never move; the chapter's height change is picked up by
  *   the scroll tracking's resize re-measure (engine/useScrollTracking.ts).
@@ -142,6 +145,13 @@ export function HeritageFeatures({
             <p className="features__body">
               <RichText text={feature.body} />
             </p>
+            {feature.photo ? (
+              <DocumentaryPlate
+                photo={feature.photo}
+                sizes="(min-width: 24rem) 20rem, calc(100vw - 5rem)"
+                className="plate--panel"
+              />
+            ) : null}
             <p className="features__label">
               Sources <span className="features__label-note">· open in a new tab</span>
             </p>

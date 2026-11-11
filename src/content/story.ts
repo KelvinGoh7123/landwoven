@@ -11,6 +11,12 @@ import type { ChapterId } from '../styles/tokens.ts';
 import { HERITAGE_INTRO, penangFeatures, type FeatureSet } from './heritage.ts';
 import { KL_DISCOVERY_INTRO, klDiscoveries } from './kualaLumpurHeritage.ts';
 import { PERAK_DISCOVERY_INTRO, perakDiscoveries } from './perakHeritage.ts';
+import {
+  kualaLumpurKampungBaru,
+  penangShophouses,
+  perakGuaKajang,
+  type Photograph,
+} from './photographs.ts';
 
 /** Inline text; `{ ms }` marks a Malay term so it is announced with lang="ms". */
 export type RichText = ReadonlyArray<string | { ms: string }>;
@@ -31,6 +37,11 @@ export interface ChapterContent {
    * perakHeritage.ts, kualaLumpurHeritage.ts).
    */
   features?: FeatureSet;
+  /**
+   * Optional documentary photograph (photographs.ts): shown after the chapter opening
+   * (`after: 'lede'`), or beside the beat with the given id.
+   */
+  plate?: { photo: Photograph; after: 'lede' | (string & {}) };
   /** True while the chapter's scene and story are still in development (shows the note). */
   provisional?: boolean;
 }
@@ -56,6 +67,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    */
   penang: {
     features: { intro: HERITAGE_INTRO, items: penangFeatures },
+    plate: { photo: penangShophouses, after: 'lede' },
     lede: [
       'George Town grew as a trading port on the Strait of Malacca. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the communities who arrived by sea.',
     ],
@@ -108,6 +120,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    */
   perak: {
     features: { intro: PERAK_DISCOVERY_INTRO, items: perakDiscoveries },
+    plate: { photo: perakGuaKajang, after: 'perak-caves' },
     lede: [
       'In the Lenggong Valley, the Perak River runs between forested granite ranges and steep-walled limestone hills. Along it, open-air and cave sites hold traces of early people across an immense span of time.',
     ],
@@ -164,6 +177,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    */
   'kuala-lumpur': {
     features: { intro: KL_DISCOVERY_INTRO, items: klDiscoveries },
+    plate: { photo: kualaLumpurKampungBaru, after: 'lede' },
     lede: [
       'In the centre of Kuala Lumpur, Kampung Baru has been a Malay neighbourhood since the turn of the twentieth century. Its timber houses and tree-shaded lanes keep a village scale within sight of the city’s towers.',
     ],

@@ -10,6 +10,7 @@
  * The types are shared by every chapter's feature set (Perak: perakHeritage.ts; Kuala
  * Lumpur: kualaLumpurHeritage.ts); only Penang's features carry a 3D highlight.
  */
+import { penangFiveFootWay, type Photograph } from './photographs.ts';
 import type { RichText } from './story.ts';
 
 export interface HeritageSource {
@@ -36,6 +37,8 @@ export interface HeritageFeature {
   place: { label: string; text: string };
   body: RichText;
   sources: readonly HeritageSource[];
+  /** Optional documentary photograph shown in the open panel (photographs.ts). */
+  photo?: Photograph;
 }
 
 /** A Penang street feature, which the 3D street mirrors as a decorative highlight. */
@@ -91,6 +94,7 @@ export const penangFeatures: readonly PenangFeature[] = [
       '. These shaded public walkways give shelter from the heat and rain, and in George Town they remain a significant feature of the streetscape.',
     ],
     sources: [GTWHI_SHOPHOUSES, { ...SPECIAL_AREA_PLAN, locator: 'section A4.11.4, p. A4-22' }],
+    photo: penangFiveFootWay,
     highlight: 'walkway',
   },
   {

@@ -1,0 +1,221 @@
+/**
+ * Documentary photographs (Phase 6): metadata completeness, the figure's markup and
+ * attribution, where each plate sits in the story, and the optional photo in the Penang
+ * five-foot-way discovery.
+ */
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../App.tsx';
+import { penangFeatures } from '../../content/heritage.ts';
+import { klDiscoveries } from '../../content/kualaLumpurHeritage.ts';
+import { perakDiscoveries } from '../../content/perakHeritage.ts';
+import {
+  kualaLumpurKampungBaru,
+  penangFiveFootWay,
+  perakGuaKajang,
+  photographs,
+} from '../../content/photographs.ts';
+import { chapterContent } from '../../content/story.ts';
+import { featureStore } from '../../engine/featureStore.ts';
+import { DocumentaryPlate } from './DocumentaryPlate.tsx';
+
+afterEach(() => {
+  featureStore.select(null);
+  vi.unstubAllGlobals();
+});
+
+const CC_DEED = /^https:\/\/creativecommons\.org\/licenses\/(by|by-sa)\/\d\.\d\/$/;
+
+describe('photograph records', () => {
+  it('are complete for every photograph', () => {
+    expect(photographs).toHaveLength(4);
+    expect(new Set(photographs.map((photo) => photo.id)).size).toBe(4);
+    for (const photo of photographs) {
+      for (const field of ['alt', 'caption', 'title', 'credit', 'sourceName', 'changes'] as const) {
+        expect(photo[field].trim(), `${photo.id}.${field}`).not.toBe('');
+      }
+      expect(photo.sourceUrl).toMatch(/^https:\/\//);
+      expect(photo.licence.url).toMatch(CC_DEED);
+      expect(photo.licence.name).toMatch(/^CC BY(-SA)? \d\.\d$/);
+      expect(photo.width).toBeGreaterThan(0);
+      expect(photo.height).toBeGreaterThan(0);
+      // Every listed width is a local (Vite-managed) WebP, never an external URL.
+      const candidates = photo.srcSet.split(', ');
+      expect(candidates.length).toBeGreaterThanOrEqual(2);
+      for (const candidate of candidates) {
+        expect(candidate).toMatch(/\.webp \d+w$/);
+        expect(candidate).not.toMatch(/^https?:/);
+      }
+      expect(photo.srcSet).toContain(photo.src);
+    }
+  });
+
+  it('records the ShareAlike licence of the adapted Kuala Lumpur photograph', () => {
+    expect(kualaLumpurKampungBaru.licence.name).toBe('CC BY-SA 4.0');
+    expect(kualaLumpurKampungBaru.adaptationLicence).toEqual(kualaLumpurKampungBaru.licence);
+    for (const photo of photographs.filter((p) => p !== kualaLumpurKampungBaru)) {
+      expect(photo.licence.name).not.toContain('SA');
+    }
+  });
+
+  it('credits the Perak photograph as its source requires, and never as Gua Gunung Runtuh', () => {
+    expect(perakGuaKajang.credit).toBe('Alagappan Ramanathan (distributed via imaggeo.egu.eu)');
+    expect(perakGuaKajang.caption).toBe(
+      'Gua Kajang, a separate limestone rock shelter in the Lenggong Valley, Perak.',
+    );
+    const text = `${perakGuaKajang.alt} ${perakGuaKajang.caption} ${perakGuaKajang.title}`;
+    expect(text).not.toMatch(/Gunung Runtuh|Perak Man/i);
+  });
+});
+
+describe('DocumentaryPlate', () => {
+  it('is a figure with a responsive, lazy, dimensioned image', () => {
+    render(<DocumentaryPlate photo={perakGuaKajang} />);
+    const figure = screen.getByRole('figure', { name: perakGuaKajang.caption });
+    const image = within(figure).getByRole('img', { name: perakGuaKajang.alt });
+    expect(image).toHaveAttribute('src', perakGuaKajang.src);
+    expect(image).toHaveAttribute('srcset', perakGuaKajang.srcSet);
+    expect(image.getAttribute('sizes')).toBeTruthy();
+    expect(image).toHaveAttribute('width', '800');
+    expect(image).toHaveAttribute('height', '600');
+    expect(image).toHaveAttribute('loading', 'lazy');
+    expect(image).toHaveAttribute('decoding', 'async');
+  });
+
+  it('reserves its space and creates the image only once it nears the viewport', () => {
+    let notify: (entries: Partial<IntersectionObserverEntry>[]) => void = () => {};
+    const observe = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof notify, options: IntersectionObserverInit) {
+          notify = callback;
+          expect(options.rootMargin).toBe('75% 0px');
+        }
+        observe = observe;
+        disconnect = vi.fn();
+      },
+    );
+    const { container } = render(<DocumentaryPlate photo={perakGuaKajang} />);
+    const frame = container.querySelector<HTMLElement>('.plate__frame')!;
+    expect(frame.style.aspectRatio).toBe('800 / 600');
+    expect(observe).toHaveBeenCalledWith(frame);
+    expect(container.querySelector('img')).toBeNull();
+    // The caption and credit are there from the start.
+    expect(screen.getByRole('figure', { name: perakGuaKajang.caption })).toBeInTheDocument();
+
+    act(() => notify([{ isIntersecting: true }]));
+    expect(screen.getByRole('img', { name: perakGuaKajang.alt })).toHaveAttribute(
+      'loading',
+      'lazy',
+    );
+  });
+
+  it('shows the caption and a full credit with safe external links', () => {
+    const { container } = render(<DocumentaryPlate photo={kualaLumpurKampungBaru} />);
+    const caption = container.querySelector('figcaption');
+    expect(caption).toHaveTextContent('Kampung Baru, Kuala Lumpur · September 2010');
+    expect(caption).toHaveTextContent('by Elisa.rolle, Wikimedia Commons, CC BY-SA 4.0');
+    expect(caption).toHaveTextContent('This adapted image is licensed under CC BY-SA 4.0');
+
+    const source = screen.getByRole('link', { name: /Kampung Baru, Kuala Lumpur, 2010/ });
+    expect(source).toHaveAttribute('href', kualaLumpurKampungBaru.sourceUrl);
+    const licences = screen.getAllByRole('link', { name: /CC BY-SA 4\.0/ });
+    expect(licences).toHaveLength(2);
+    for (const link of [source, ...licences]) {
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.getAttribute('rel')).toContain('noopener');
+      expect(link.getAttribute('rel')).toContain('noreferrer');
+      expect(link).toHaveAccessibleName(expect.stringContaining('(opens in a new tab)'));
+    }
+    expect(licences[0]).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+  });
+
+  it('omits the adaptation sentence for photographs without ShareAlike', () => {
+    const { container } = render(<DocumentaryPlate photo={perakGuaKajang} />);
+    expect(container.querySelector('figcaption')).not.toHaveTextContent('adapted image');
+    expect(container.querySelector('figcaption')).toHaveTextContent(
+      'by Alagappan Ramanathan (distributed via imaggeo.egu.eu), Imaggeo, CC BY 3.0',
+    );
+  });
+});
+
+describe('plates in the story', () => {
+  it('places each main plate once, in its chapter, without moving the copy', () => {
+    render(<App />);
+    const penang = document.getElementById('penang')!;
+    const perak = document.getElementById('perak')!;
+    const kl = document.getElementById('kuala-lumpur')!;
+
+    // Penang and Kuala Lumpur: right after the chapter opening, before the features.
+    for (const [section, id] of [
+      [penang, 'photo-penang-shophouses'],
+      [kl, 'photo-kuala-lumpur-kampung-baru'],
+    ] as const) {
+      const plate = section.querySelector(`#${id}`)!;
+      expect(plate.previousElementSibling).toHaveClass('chapter-section__opening');
+      expect(plate.nextElementSibling).toHaveClass('features');
+    }
+
+    // Perak: directly after Beat 03 "Beneath the limestone", inside the beats grid.
+    const beat03 = within(perak).getByRole('article', { name: 'Beneath the limestone' });
+    expect(beat03.nextElementSibling).toHaveAttribute('id', 'photo-perak-gua-kajang');
+    expect(beat03.nextElementSibling).toHaveClass('plate--beside');
+
+    // Exactly the approved photographs, each once (the discovery photo stays closed).
+    expect(document.querySelectorAll('figure.plate')).toHaveLength(4);
+    for (const photo of photographs) {
+      expect(document.querySelectorAll(`#${photo.id}`)).toHaveLength(1);
+    }
+    // Every beat is still rendered, in order.
+    for (const chapter of [penang, perak, kl]) {
+      expect(within(chapter).getAllByRole('article')).toHaveLength(4);
+    }
+  });
+
+  it('keeps the plate content in step with the chapter config', () => {
+    expect(chapterContent.penang.plate?.after).toBe('lede');
+    expect(chapterContent['kuala-lumpur'].plate?.after).toBe('lede');
+    const after = chapterContent.perak.plate?.after;
+    expect(chapterContent.perak.beats.find((beat) => beat.id === after)?.heading).toBe(
+      'Beneath the limestone',
+    );
+  });
+});
+
+describe('the five-foot-way discovery photograph', () => {
+  it('is the only discovery with a photograph', () => {
+    const withPhoto = [...penangFeatures, ...perakDiscoveries, ...klDiscoveries].filter(
+      (feature) => feature.photo,
+    );
+    expect(withPhoto.map((feature) => feature.id)).toEqual(['feature-five-foot-way']);
+    expect(withPhoto[0]!.photo).toBe(penangFiveFootWay);
+  });
+
+  it('appears only while its panel is open, with keyboard close and focus return intact', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const penang = document.getElementById('penang')!;
+    const toggle = within(penang).getByRole('button', { name: 'The five-foot way' });
+    expect(document.getElementById('photo-penang-five-foot-way')).not.toBeVisible();
+
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    const panel = within(penang).getByRole('group', { name: 'The five-foot way' });
+    const figure = within(panel).getByRole('figure', { name: penangFiveFootWay.caption });
+    expect(within(figure).getByRole('img', { name: penangFiveFootWay.alt })).toHaveAttribute(
+      'loading',
+      'lazy',
+    );
+    // The sources and the Close button are still there, after the photograph.
+    expect(within(panel).getByRole('link', { name: /Shophouses/ })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /^Close/ })).toBeInTheDocument();
+
+    await user.keyboard('{Tab}');
+    await user.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+    expect(figure).not.toBeVisible();
+  });
+});

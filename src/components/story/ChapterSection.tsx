@@ -1,13 +1,16 @@
 import type { ChapterMeta } from '../../content/volume01.ts';
+import { Fragment } from 'react';
 import { PROVISIONAL_NOTE, type ChapterContent } from '../../content/story.ts';
 import { Beat } from './Beat.tsx';
 import { ChapterTitle } from './ChapterTitle.tsx';
+import { DocumentaryPlate } from './DocumentaryPlate.tsx';
 import { HeritageFeatures } from './HeritageFeatures.tsx';
 import { RichText } from './RichText.tsx';
 
 /**
  * A chapter of the story (`#penang`, `#perak`, `#kuala-lumpur`): title, lede, optional
- * heritage features and beats.
+ * documentary plate, optional heritage features and beats. The plate follows the opening
+ * (`after: 'lede'`) or sits beside the beat it names.
  * Identity comes from volume01.ts and copy from story.ts, so neither is duplicated here.
  * tabIndex={-1} lets navigation move focus here without adding a Tab stop.
  */
@@ -19,6 +22,7 @@ export function ChapterSection({
   content: ChapterContent;
 }) {
   const headingId = `${chapter.id}-title`;
+  const plate = content.plate;
   return (
     <section id={chapter.id} aria-labelledby={headingId} tabIndex={-1} className="chapter-section">
       <div className="chapter-section__opening">
@@ -28,6 +32,10 @@ export function ChapterSection({
         </p>
         {content.provisional ? <p className="provisional">{PROVISIONAL_NOTE}</p> : null}
       </div>
+
+      {plate?.after === 'lede' ? (
+        <DocumentaryPlate photo={plate.photo} className="plate--opening" />
+      ) : null}
 
       {content.features ? (
         <HeritageFeatures
@@ -39,7 +47,12 @@ export function ChapterSection({
 
       <div className="chapter-section__beats">
         {content.beats.map((beat) => (
-          <Beat key={beat.id} beat={beat} />
+          <Fragment key={beat.id}>
+            <Beat beat={beat} />
+            {plate?.after === beat.id ? (
+              <DocumentaryPlate photo={plate.photo} className="plate--beside" />
+            ) : null}
+          </Fragment>
         ))}
       </div>
     </section>
