@@ -10,5 +10,8 @@ import base from './playwright.config.ts';
 export default defineConfig({
   ...base,
   testMatch: '**/*.webkit.ts',
+  // One browser at a time: a parallel run on the development machine hit GPU-memory
+  // exhaustion (Direct3D OUT_OF_MEMORY, WebGL context loss); serial runs pass.
+  workers: 1,
   projects: [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }],
 });
