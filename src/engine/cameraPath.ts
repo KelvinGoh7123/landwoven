@@ -25,6 +25,7 @@ import {
   type FadeWindow,
   type Vec3,
 } from '../content/cameraPath.ts';
+import { KL_CITY } from '../content/kualaLumpur.ts';
 import { PENANG_STREET } from '../content/penang.ts';
 import { PERAK_LANDSCAPE } from '../content/perak.ts';
 
@@ -148,6 +149,18 @@ export function perakVisibility(progress: number, discrete = false): number {
   if (!Number.isFinite(progress)) return 0;
   if (discrete) return Math.floor(progress) === 2 ? 1 : 0;
   return rangeVisibility(progress, PERAK_LANDSCAPE.visible);
+}
+
+/**
+ * Opacity of the Kuala Lumpur village and skyline (0 to 1): it rises as the camera
+ * leaves the Perak valley, holds through the chapter and dissolves as the camera rises
+ * towards the epilogue. In discrete (reduced-motion) mode it is shown for the Kuala
+ * Lumpur section and hidden otherwise.
+ */
+export function klVisibility(progress: number, discrete = false): number {
+  if (!Number.isFinite(progress)) return 0;
+  if (discrete) return Math.floor(progress) === 3 ? 1 : 0;
+  return rangeVisibility(progress, KL_CITY.visible);
 }
 
 export interface Framing {

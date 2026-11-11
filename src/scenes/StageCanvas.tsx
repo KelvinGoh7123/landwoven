@@ -34,6 +34,7 @@ import {
 } from '../content/cameraPath.ts';
 import {
   frameForAspect,
+  klVisibility,
   penangVisibility,
   perakVisibility,
   sampleCamera,
@@ -52,6 +53,7 @@ import {
 // Chapter environments are their own chunks, loaded once the stage is up.
 const PenangStreet = lazy(() => import('./penang/PenangStreet.tsx'));
 const PerakLandscape = lazy(() => import('./perak/PerakLandscape.tsx'));
+const KualaLumpurCity = lazy(() => import('./kuala-lumpur/KualaLumpurCity.tsx'));
 
 export interface StageCanvasProps {
   reducedMotion: boolean;
@@ -238,12 +240,14 @@ function CameraRig({
   threshold,
   penang,
   perak,
+  kl,
 }: {
   reducedMotion: boolean;
   fade: FadeUniform;
   threshold: OpacityUniform;
   penang: OpacityUniform;
   perak: OpacityUniform;
+  kl: OpacityUniform;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const invalidate = useThree((state) => state.invalidate);
@@ -262,11 +266,12 @@ function CameraRig({
       threshold.set(thresholdVisibility(progress, reducedMotion));
       penang.set(penangVisibility(progress, reducedMotion));
       perak.set(perakVisibility(progress, reducedMotion));
+      kl.set(klVisibility(progress, reducedMotion));
       invalidate();
     };
     apply();
     return scrollStore.subscribeProgress(apply);
-  }, [camera, invalidate, reducedMotion, fade, threshold, penang, perak]);
+  }, [camera, invalidate, reducedMotion, fade, threshold, penang, perak, kl]);
 
   useFrame((state) => {
     const { size } = state;
@@ -295,6 +300,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
   const threshold = useMemo(() => createOpacityUniform(), []);
   const penang = useMemo(() => createOpacityUniform(), []);
   const perak = useMemo(() => createOpacityUniform(), []);
+  const kl = useMemo(() => createOpacityUniform(), []);
 
   return (
     <Canvas
@@ -328,6 +334,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
         threshold={threshold}
         penang={penang}
         perak={perak}
+        kl={kl}
       />
       <Thread fade={fade} detail={quality} />
       <Threshold fade={fade} opacity={threshold} detail={quality} />
@@ -336,6 +343,9 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
       </Suspense>
       <Suspense fallback={null}>
         <PerakLandscape opacity={perak} detail={quality} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <KualaLumpurCity opacity={kl} detail={quality} />
       </Suspense>
     </Canvas>
   );

@@ -8,7 +8,8 @@
  *
  * The tier only changes rendering cost (pixel density and geometry detail). Every tier
  * renders the same journey: the woven thread, the three knots, the hero → Penang
- * arcade, the Penang street and the Perak valley, along the same camera path. Reduced motion is
+ * arcade, the Penang street, the Perak valley and the Kuala Lumpur village and skyline,
+ * along the same camera path. Reduced motion is
  * independent of the tier.
  *
  * Development / testing override: add `?quality=low|standard|high` to the URL. It's read
@@ -57,6 +58,22 @@ export interface QualitySettings {
     towerRings: number;
     surfaceDetail: 1 | 2 | 3;
   };
+  /**
+   * Kuala Lumpur village and skyline. Every tier keeps every house, tree and tower with
+   * its roof form and setbacks; lower tiers drop secondary geometry:
+   * - houseDetail: 1 corner posts only; 2 adds middle posts and front steps; 3 adds a
+   *   full post grid, roof ridge caps and veranda balustrades.
+   * - towerDetail: 1 square plans; 2 cuts the chamfered corners; 3 adds podiums and
+   *   tower crowns (the flat roof otherwise).
+   * - groundSegments: grid resolution of the village ground and its lanes.
+   * - treeSides: facets around each tree canopy.
+   */
+  kualaLumpur: {
+    houseDetail: 1 | 2 | 3;
+    towerDetail: 1 | 2 | 3;
+    groundSegments: number;
+    treeSides: number;
+  };
 }
 
 /**
@@ -78,6 +95,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
       towerRings: 6,
       surfaceDetail: 1,
     },
+    kualaLumpur: { houseDetail: 1, towerDetail: 1, groundSegments: 12, treeSides: 4 },
   },
   standard: {
     dprCap: 1.25,
@@ -92,6 +110,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
       towerRings: 10,
       surfaceDetail: 2,
     },
+    kualaLumpur: { houseDetail: 2, towerDetail: 2, groundSegments: 18, treeSides: 6 },
   },
   high: {
     dprCap: 1.5,
@@ -106,6 +125,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
       towerRings: 14,
       surfaceDetail: 3,
     },
+    kualaLumpur: { houseDetail: 3, towerDetail: 3, groundSegments: 26, treeSides: 8 },
   },
 };
 

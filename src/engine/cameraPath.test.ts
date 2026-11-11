@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cameraPoses } from '../content/cameraPath.ts';
 import {
+  klVisibility,
   penangVisibility,
   perakVisibility,
   sampleCamera,
@@ -90,5 +91,16 @@ describe('sampleCamera', () => {
       expect(Math.min(penangVisibility(p), perakVisibility(p))).toBeLessThan(0.5);
     }
     expect([1.99, 2, 2.99, 3].map((p) => perakVisibility(p, true))).toEqual([0, 1, 1, 0]);
+  });
+
+  it('shows the Kuala Lumpur city after the Perak valley and gone by the epilogue', () => {
+    expect(klVisibility(2.5)).toBe(0); // held Perak pose
+    expect(klVisibility(3.5)).toBe(1); // held Kuala Lumpur pose
+    expect(klVisibility(4.5)).toBe(0); // held epilogue pose
+    // Never both at full strength: Perak is mostly gone before the city is fully in.
+    for (let p = 2.5; p <= 3.5; p += 0.05) {
+      expect(Math.min(perakVisibility(p), klVisibility(p))).toBeLessThan(0.5);
+    }
+    expect([2.99, 3, 3.99, 4].map((p) => klVisibility(p, true))).toEqual([0, 1, 1, 0]);
   });
 });

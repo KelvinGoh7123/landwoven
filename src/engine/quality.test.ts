@@ -51,6 +51,10 @@ describe('QUALITY settings', () => {
         q.perak.ridgeSegmentsPerUnit * q.perak.ridgeRows,
         q.perak.towerSides * q.perak.towerRings,
         q.perak.surfaceDetail,
+        q.kualaLumpur.houseDetail,
+        q.kualaLumpur.towerDetail,
+        q.kualaLumpur.groundSegments,
+        q.kualaLumpur.treeSides,
       ];
     };
     const [low, standard, high] = QUALITY_TIERS.map(cost);
