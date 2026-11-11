@@ -61,18 +61,22 @@ export interface QualitySettings {
   /**
    * Kuala Lumpur village and skyline. Every tier keeps every house, tree and tower with
    * its roof form and setbacks; lower tiers drop secondary geometry:
-   * - houseDetail: 1 corner posts only; 2 adds middle posts and front steps; 3 adds a
-   *   full post grid, roof ridge caps and veranda balustrades.
+   * - houseDetail: 1 corner posts only; 2 adds middle posts, front steps, roof ridge
+   *   caps and veranda balustrades; 3 adds a full post grid.
    * - towerDetail: 1 square plans; 2 cuts the chamfered corners; 3 adds podiums and
    *   tower crowns (the flat roof otherwise).
    * - groundSegments: grid resolution of the village ground and its lanes.
    * - treeSides: facets around each tree canopy.
+   * - surfaceDetail: procedural material layers (Step 5.2, cityMaterial.ts): 1 keeps the
+   *   materials, openings and tower floors; 2 adds boards, roof courses and ribs,
+   *   mullions and fins, footings and balusters; 3 adds shutters and pane variation.
    */
   kualaLumpur: {
     houseDetail: 1 | 2 | 3;
     towerDetail: 1 | 2 | 3;
     groundSegments: number;
     treeSides: number;
+    surfaceDetail: 1 | 2 | 3;
   };
 }
 
@@ -95,7 +99,13 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
       towerRings: 6,
       surfaceDetail: 1,
     },
-    kualaLumpur: { houseDetail: 1, towerDetail: 1, groundSegments: 12, treeSides: 4 },
+    kualaLumpur: {
+      houseDetail: 1,
+      towerDetail: 1,
+      groundSegments: 12,
+      treeSides: 4,
+      surfaceDetail: 1,
+    },
   },
   standard: {
     dprCap: 1.25,
@@ -110,7 +120,13 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
       towerRings: 10,
       surfaceDetail: 2,
     },
-    kualaLumpur: { houseDetail: 2, towerDetail: 2, groundSegments: 18, treeSides: 6 },
+    kualaLumpur: {
+      houseDetail: 2,
+      towerDetail: 2,
+      groundSegments: 18,
+      treeSides: 6,
+      surfaceDetail: 2,
+    },
   },
   high: {
     dprCap: 1.5,
@@ -125,7 +141,13 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
       towerRings: 14,
       surfaceDetail: 3,
     },
-    kualaLumpur: { houseDetail: 3, towerDetail: 3, groundSegments: 26, treeSides: 8 },
+    kualaLumpur: {
+      houseDetail: 3,
+      towerDetail: 3,
+      groundSegments: 26,
+      treeSides: 8,
+      surfaceDetail: 3,
+    },
   },
 };
 

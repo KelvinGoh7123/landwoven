@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KL_CITY } from '../../content/kualaLumpur.ts';
 import { QUALITY, QUALITY_TIERS } from '../../engine/quality.ts';
-import { buildCity } from './city.ts';
+import { buildCity, SURFACE } from './city.ts';
 
 describe('buildCity', () => {
   const built = QUALITY_TIERS.map((tier) => buildCity(QUALITY[tier].kualaLumpur));
@@ -41,5 +41,50 @@ describe('buildCity', () => {
     expect(new Set(KL_CITY.houses.map((house) => house.ground))).toEqual(
       new Set(['posts', 'enclosed']),
     );
+  });
+
+  it('describes every face for the procedural materials, deterministically', () => {
+    const kindsOf = (tier: (typeof QUALITY_TIERS)[number]) => {
+      const { geometry } = buildCity(QUALITY[tier].kualaLumpur);
+      const surface = geometry.getAttribute('aSurface');
+      const face = geometry.getAttribute('aFace');
+      const position = geometry.getAttribute('position');
+      expect(surface.itemSize).toBe(4);
+      expect(face.itemSize).toBe(2);
+      expect(surface.count).toBe(position.count);
+      expect(face.count).toBe(position.count);
+      const kinds = new Set<number>();
+      for (let i = 0; i < surface.count; i += 1) {
+        kinds.add(surface.getX(i));
+        // Across-face coordinates stay within the face; up-face coordinates within 0..1.
+        expect(Math.abs(surface.getZ(i))).toBeLessThanOrEqual(face.getX(i) + 1e-6);
+        expect(surface.getW(i)).toBeGreaterThanOrEqual(0);
+        expect(surface.getW(i)).toBeLessThanOrEqual(1);
+      }
+      const arrays = [surface.array, face.array].map((array) => Array.from(array));
+      geometry.dispose();
+      return { kinds, arrays };
+    };
+    const low = kindsOf('low');
+    const high = kindsOf('high');
+    // Same input, same surfaces: nothing random.
+    expect(kindsOf('high').arrays).toEqual(high.arrays);
+    // Timber boards both ways, plaster, both roofings, glass and concrete in every tier.
+    for (const { kinds } of [low, high]) {
+      for (const kind of [
+        SURFACE.boardsHorizontal,
+        SURFACE.boardsVertical,
+        SURFACE.plaster,
+        SURFACE.tile,
+        SURFACE.sheet,
+        SURFACE.glass,
+        SURFACE.concrete,
+      ]) {
+        expect(kinds).toContain(kind);
+      }
+    }
+    // Veranda balustrades are secondary geometry, left out on Low.
+    expect(low.kinds).not.toContain(SURFACE.rail);
+    expect(high.kinds).toContain(SURFACE.rail);
   });
 });

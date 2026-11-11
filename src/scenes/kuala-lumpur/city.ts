@@ -1,12 +1,22 @@
 /**
- * Kuala Lumpur city geometry (Phase 5 Step 5.1): the village houses, trees, ground and
- * lanes, and the modern towers beyond them, as one indexed geometry with RGBA vertex
+ * Kuala Lumpur city geometry (Phase 5 Steps 5.1–5.2): the village houses, trees, ground
+ * and lanes, and the modern towers beyond them, as one indexed geometry with RGBA vertex
  * colours, built once per visit and per quality tier. Nothing here runs while scrolling.
  *
  * Every form is procedural and deterministic (no randomness), so each tier and each
  * visit produce the same city; tiers only add or drop secondary geometry. Vertex alpha
  * lets the village ground and the tower feet dissolve into the night instead of ending
  * at hard edges. See content/kualaLumpur.ts for the layout and references.
+ *
+ * Step 5.2 gives every wall, roof plane and tower face its own vertices with a surface
+ * description (see `SURFACE`), which cityMaterial.ts turns into boards, openings, roof
+ * courses and façade rhythm in the colour pass:
+ * - `aSurface` (vec4): kind, variant, s, v. `s` runs across the face (world units from
+ *   its centre; along the ridge on a roof slope) and `v` up it (0 at its foot, 1 at its
+ *   top; eave to ridge on a roof). The variant is a house's weathering (0 to 1) or a
+ *   tower's façade type.
+ * - `aFace` (vec2): the face's half-width (so openings keep clear of its corners), and a
+ *   role: which walls carry windows and the door, or a tower's bay width.
  */
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from 'three';
 import {
@@ -19,7 +29,7 @@ import type { ToneMix } from '../../content/perak.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import { colors } from '../../styles/tokens.ts';
 
-type Detail = QualitySettings['kualaLumpur'];
+type Detail = Omit<QualitySettings['kualaLumpur'], 'surfaceDetail'>;
 type Point = readonly [number, number, number];
 
 const C = KL_CITY;
@@ -32,6 +42,7 @@ const T = {
   timber: tone(C.tones.timber),
   posts: tone(C.tones.posts),
   roof: tone(C.tones.roof),
+  sheet: tone(C.tones.sheet),
   plaster: tone(C.tones.plaster),
   ground: tone(C.tones.ground),
   lane: tone(C.tones.lane),
@@ -41,20 +52,64 @@ const T = {
   crown: tone(C.tones.crown),
 };
 
+/** Surface kinds, the first component of `aSurface` (see cityMaterial.ts). */
+export const SURFACE = {
+  plain: 0,
+  boardsHorizontal: 1,
+  boardsVertical: 2,
+  plaster: 3,
+  tile: 4,
+  sheet: 5,
+  timber: 6,
+  rail: 7,
+  glass: 8,
+  concrete: 9,
+} as const;
+export type SurfaceKind = (typeof SURFACE)[keyof typeof SURFACE];
+
+/** Wall roles, the second component of `aFace` on house walls. */
+export const ROLE = { none: 0, windows: 1, door: 2, footing: 3 } as const;
+
+const FACADE = { curtain: 0, banded: 1, ribbed: 2 } as const;
+
+interface Surface {
+  kind: SurfaceKind;
+  variant?: number;
+  /** Role for each side face, in order (the third is the front, towards +w). */
+  roles?: readonly [number, number, number, number];
+}
+
+const PLAIN: Surface = { kind: SURFACE.plain };
+
 const smooth = (edge0: number, edge1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 };
 
-/** Collects vertices (position, RGBA colour) and triangles for one merged geometry. */
+const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** Collects vertices (position, RGBA colour, surface) and triangles for one geometry. */
 class Builder {
   positions: number[] = [];
   colours: number[] = [];
+  surfaces: number[] = [];
+  faces: number[] = [];
   indices: number[] = [];
 
-  vertex([x, y, z]: Point, colour: Color, alpha = 1) {
+  vertex(
+    [x, y, z]: Point,
+    colour: Color,
+    alpha = 1,
+    surface: Surface = PLAIN,
+    s = 0,
+    v = 0,
+    span = 0,
+    role = 0,
+  ) {
     this.positions.push(x, y, z);
     this.colours.push(colour.r, colour.g, colour.b, alpha);
+    this.surfaces.push(surface.kind, surface.variant ?? 0, s, v);
+    this.faces.push(span, role);
     return this.positions.length / 3 - 1;
   }
 
@@ -67,32 +122,59 @@ class Builder {
   }
 
   /**
-   * A closed six-sided solid from eight corners (bottom ring then top ring, in order
-   * around), without its underside, which is never seen.
+   * One upright face with its own vertices, from its bottom edge (b0 → b1) to its top
+   * edge (t0 above b0, t1 above b1): `s` runs across it from its centre, `v` up it.
    */
-  solid(corners: readonly Point[], colour: Color, alpha = 1) {
-    const v = corners.map((corner) => this.vertex(corner, colour, alpha));
-    const [b0, b1, b2, b3, t0, t1, t2, t3] = v as [
-      number,
-      number,
-      number,
-      number,
-      number,
-      number,
-      number,
-      number,
+  face(
+    [b0, b1, t1, t0]: readonly [Point, Point, Point, Point],
+    [bottom, top]: readonly [Color, Color],
+    [bottomAlpha, topAlpha]: readonly [number, number],
+    surface: Surface,
+    role = 0,
+  ) {
+    const half = distance(b0, b1) / 2;
+    this.quad(
+      this.vertex(b0, bottom, bottomAlpha, surface, -half, 0, half, role),
+      this.vertex(b1, bottom, bottomAlpha, surface, half, 0, half, role),
+      this.vertex(t1, top, topAlpha, surface, half, 1, half, role),
+      this.vertex(t0, top, topAlpha, surface, -half, 1, half, role),
+    );
+  }
+
+  /**
+   * A closed six-sided solid from eight corners (bottom ring then top ring, in order
+   * around), without its underside, which is never seen. Each face has its own vertices.
+   */
+  solid(corners: readonly Point[], colour: Color, alpha = 1, surface: Surface = PLAIN) {
+    const [b0, b1, b2, b3, t0, t1, t2, t3] = corners as [
+      Point,
+      Point,
+      Point,
+      Point,
+      Point,
+      Point,
+      Point,
+      Point,
     ];
-    this.quad(b0, b1, t1, t0);
-    this.quad(b1, b2, t2, t1);
-    this.quad(b2, b3, t3, t2);
-    this.quad(b3, b0, t0, t3);
-    this.quad(t0, t1, t2, t3);
+    const ring: readonly [Point, Point, Point, Point][] = [
+      [b0, b1, t1, t0],
+      [b1, b2, t2, t1],
+      [b2, b3, t3, t2],
+      [b3, b0, t0, t3],
+    ];
+    ring.forEach((corners4, index) =>
+      this.face(corners4, [colour, colour], [alpha, alpha], surface, surface.roles?.[index] ?? 0),
+    );
+    const top = [t0, t1, t2, t3].map((p) => this.vertex(p, colour, alpha, surface, 0, 1));
+    this.quad(top[0] as number, top[1] as number, top[2] as number, top[3] as number);
   }
 
   geometry() {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(this.colours, 4));
+    geometry.setAttribute('aSurface', new Float32BufferAttribute(this.surfaces, 4));
+    geometry.setAttribute('aFace', new Float32BufferAttribute(this.faces, 2));
     geometry.setIndex(this.indices);
     geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
@@ -122,6 +204,7 @@ function box(
   [w0, w1]: readonly [number, number],
   colour: Color,
   alpha = 1,
+  surface: Surface = PLAIN,
 ) {
   b.solid(
     [
@@ -136,6 +219,7 @@ function box(
     ],
     colour,
     alpha,
+    surface,
   );
 }
 
@@ -143,10 +227,12 @@ function box(
  * A pitched roof over a rectangle (half-widths `hu` across and `hw` along the ridge),
  * from the eaves at `eave` to the ridge at `ridge`. A long gable roof keeps its ridge to
  * the ends and shows timber gable panels; a hipped (limas) roof slopes on all four sides.
+ * Each roof plane has its own vertices: `s` runs along the eave, `v` from eave to ridge.
  */
 function roof(
   b: Builder,
   at: Frame,
+  spec: HouseSpec,
   form: 'long' | 'limas',
   hu: number,
   hw: number,
@@ -155,28 +241,44 @@ function roof(
   w0 = 0,
 ) {
   const ridgeHalf = form === 'long' ? hw : Math.max(0.04, hw - hu * 0.85);
-  const e = [
-    at(-hu, eave, w0 - hw),
-    at(hu, eave, w0 - hw),
-    at(hu, eave, w0 + hw),
-    at(-hu, eave, w0 + hw),
-  ];
-  const [e0, e1, e2, e3] = e.map((p) => b.vertex(p, T.roof)) as [number, number, number, number];
-  const r0 = b.vertex(at(0, ridge, w0 - ridgeHalf), T.roof);
-  const r1 = b.vertex(at(0, ridge, w0 + ridgeHalf), T.roof);
-  b.quad(e0, r0, r1, e3); // slope towards -u
-  b.quad(e1, e2, r1, r0); // slope towards +u
+  const surface: Surface = {
+    kind: spec.roofing === 'sheet' ? SURFACE.sheet : SURFACE.tile,
+    variant: spec.weathering,
+  };
+  const colour = spec.roofing === 'sheet' ? T.sheet : T.roof;
+  const V = (u: number, y: number, w: number, s: number, v: number, span: number) =>
+    b.vertex(at(u, y, w0 + w), colour, 1, surface, s, v, span);
+  // The two long slopes (towards -u and +u): `s` along the ridge.
+  for (const side of [-1, 1]) {
+    const e0 = V(side * hu, eave, -hw, -hw, 0, hw);
+    const e1 = V(side * hu, eave, hw, hw, 0, hw);
+    const r1 = V(0, ridge, ridgeHalf, ridgeHalf, 1, hw);
+    const r0 = V(0, ridge, -ridgeHalf, -ridgeHalf, 1, hw);
+    if (side < 0) b.quad(e0, r0, r1, e1);
+    else b.quad(e1, r1, r0, e0);
+  }
   if (form === 'limas') {
-    b.tri(e0, e1, r0);
-    b.tri(e2, e3, r1);
+    // Hipped ends: `s` across the end.
+    for (const end of [-1, 1]) {
+      b.tri(
+        V(-hu, eave, end * hw, -hu, 0, hu),
+        V(hu, eave, end * hw, hu, 0, hu),
+        V(0, ridge, end * ridgeHalf, 0, 1, hu),
+      );
+    }
   } else {
-    // Timber gable panels at both ends, just inside the roof edge.
+    // Timber gable panels at both ends, just inside the roof edge (boards, no openings).
+    const boards: Surface = {
+      kind: spec.cladding === 'vertical' ? SURFACE.boardsVertical : SURFACE.boardsHorizontal,
+      variant: spec.weathering,
+    };
     for (const end of [-1, 1]) {
       const w = w0 + end * (hw - 0.015);
+      const u = hu * 0.92;
       b.tri(
-        b.vertex(at(-hu * 0.92, eave, w), T.timber),
-        b.vertex(at(hu * 0.92, eave, w), T.timber),
-        b.vertex(at(0, ridge - 0.02, w), T.timber),
+        b.vertex(at(-u, eave, w), T.timber, 1, boards, -u, 0, u),
+        b.vertex(at(u, eave, w), T.timber, 1, boards, u, 0, u),
+        b.vertex(at(0, ridge - 0.02, w), T.timber, 1, boards, 0, 0, u),
       );
     }
   }
@@ -184,6 +286,11 @@ function roof(
 }
 
 const POST = 0.026;
+const POSTS: Surface = {
+  kind: SURFACE.timber,
+  roles: [ROLE.footing, ROLE.footing, ROLE.footing, ROLE.footing],
+};
+const TIMBER: Surface = { kind: SURFACE.timber };
 
 /** Posts under a raised floor, on a grid of `columns` across by `rows` along. */
 function posts(
@@ -199,7 +306,7 @@ function posts(
     const u = columns === 1 ? 0 : -hu + (2 * hu * i) / (columns - 1);
     for (let j = 0; j < rows; j += 1) {
       const w = rows === 1 ? (w0 + w1) / 2 : w0 + ((w1 - w0) * j) / (rows - 1);
-      box(b, at, [u - POST, u + POST], [0, top], [w - POST, w + POST], T.posts);
+      box(b, at, [u - POST, u + POST], [0, top], [w - POST, w + POST], T.posts, 1, POSTS);
     }
   }
 }
@@ -216,28 +323,40 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
   const eave = floor + spec.wall;
   const overhang = 0.07;
   const level = detail.houseDetail;
+  const { windows, door } = ROLE;
 
-  // Ground floor: open posts (more of them on higher tiers), or enclosed and plastered.
+  // Ground floor: open posts (more of them on higher tiers), or enclosed and plastered,
+  // with its own windows and the front door.
   if (spec.ground === 'posts') {
     const inset = hu - POST;
     const [columns, rows] = level === 1 ? [2, 2] : level === 2 ? [2, 3] : [3, 3];
     posts(b, at, inset, [-hw + POST, hw - POST], floor, columns, rows);
   } else {
-    box(b, at, [-hu, hu], [0, floor], [-hw, hw], T.plaster);
+    box(b, at, [-hu, hu], [0, floor], [-hw, hw], T.plaster, 1, {
+      kind: SURFACE.plaster,
+      variant: spec.weathering,
+      roles: [windows, windows, door, windows],
+    });
   }
 
-  // Main floor: timber walls under the roof.
-  box(b, at, [-hu, hu], [floor, eave], [-hw, hw], T.timber);
+  // Main floor: timber walls under the roof, with windows; a raised house's front wall
+  // has its door (up the steps or from the veranda).
+  box(b, at, [-hu, hu], [floor, eave], [-hw, hw], T.timber, 1, {
+    kind: spec.cladding === 'vertical' ? SURFACE.boardsVertical : SURFACE.boardsHorizontal,
+    variant: spec.weathering,
+    roles: [windows, windows, spec.ground === 'posts' ? door : windows, windows],
+  });
   const ridgeHalf = roof(
     b,
     at,
+    spec,
     spec.roof,
     hu + overhang,
     hw + overhang,
     eave,
     eave + spec.roofHeight,
   );
-  if (level === 3) {
+  if (level >= 2) {
     // Ridge cap along the top of the roof.
     const y = eave + spec.roofHeight;
     box(
@@ -247,6 +366,8 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
       [y - 0.012, y + 0.02],
       [-ridgeHalf - 0.01, ridgeHalf + 0.01],
       T.posts,
+      1,
+      TIMBER,
     );
   }
 
@@ -258,17 +379,28 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
     const vFloor = Math.max(0.06, floor - 0.05);
     const vEave = vFloor + spec.wall * 0.78;
     const vRidge = vEave + spec.roofHeight * 0.55;
-    box(b, at, [-vu, vu], [vFloor - 0.03, vFloor], [front, front + depth], T.timber);
+    box(b, at, [-vu, vu], [vFloor - 0.03, vFloor], [front, front + depth], T.timber, 1, TIMBER);
     if (spec.ground === 'posts') {
       posts(b, at, vu - POST, [front + depth - POST, front + depth - POST], vFloor - 0.03, 2, 1);
     }
-    roof(b, at, 'long', vu + 0.05, (depth + 0.1) / 2, vEave, vRidge, front + depth / 2 + 0.02);
-    if (level === 3) {
+    roof(
+      b,
+      at,
+      spec,
+      'long',
+      vu + 0.05,
+      (depth + 0.1) / 2,
+      vEave,
+      vRidge,
+      front + depth / 2 + 0.02,
+    );
+    if (level >= 2) {
       // Low balustrade around the open sides of the veranda.
       const rail: readonly [number, number] = [vFloor, vFloor + 0.08];
-      box(b, at, [-vu, vu], rail, [front + depth - 0.02, front + depth], T.timber);
-      box(b, at, [-vu, -vu + 0.02], rail, [front, front + depth], T.timber);
-      box(b, at, [vu - 0.02, vu], rail, [front, front + depth], T.timber);
+      const RAIL: Surface = { kind: SURFACE.rail };
+      box(b, at, [-vu, vu], rail, [front + depth - 0.02, front + depth], T.timber, 1, RAIL);
+      box(b, at, [-vu, -vu + 0.02], rail, [front, front + depth], T.timber, 1, RAIL);
+      box(b, at, [vu - 0.02, vu], rail, [front, front + depth], T.timber, 1, RAIL);
     }
   }
 
@@ -289,6 +421,8 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
         at(-0.07, top, start),
       ],
       T.posts,
+      1,
+      TIMBER,
     );
   }
 }
@@ -432,11 +566,13 @@ function plan(spec: TowerSpec, detail: Detail): [number, number][] {
 const TOWER_TONE_HEIGHT = 5;
 /** Opacity at a tower's foot, so it rises out of the night rather than standing on it. */
 const FOOT_ALPHA = 0.3;
+const CONCRETE: Surface = { kind: SURFACE.concrete };
 
 /**
  * A modern tower: straight shafts stepping in at its setbacks, darker and fading into
  * the night at its foot, with a flat roof or (on the high tier) a simple crown and a
- * podium at its base.
+ * podium at its base. Each façade face carries the tower's façade type and bay width;
+ * setback ledges, crowns and the podium are concrete.
  */
 function tower(b: Builder, spec: TowerSpec, detail: Detail) {
   const at = frame(spec.x, spec.z, spec.facing);
@@ -450,6 +586,7 @@ function tower(b: Builder, spec: TowerSpec, detail: Detail) {
   const stops = [0, ...spec.setbacks.map(([share]) => share * spec.height), spec.height];
   const scales = [1, ...spec.setbacks.map(([, scale]) => scale)];
   const slant = detail.towerDetail === 3 && spec.crown === 'slant';
+  const glass: Surface = { kind: SURFACE.glass, variant: FACADE[spec.facade] };
 
   for (let s = 0; s < scales.length; s += 1) {
     const y0 = stops[s] as number;
@@ -459,19 +596,24 @@ function tower(b: Builder, spec: TowerSpec, detail: Detail) {
     // A slanted crown lifts one side of the top ring.
     const lift = (u: number) =>
       last && slant ? (u / (spec.width / 2) + 1) * spec.width * 0.35 : 0;
-    const bottom = outline.map(([u, w]) =>
-      b.vertex(at(u * scale, y0, w * scale), colourAt(y0), alphaAt(y0)),
-    );
-    const top = outline.map(([u, w]) =>
-      b.vertex(at(u * scale, y1 + lift(u * scale), w * scale), colourAt(y1), alphaAt(y1)),
-    );
+    const bottom = outline.map(([u, w]) => at(u * scale, y0, w * scale));
+    const top = outline.map(([u, w]) => at(u * scale, y1 + lift(u * scale), w * scale));
+    const shade: readonly [Color, Color] = [colourAt(y0), colourAt(y1)];
+    const fade: readonly [number, number] = [alphaAt(y0), alphaAt(y1)];
     for (let j = 0; j < n; j += 1) {
       const next = (j + 1) % n;
-      b.quad(bottom[j] as number, bottom[next] as number, top[next] as number, top[j] as number);
+      b.face(
+        [bottom[j] as Point, bottom[next] as Point, top[next] as Point, top[j] as Point],
+        shade,
+        fade,
+        glass,
+        spec.bay,
+      );
     }
-    // Roof or setback ledge: a fan over the top of this shaft.
+    // Roof or setback ledge: a concrete fan over the top of this shaft.
+    const ledge = top.map((p) => b.vertex(p, shade[1], fade[1], CONCRETE, 0, 1));
     for (let j = 1; j < n - 1; j += 1)
-      b.tri(top[0] as number, top[j] as number, top[j + 1] as number);
+      b.tri(ledge[0] as number, ledge[j] as number, ledge[j + 1] as number);
   }
 
   if (detail.towerDetail < 3) return;
@@ -488,14 +630,42 @@ function tower(b: Builder, spec: TowerSpec, detail: Detail) {
     [-spec.depth * 0.62, spec.depth * 0.62],
     T.towerFoot,
     FOOT_ALPHA + 0.15,
+    CONCRETE,
   );
   if (spec.crown === 'step') {
-    box(b, at, [-hu * 0.62, hu * 0.62], [H, H + 0.32], [-hw * 0.62, hw * 0.62], T.crown);
-    box(b, at, [-hu * 0.32, hu * 0.32], [H + 0.32, H + 0.58], [-hw * 0.32, hw * 0.32], T.crown);
+    box(
+      b,
+      at,
+      [-hu * 0.62, hu * 0.62],
+      [H, H + 0.32],
+      [-hw * 0.62, hw * 0.62],
+      T.crown,
+      1,
+      CONCRETE,
+    );
+    box(
+      b,
+      at,
+      [-hu * 0.32, hu * 0.32],
+      [H + 0.32, H + 0.58],
+      [-hw * 0.32, hw * 0.32],
+      T.crown,
+      1,
+      CONCRETE,
+    );
   } else if (spec.crown === 'fin') {
-    box(b, at, [-0.035, 0.035], [H, H + 0.9], [-hw * 0.55, hw * 0.55], T.crown);
+    box(b, at, [-0.035, 0.035], [H, H + 0.9], [-hw * 0.55, hw * 0.55], T.crown, 1, CONCRETE);
   } else if (spec.crown === 'flat') {
-    box(b, at, [-hu * 0.45, hu * 0.45], [H, H + 0.14], [-hw * 0.45, hw * 0.45], T.crown);
+    box(
+      b,
+      at,
+      [-hu * 0.45, hu * 0.45],
+      [H, H + 0.14],
+      [-hw * 0.45, hw * 0.45],
+      T.crown,
+      1,
+      CONCRETE,
+    );
   }
 }
 

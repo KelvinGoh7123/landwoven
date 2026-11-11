@@ -55,6 +55,7 @@ describe('QUALITY settings', () => {
         q.kualaLumpur.towerDetail,
         q.kualaLumpur.groundSegments,
         q.kualaLumpur.treeSides,
+        q.kualaLumpur.surfaceDetail,
       ];
     };
     const [low, standard, high] = QUALITY_TIERS.map(cost);

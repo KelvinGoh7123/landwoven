@@ -54,6 +54,12 @@ export interface HouseSpec {
   roof: RoofForm;
   /** A lower veranda (serambi) across the front gable end. */
   veranda: boolean;
+  /** Timber wall boards laid horizontally or vertically. */
+  cladding: 'horizontal' | 'vertical';
+  /** Roof covering: clay-toned tiles, or muted corrugated metal sheet. */
+  roofing: 'tile' | 'sheet';
+  /** How weathered the timber is: 0 renewed, 1 long-weathered. */
+  weathering: number;
 }
 
 /** A crown on top of a tower (decorative silhouette only, never a real building's). */
@@ -73,6 +79,13 @@ export interface TowerSpec {
   /** Setbacks: [share of the height where it steps in, plan scale above it]. */
   setbacks: readonly (readonly [number, number])[];
   crown: CrownForm;
+  /**
+   * Façade: a glass curtain wall with thin floor lines, horizontal concrete bands between
+   * glazed floors, or vertical concrete fins between narrow glazed bays.
+   */
+  facade: 'curtain' | 'banded' | 'ribbed';
+  /** Width of one glazed bay, world units (smaller is a denser façade). */
+  bay: number;
 }
 
 /** A clump of village trees: centre, radius and height of the canopy. */
@@ -125,6 +138,9 @@ export const KL_CITY = {
       roofHeight: 0.38,
       roof: 'long',
       veranda: true,
+      cladding: 'horizontal',
+      roofing: 'tile',
+      weathering: 0.7,
     },
     {
       x: -4.1,
@@ -138,6 +154,9 @@ export const KL_CITY = {
       roofHeight: 0.3,
       roof: 'limas',
       veranda: false,
+      cladding: 'vertical',
+      roofing: 'sheet',
+      weathering: 0.5,
     },
     {
       x: -4.9,
@@ -151,6 +170,9 @@ export const KL_CITY = {
       roofHeight: 0.36,
       roof: 'long',
       veranda: true,
+      cladding: 'horizontal',
+      roofing: 'sheet',
+      weathering: 0.2,
     },
     {
       x: -2.9,
@@ -164,6 +186,9 @@ export const KL_CITY = {
       roofHeight: 0.34,
       roof: 'long',
       veranda: false,
+      cladding: 'vertical',
+      roofing: 'tile',
+      weathering: 0.8,
     },
     {
       x: -6.2,
@@ -177,6 +202,9 @@ export const KL_CITY = {
       roofHeight: 0.32,
       roof: 'limas',
       veranda: true,
+      cladding: 'horizontal',
+      roofing: 'tile',
+      weathering: 0.4,
     },
     {
       x: -4.8,
@@ -190,6 +218,9 @@ export const KL_CITY = {
       roofHeight: 0.34,
       roof: 'long',
       veranda: false,
+      cladding: 'vertical',
+      roofing: 'sheet',
+      weathering: 0.15,
     },
     {
       x: -7.1,
@@ -203,6 +234,9 @@ export const KL_CITY = {
       roofHeight: 0.32,
       roof: 'long',
       veranda: true,
+      cladding: 'vertical',
+      roofing: 'sheet',
+      weathering: 0.9,
     },
     {
       x: -0.1,
@@ -216,6 +250,9 @@ export const KL_CITY = {
       roofHeight: 0.34,
       roof: 'limas',
       veranda: true,
+      cladding: 'horizontal',
+      roofing: 'tile',
+      weathering: 0.6,
     },
   ] as readonly HouseSpec[],
   trees: [
@@ -242,6 +279,8 @@ export const KL_CITY = {
       chamfer: false,
       setbacks: [],
       crown: 'flat',
+      facade: 'banded',
+      bay: 0.22,
     },
     {
       x: -10.8,
@@ -253,6 +292,8 @@ export const KL_CITY = {
       chamfer: true,
       setbacks: [[0.7, 0.82]],
       crown: 'step',
+      facade: 'curtain',
+      bay: 0.16,
     },
     {
       x: -8.6,
@@ -267,6 +308,8 @@ export const KL_CITY = {
         [0.8, 0.72],
       ],
       crown: 'fin',
+      facade: 'ribbed',
+      bay: 0.14,
     },
     {
       x: -12.6,
@@ -278,6 +321,8 @@ export const KL_CITY = {
       chamfer: false,
       setbacks: [],
       crown: 'flat',
+      facade: 'banded',
+      bay: 0.2,
     },
     {
       x: -12.4,
@@ -292,6 +337,8 @@ export const KL_CITY = {
         [0.86, 0.7],
       ],
       crown: 'step',
+      facade: 'curtain',
+      bay: 0.18,
     },
     {
       x: -14.6,
@@ -303,6 +350,8 @@ export const KL_CITY = {
       chamfer: false,
       setbacks: [[0.8, 0.82]],
       crown: 'slant',
+      facade: 'banded',
+      bay: 0.24,
     },
     {
       x: -10.2,
@@ -317,6 +366,8 @@ export const KL_CITY = {
         [0.75, 0.74],
       ],
       crown: 'fin',
+      facade: 'ribbed',
+      bay: 0.17,
     },
     {
       x: -7.2,
@@ -328,6 +379,8 @@ export const KL_CITY = {
       chamfer: false,
       setbacks: [[0.75, 0.84]],
       crown: 'flat',
+      facade: 'curtain',
+      bay: 0.15,
     },
     {
       x: -17.0,
@@ -339,6 +392,8 @@ export const KL_CITY = {
       chamfer: true,
       setbacks: [],
       crown: 'flat',
+      facade: 'banded',
+      bay: 0.2,
     },
     {
       x: -13.8,
@@ -353,6 +408,8 @@ export const KL_CITY = {
         [0.84, 0.72],
       ],
       crown: 'step',
+      facade: 'curtain',
+      bay: 0.2,
     },
     {
       x: -6.0,
@@ -364,6 +421,8 @@ export const KL_CITY = {
       chamfer: false,
       setbacks: [],
       crown: 'slant',
+      facade: 'ribbed',
+      bay: 0.18,
     },
   ] as readonly TowerSpec[],
   /** Restrained tones from the Kuala Lumpur palette (timber, roofs, glass) and the night. */
@@ -379,6 +438,42 @@ export const KL_CITY = {
     towerFoot: { base: 'kl-night', toward: 'kl-glass', amount: 0.38 } as ToneMix,
     towerTop: { base: 'kl-glass', toward: 'kl-dome', amount: 0.15 } as ToneMix,
     crown: { base: 'kl-glass', toward: 'kl-dome', amount: 0.35 } as ToneMix,
+    /** Corrugated metal roofing: the glass blue muted towards the earth tone. */
+    sheet: { base: 'kl-glass', toward: 'kl-river', amount: 0.72 } as ToneMix,
+    /** Window and door openings: dark, recessed. */
+    opening: { base: 'kl-night', toward: 'kl-river', amount: 0.3 } as ToneMix,
+    /** Tower structure (floor slabs, fins, frames, ledges) and post footings. */
+    concrete: { base: 'kl-dome', toward: 'kl-night', amount: 0.5 } as ToneMix,
+    /** Weathered timber turns towards this grey-brown. */
+    weathered: { base: 'kl-river', toward: 'kl-night', amount: 0.25 } as ToneMix,
+  },
+  /**
+   * Procedural surface detail (Step 5.2), in world units: drawn in the colour pass from
+   * each face's own coordinates, with no textures or extra draw calls. See
+   * scenes/kuala-lumpur/cityMaterial.ts.
+   */
+  surface: {
+    /** Spacing of horizontal weatherboards, and of vertical boards. */
+    boardHorizontal: 0.032,
+    boardVertical: 0.045,
+    /** House windows: spacing along a wall, half-width, and band (share of wall height). */
+    windowSpacing: 0.24,
+    windowHalf: 0.036,
+    windowBand: [0.3, 0.78] as const,
+    /** Modernised (plastered) ground floors: fewer, wider windows. */
+    plasterWindowSpacing: 0.34,
+    plasterWindowHalf: 0.065,
+    plasterWindowBand: [0.36, 0.74] as const,
+    /** Door half-width and height (share of wall height), on the front wall. */
+    doorHalf: 0.048,
+    doorTop: 0.86,
+    /** Roof tile courses, and corrugation pitch of metal sheet. */
+    tileCourse: 0.034,
+    corrugation: 0.04,
+    /** Veranda baluster spacing. */
+    baluster: 0.032,
+    /** Tower floor-to-floor height. */
+    floor: 0.36,
   },
   /**
    * Scroll progress over which the city fades in (as the camera leaves the Perak valley,

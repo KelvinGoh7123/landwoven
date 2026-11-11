@@ -1,7 +1,8 @@
 /**
- * Kuala Lumpur (Chapter 03) environment (Phase 5 Step 5.1 blockout): a small group of
- * Malay village houses beside the thread, with a modern skyline rising beyond them. See
- * content/kualaLumpur.ts for the layout and references, and city.ts for the geometry.
+ * Kuala Lumpur (Chapter 03) environment (Phase 5 Steps 5.1–5.2): a small group of Malay
+ * village houses beside the thread, with a modern skyline rising beyond them. See
+ * content/kualaLumpur.ts for the layout and references, city.ts for the geometry and
+ * cityMaterial.ts for the procedural materials (colour pass only).
  *
  * Like the Perak valley, the whole city is one merged geometry, built once per visit and
  * tier, drawn with a depth-only pre-pass and a flat-shaded colour pass: two draw calls.
@@ -26,6 +27,7 @@ import { KL_CITY } from '../../content/kualaLumpur.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import type { OpacityUniform } from '../stageMaterials.ts';
 import { buildCity } from './city.ts';
+import { withCitySurfaces } from './cityMaterial.ts';
 
 const f = (value: number) => value.toFixed(3);
 
@@ -60,7 +62,7 @@ export default function KualaLumpurCity({
 }) {
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const { houseDetail, towerDetail, groundSegments, treeSides } = detail.kualaLumpur;
+  const { houseDetail, towerDetail, groundSegments, treeSides, surfaceDetail } = detail.kualaLumpur;
 
   const city = useMemo(() => {
     const { geometry } = buildCity({ houseDetail, towerDetail, groundSegments, treeSides });
@@ -77,7 +79,11 @@ export default function KualaLumpurCity({
       // only the nearest surface.
       forceSinglePass: true,
     });
-    material.onBeforeCompile = fade;
+    material.defines = { KL_DETAIL: surfaceDetail };
+    material.onBeforeCompile = (shader) => {
+      withCitySurfaces(shader);
+      fade(shader);
+    };
     // Depth only, where the city is substantially visible (vertex alpha included, so the
     // faded ground and tower feet never hide the thread). Transparent, so it sorts after
     // the thread.
@@ -102,7 +108,7 @@ export default function KualaLumpurCity({
         depth.dispose();
       },
     };
-  }, [houseDetail, towerDetail, groundSegments, treeSides, opacity]);
+  }, [houseDetail, towerDetail, groundSegments, treeSides, surfaceDetail, opacity]);
 
   useEffect(() => () => city.dispose(), [city]);
   // The chunk arrives after the first frames; draw once it is in the scene.
