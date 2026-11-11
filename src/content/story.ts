@@ -1,6 +1,6 @@
 /**
  * Volume 01 story content (Phase 1 Step 7; Penang finalised in Phase 3; Perak aligned
- * with the Lenggong Valley in Phase 4).
+ * with the Lenggong Valley in Phase 4; Kuala Lumpur aligned with Kampung Baru in Phase 5).
  *
  * Editorial copy that follows the beats in PROJECT_PLAN.md §3, factual but brief.
  * Chapters still marked `provisional` show the development note; their final text and
@@ -39,7 +39,7 @@ export const PROVISIONAL_NOTE =
 
 export const hero = {
   lede: [
-    'A scroll-driven journey along one gold thread, through three places on the Malay Peninsula: an island port, an ancient valley of forest and limestone, and a city at a river confluence.',
+    'A scroll-driven journey along one gold thread, through three places on the Malay Peninsula: an island port, an ancient valley of forest and limestone, and a Malay village among a capital’s towers.',
   ] as RichText,
   route: 'Penang · Perak · Kuala Lumpur',
   cta: 'Begin the journey',
@@ -145,34 +145,50 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
       },
     ],
   },
+  /*
+   * Kuala Lumpur sources: S. R. Ju, S. Omar and Y. E. Ko, "Modernization of the Vernacular
+   * Malay House in Kampong Bharu, Kuala Lumpur", JAABE 11(1), 2012
+   * (https://doi.org/10.3130/jaabe.11.95), for the "new village" reserved for Malays, the
+   * houses from the 1900s that still stand and their transformation between traditional and
+   * modern forms; R. Ahmad, A. S. Azmi, R. Roslan and N. Z. Harun, "Balancing tradition and
+   * development: preserving the skyline of Kampung Baru Urban Village, Kuala Lumpur", Built
+   * Environment Journal 23(2), 2026 (https://ir.uitm.edu.my/id/eprint/146209/), for its
+   * late-19th-century origin, its standing among the oldest surviving Malay urban villages,
+   * the traditional-, balanced- and modern-dominant skylines and the "living" rather than
+   * static heritage; Prasarana, "Timeless and Enduring: The Unique Charm of Kampung Baru"
+   * (https://www.prasarana.com.my/mobiliti/timeless-and-enduring-the-unique-charm-of-kampung-baru/)
+   * for the shaded lanes. The sources date the founding between 1897 and 1900, so the copy
+   * says "the turn of the twentieth century". The scene is a stylised interpretation: its
+   * houses and towers are not identifiable buildings.
+   */
   'kuala-lumpur': {
     provisional: true,
     lede: [
-      'The capital began where two rivers meet. From a tin-mining settlement it rose into a city where old arches and new towers share the same skyline.',
+      'In the centre of Kuala Lumpur, Kampung Baru has been a Malay neighbourhood since the turn of the twentieth century. Its timber houses and tree-shaded lanes keep a village scale within sight of the city’s towers.',
     ],
     beats: [
       {
         id: 'kl-confluence',
         eyebrow: 'Beat 01',
-        heading: 'The muddy confluence',
+        heading: 'A village in the city',
         body: [
-          'The name Kuala Lumpur is usually translated as "muddy confluence", for the meeting of the Klang and Gombak rivers where the settlement began in the mid-nineteenth century.',
+          'Kampung Baru, the “new village”, took shape as a settlement reserved for Malays. Researchers count it among the oldest surviving Malay urban villages in a city that has grown up all around it.',
         ],
       },
       {
         id: 'kl-old-city',
         eyebrow: 'Beat 02',
-        heading: 'The old city',
+        heading: 'Houses that change',
         body: [
-          'Colonial-era buildings along the river combine brick, arcades, arches and domes in an architectural style drawn from many traditions.',
+          'Many Malay houses built in the 1900s still stand here. Over time their roofs, walls and pillars have been altered and modernised, into forms that sit between the traditional and the modern.',
         ],
       },
       {
         id: 'kl-ascent',
         eyebrow: 'Beat 03',
-        heading: 'The ascent',
+        heading: 'A rising skyline',
         body: [
-          'As night falls, glass towers rise above the old centre and their windows light up one by one.',
+          'High-rise towers now ring the neighbourhood. On some streets the low village roofline still leads; on others, new development dominates and older houses become fragments of the view.',
         ],
       },
       {
@@ -180,7 +196,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
         eyebrow: 'Beat 04',
         heading: 'Between two worlds',
         body: [
-          'Old domes in the foreground, new towers behind: a single view that holds the city’s past and present together.',
+          'Recent research describes Kampung Baru as a living cultural landscape rather than a static heritage site. What it keeps as it grows remains a question for its residents, its planners and the city.',
         ],
       },
     ],
@@ -190,7 +206,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
 export const epilogue = {
   heading: 'The threads braid together',
   body: [
-    'Three places, three colours of thread: the indigo of a Penang dusk, the jade of the Perak mist and the tungsten light of Kuala Lumpur at night. Woven together, they form a single cord.',
+    'Three places, three colours of thread: the indigo of a Penang dusk, the jade of the Perak mist and the tungsten light of Kuala Lumpur. Woven together, they form a single cord.',
   ] as RichText,
   next: 'Volume 02 is in preparation.',
   colophon: [
