@@ -473,7 +473,8 @@
     .memory__label,
     .epilogue__tagline,
     .epilogue__return,
-    .epilogue__colophon > div
+    .epilogue__colophon > div,
+    .plate--memory .plate__caption
   ) {
     --scrim-color: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
     inline-size: fit-content;
@@ -1218,6 +1219,30 @@
   .plate--memory .plate__credit {
     padding-block-start: var(--space-3);
     border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  /*
+   * Unframed, the caption and credit would sit directly on the Stage (the 3D thread runs
+   * behind the memories from 64rem), so they take the standard text scrim. It is drawn
+   * on a layer beneath all of the story (z-index -1 in the main layer, still above the
+   * Stage) rather than on the caption itself: in the grids a later block's feather would
+   * otherwise paint over the place label above it, the photograph and the gold rule.
+   */
+  .plate--memory .plate__caption {
+    position: relative;
+    inline-size: auto;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .plate--memory .plate__caption::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--scrim-color);
+    box-shadow: 0 0 var(--space-5) var(--space-4) var(--scrim-color);
+    pointer-events: none;
   }
 
   /*

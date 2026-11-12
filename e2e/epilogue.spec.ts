@@ -101,6 +101,48 @@ for (const [width, height] of [
   }
 }
 
+/*
+ * On desktop the 3D thread runs behind the memories, so their unframed captions and
+ * credits must carry the text scrim (regression: Phase 6 integrated review). It is drawn
+ * beneath the whole story layer (z-index -1 in <main>'s stacking context, no closer one
+ * in between), so it hides the Stage without dimming any label, photograph or rule.
+ */
+for (const [width, height] of [
+  [1024, 768],
+  [1440, 900],
+] as const) {
+  test(`${width}px: memory captions are scrimmed against the Stage, beneath the story`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openStory(page, '#epilogue');
+    await toEpilogue(page);
+    const layers = await page.locator('#epilogue figcaption').evaluateAll((captions) =>
+      captions.map((caption) => {
+        const scrim = getComputedStyle(caption, '::before');
+        // The nearest ancestor that forms a stacking context must be <main> itself.
+        let context = caption.parentElement;
+        while (context) {
+          const style = getComputedStyle(context);
+          if (
+            style.zIndex !== 'auto' ||
+            style.isolation === 'isolate' ||
+            style.opacity !== '1' ||
+            style.transform !== 'none'
+          )
+            break;
+          context = context.parentElement;
+        }
+        return {
+          scrim: scrim.backgroundColor !== 'rgba(0, 0, 0, 0)' && scrim.boxShadow !== 'none',
+          beneath: scrim.zIndex === '-1' && context?.tagName === 'MAIN',
+        };
+      }),
+    );
+    expect(layers).toEqual(Array(3).fill({ scrim: true, beneath: true }));
+  });
+}
+
 test('Kuala Lumpur → epilogue: header and page background change in step', async ({ page }) => {
   await openStory(page, '#kuala-lumpur');
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'kuala-lumpur');
