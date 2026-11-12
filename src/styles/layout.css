@@ -427,26 +427,117 @@
   }
 
   /*
-   * The opening and the epilogue on tablets and phones: there the camera's views run the
-   * 3D thread (or the static fallback wave) straight through the hero's strand artwork
-   * and the epilogue's memories, so the Stage stays out of sight in those two sections and
-   * fades between them and the chapters (instantly under reduced motion). Only its
-   * visibility changes: the scene, camera and renderer carry on. On wider screens the 3D
-   * thread runs beside both compositions and stays visible.
+   * The Stage in the opening and the epilogue, where artwork on the page carries the thread.
+   * Only its visibility changes (the scene, camera and renderer carry on), with a slow-in,
+   * slow-out fade between these sections and the chapters (instant under reduced motion).
+   *
+   * - Tablets and phones (below 64rem): the camera's views would run the 3D thread (or the
+   *   static fallback wave) straight through the hero's strand artwork and the epilogue's
+   *   memories, so the Stage stays out of sight in both sections.
+   * - Wider screens, the opening: the 3D thread takes over from the hero's woven thread
+   *   (firstThread.ts; the scroll-driven handover below). The static fallback wave does not:
+   *   without WebGL there is no 3D thread to hand over to, and the wave would cross the
+   *   woven thread.
+   * - Wider screens, the epilogue (Phase 6): the 3D thread gives way to the Woven Memory
+   *   motif (the scroll-driven handover below; otherwise it fades out as the epilogue becomes
+   *   the current section), so the 3D line never runs beside the closing knot, the colophon
+   *   or the footer. It returns the same way on scrolling back into Kuala Lumpur.
    */
   .stage__fallback {
     transition: opacity var(--dur-slow) var(--ease-out-silk);
   }
 
+  :root[data-chapter] .stage__canvas,
+  :root[data-chapter] .stage__fallback,
+  :root[data-palette='epilogue'] .stage__canvas,
+  :root[data-palette] .stage__fallback {
+    transition: opacity var(--dur-cinematic) var(--ease-weave);
+  }
+
+  :root[data-palette='epilogue'] .stage__canvas,
+  :root[data-palette] .stage__fallback {
+    opacity: 0;
+  }
+
   @media (width < 64rem) {
-    /* A slow-in, slow-out return, so the scene emerges with the chapter, not at once. */
     .stage__canvas,
     .stage__fallback {
       transition: opacity var(--dur-cinematic) var(--ease-weave);
     }
 
-    :root[data-palette] .stage__canvas,
-    :root[data-palette] .stage__fallback {
+    :root[data-palette] .stage__canvas {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Wider screens, where scroll-driven animations are supported: the handovers follow the
+   * scroll itself (so they scrub and reverse with it) rather than a timed fade.
+   * - Opening: the hero's woven thread is the only thread on the first screen. The 3D
+   *   thread emerges from the dark lower right as the hero scrolls away and the braid
+   *   leaves the view, never as a second line beside it.
+   * - Epilogue: the 3D thread stays through the epilogue's title and yields only as the
+   *   Woven Memory motif rises into its place, so the thread is handed on, not dropped,
+   *   and is gone before the two could cross.
+   * Each applies only within its section, and both are already complete at the section's
+   * edge, so nothing jumps when the palette changes. They change opacity only, so the opening
+   * handover also applies under reduced motion; the epilogue's does not, because there the
+   * camera jumps straight to its overview, and the instant handover above stays.
+   * Without support (or with JavaScript off) the rules above apply as they are.
+   */
+  @supports (animation-timeline: view()) {
+    :root {
+      timeline-scope: --opening, --memories;
+    }
+
+    .hero {
+      view-timeline: --opening block;
+    }
+
+    .epilogue__memories {
+      view-timeline: --memories block;
+    }
+
+    @media (width >= 64rem) {
+      :root[data-palette='opening'] .stage[data-state='ready'] .stage__canvas,
+      :root[data-palette='epilogue']:not([data-motion='reduced'])
+        .stage[data-state='ready']
+        .stage__canvas {
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+      }
+
+      :root[data-palette='opening'] .stage[data-state='ready'] .stage__canvas {
+        animation-name: stage-emerge;
+        animation-timeline: --opening;
+        animation-range: exit 0% exit 35%;
+      }
+
+      :root[data-palette='epilogue']:not([data-motion='reduced'])
+        .stage[data-state='ready']
+        .stage__canvas {
+        animation-name: stage-yield;
+        animation-timeline: --memories;
+        animation-range: cover 10vh cover 40vh;
+      }
+    }
+  }
+
+  @keyframes stage-emerge {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes stage-yield {
+    from {
+      opacity: 1;
+    }
+    to {
       opacity: 0;
     }
   }

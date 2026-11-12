@@ -83,6 +83,52 @@ test.describe('mobile (390px)', () => {
   });
 });
 
+/*
+ * Wide screens (Phase 6, thread continuity): the hero's woven thread is the only thread on
+ * the first screen; the 3D thread emerges as the hero scrolls away, runs through the
+ * chapters, and yields to the epilogue's Woven Memory motif as it rises into view (so it
+ * never runs beside the closing knot or the footer), returning on the way back. Both
+ * handovers follow the scroll position (CSS scroll-driven animations).
+ */
+test('1440px: the 3D thread takes over from the opening and yields to the epilogue', async ({
+  page,
+}) => {
+  await openStory(page);
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-state', 'ready');
+  const canvasOpacity = () =>
+    page.evaluate(() =>
+      Number(getComputedStyle(document.querySelector('.stage__canvas')!).opacity),
+    );
+  const scrollToEl = (selector: string, block: ScrollLogicalPosition) =>
+    page.evaluate(
+      ([selector, block]) =>
+        document.querySelector(selector)!.scrollIntoView({ behavior: 'instant', block }),
+      [selector, block] as const,
+    );
+  await expect.poll(canvasOpacity).toBe(0);
+
+  await scrollToEl('#penang', 'start');
+  await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
+  await expect.poll(canvasOpacity).toBe(1);
+
+  // The epilogue's title is current, the motif still below: the 3D thread is still there.
+  await scrollToEl('#epilogue-title', 'center');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
+  await expect.poll(canvasOpacity).toBe(1);
+
+  await scrollToEl('.epilogue__memories', 'start');
+  await expect.poll(canvasOpacity).toBe(0);
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  await expect.poll(canvasOpacity).toBe(0);
+
+  await scrollToEl('#kuala-lumpur', 'start');
+  await expect(page.locator('html')).toHaveAttribute('data-chapter', 'kuala-lumpur');
+  await expect.poll(canvasOpacity).toBe(1);
+
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(canvasOpacity).toBe(0);
+});
+
 test('opening → Penang: header and page background change in step at every frame', async ({
   page,
 }) => {

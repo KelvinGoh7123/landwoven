@@ -1,4 +1,4 @@
-import { FIRST_THREAD, KNOT, VIEW_H, VIEW_W } from './firstThread.ts';
+import { FIRST_THREAD, KNOT, LEAVE, VIEW_H, VIEW_W } from './firstThread.ts';
 
 /**
  * "The First Thread": three strands, one under each destination name, gather at a knot
@@ -25,8 +25,8 @@ export function FirstThread() {
         <linearGradient
           id="first-thread-leave"
           gradientUnits="userSpaceOnUse"
-          x1={VIEW_W * 0.7}
-          x2={VIEW_W}
+          x1={LEAVE.from}
+          x2={LEAVE.to}
         >
           <stop offset="0" className="first-thread__stop" />
           <stop offset="1" className="first-thread__stop first-thread__stop--clear" />

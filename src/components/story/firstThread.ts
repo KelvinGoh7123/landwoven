@@ -5,6 +5,17 @@
  *
  * Pure and deterministic: the paths are computed once, at module load, in the SVG's own
  * user units (VIEW_W × VIEW_H). Nothing animates.
+ *
+ * The handoff to the 3D thread (Phase 6): on wide screens the Stage's thread enters
+ * beyond the lower-right corner of this artwork, rising away to the right at a slope of
+ * about −0.45 (measured from 1024 × 768 to 1440 × 1000: its faint near end lies at about
+ * x 620–760, y 230–275 in these units). So the woven thread dips below the artwork (the
+ * SVG overflows visibly) and turns upwards along that line, fading out short of it. Where
+ * scroll-driven animations are supported, the 3D thread is hidden on the first screen and
+ * emerges there as the hero scrolls away (layout.css), so this is the only thread at first
+ * and the eye carries it across; otherwise both show, the woven thread stopping short. The
+ * two layers share no coordinate system (the artwork follows the layout, the 3D thread the
+ * camera's framing), so the handoff is an optical one, never a crossing.
  */
 
 export const VIEW_W = 640;
@@ -18,13 +29,23 @@ export const STRAND_X = [VIEW_W / 6, VIEW_W / 2, (VIEW_W * 5) / 6] as const;
 /** The knot where the three strands gather. */
 export const KNOT: Point = [VIEW_W / 2, 92];
 
-/** Centre line of the woven thread, from the knot to the lower-right edge. */
+/**
+ * Centre line of the woven thread, from the knot, dipping just below the artwork, to where
+ * it turns up along the 3D thread past the lower-right corner.
+ */
 const WEAVE: readonly [Point, Point, Point, Point] = [
   KNOT,
-  [VIEW_W / 2, 150],
-  [VIEW_W * 0.58, 196],
-  [VIEW_W, 222],
+  [VIEW_W / 2, 172],
+  [VIEW_W * 0.84, 300],
+  [VIEW_W + 20, 248],
 ];
+
+/**
+ * Where the woven thread fades out (x, user units): it is gone just before the 3D
+ * thread's faint near end, so the two never overlap into a fork or a crossing at any
+ * width, while the turn upwards carries the eye across the short gap.
+ */
+export const LEAVE = { from: VIEW_W - 90, to: VIEW_W + 10 } as const;
 
 const TWISTS = 4.5;
 /** Ply offset from the centre line, growing slightly as the thread comes closer. */
