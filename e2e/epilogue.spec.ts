@@ -1,0 +1,219 @@
+/**
+ * The epilogue, "The Woven Memory" (Phase 6): its photographs load only as it approaches,
+ * it never scrolls sideways (standard and 200% text), it keeps the ink palette in step
+ * with the header from Kuala Lumpur, it stays complete without WebGL and with reduced
+ * motion, and "Return to the Beginning" brings the reader back to the opening.
+ */
+import type { Page } from '@playwright/test';
+import { expect, openStory, test } from './fixtures.ts';
+
+/**
+ * The memories in story order (the exact alt text and credits are checked against the
+ * photograph records in Epilogue.test.tsx; WebP imports cannot load here).
+ */
+const MEMORIES = [
+  { id: 'photo-penang-shophouses', place: 'Penang' },
+  { id: 'photo-perak-gua-kajang', place: 'Perak' },
+  { id: 'photo-kuala-lumpur-kampung-baru', place: 'Kuala Lumpur' },
+];
+
+const MEMORY_PHOTOS = /(penang-shophouses|perak-gua-kajang|kuala-lumpur-kampung-baru)-\d+/;
+
+async function setTextSize(page: Page, standard: number) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.enable');
+  await cdp.send('Page.setFontSizes', {
+    fontSizes: { standard, fixed: Math.round((standard * 13) / 16) },
+  });
+}
+
+async function toEpilogue(page: Page) {
+  await page.locator('#epilogue').scrollIntoViewIfNeeded();
+  await page.locator('.memories').scrollIntoViewIfNeeded();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
+}
+
+/** Elements of the epilogue and footer that reach past the right edge, and the page overflow. */
+async function overflow(page: Page) {
+  return page.evaluate(() => ({
+    page: document.documentElement.scrollWidth - innerWidth,
+    wide: [...document.querySelectorAll('#epilogue *, footer *')]
+      .filter((el) => el.getBoundingClientRect().right > innerWidth + 0.5)
+      .map((el) => el.className.toString() || el.tagName),
+  }));
+}
+
+/** The three memory figures show their images, alt text and credits. */
+async function expectMemories(page: Page) {
+  const figures = page.locator('#epilogue figure.plate--memory');
+  await expect(figures).toHaveCount(3);
+  for (const [index, figure] of (await figures.all()).entries()) {
+    const photo = MEMORIES[index]!;
+    await figure.scrollIntoViewIfNeeded();
+    await expect(figure).toHaveAttribute('id', `memory-${photo.id}`);
+    await expect(figure.locator('figcaption')).toContainText(photo.place);
+    await expect(figure.locator('figcaption')).toContainText('Photo:');
+    const image = figure.locator('img');
+    // A real description: a full sentence, not the caption repeated.
+    const alt = (await image.getAttribute('alt')) ?? '';
+    expect(alt.length).toBeGreaterThan(60);
+    expect(await figure.locator('.plate__text').textContent()).not.toBe(alt);
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(figure.locator('figcaption a[rel~="license"]').first()).toBeVisible();
+  }
+}
+
+test('memory photographs load only as the epilogue approaches', async ({ page }) => {
+  const requested: string[] = [];
+  page.on('request', (r) => MEMORY_PHOTOS.test(r.url()) && requested.push(r.url()));
+  await openStory(page);
+  await page.waitForLoadState('networkidle');
+  // At the opening, no photograph at all has been asked for.
+  expect(requested).toEqual([]);
+  await expect(page.locator('#epilogue img')).toHaveCount(0);
+
+  await toEpilogue(page);
+  await expectMemories(page);
+  await expect(page.locator('#epilogue img')).toHaveCount(3);
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [360, 740],
+  [390, 844],
+  [768, 1024],
+  [1024, 768],
+  [1440, 900],
+] as const) {
+  for (const text of [16, 32]) {
+    test(`${width}px, ${text === 16 ? 'standard' : '200%'} text: no sideways scroll`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      if (text !== 16) await setTextSize(page, text);
+      await openStory(page, '#epilogue');
+      await toEpilogue(page);
+      await page.locator('footer').scrollIntoViewIfNeeded();
+      expect(await overflow(page)).toEqual({ page: 0, wide: [] });
+    });
+  }
+}
+
+test('Kuala Lumpur → epilogue: header and page background change in step', async ({ page }) => {
+  await openStory(page, '#kuala-lumpur');
+  await expect(page.locator('html')).toHaveAttribute('data-chapter', 'kuala-lumpur');
+  const mismatches = await page.evaluate(async () => {
+    const root = document.documentElement;
+    const header = document.querySelector('header')!;
+    document.getElementById('epilogue')!.scrollIntoView({ behavior: 'instant' });
+    const found: string[] = [];
+    const end = performance.now() + 1200; // > --dur-slow
+    while (performance.now() < end) {
+      const page = getComputedStyle(root).backgroundColor;
+      const bar = getComputedStyle(header).backgroundColor;
+      if (page !== bar) found.push(`${page} vs ${bar}`);
+      await new Promise(requestAnimationFrame);
+    }
+    return found;
+  });
+  expect(mismatches, 'frames where the header and page backgrounds differ').toEqual([]);
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
+  await expect(page.locator('html')).toHaveAttribute('data-palette-transition', 'blend');
+  // Settles on ink (#14110F), the opening's palette.
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor))
+    .toBe('rgb(20, 17, 15)');
+});
+
+test('Return to the Beginning: hash, focus, palette and history', async ({ page }) => {
+  await openStory(page, '#epilogue');
+  // Focusing the link scrolls it into view (smoothly): let that settle, as it would
+  // between a reader's Tab and Enter, so it cannot overrun the navigation.
+  const settled = async () => {
+    const y = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(150);
+    return (await page.evaluate(() => scrollY)) === y;
+  };
+  const back = page.getByRole('link', { name: 'Return to the Beginning' });
+  await expect(back).toHaveAttribute('href', '#hero');
+  await back.focus();
+  await expect.poll(settled).toBe(true);
+  expect(await back.evaluate((el) => getComputedStyle(el).outlineStyle), 'visible focus').not.toBe(
+    'none',
+  );
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#hero$/);
+  await expect(page.locator('#hero')).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'opening');
+  // Back at the top: the wordmark below the header, on the first screen.
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        scrollY: Math.round(scrollY),
+        top: Math.round(document.querySelector('.hero__title')!.getBoundingClientRect().top),
+      })),
+    )
+    .toEqual({ scrollY: 0, top: expect.any(Number) });
+  const top = await page.evaluate(
+    () => document.querySelector('.hero__title')!.getBoundingClientRect().top,
+  );
+  expect(top).toBeGreaterThan(0);
+  expect(top).toBeLessThan(450);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/#epilogue$/);
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the epilogue is complete, and its palette swaps without a transition', async ({ page }) => {
+    await openStory(page, '#kuala-lumpur');
+    await toEpilogue(page);
+    await expectMemories(page);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).transitionDuration),
+    ).toMatch(/^0s|^0\.0+1s|^1e-/);
+  });
+});
+
+test.describe('without WebGL (mobile)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('the static fallback steps aside and the epilogue is complete', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        ...rest: unknown[]
+      ) {
+        return /webgl/.test(type)
+          ? null
+          : (original as (...a: unknown[]) => unknown).call(this, type, ...rest);
+      } as typeof original;
+    });
+    await openStory(page);
+    await expect(page.getByTestId('stage')).toHaveAttribute('data-state', 'fallback');
+    await toEpilogue(page);
+    await expectMemories(page);
+    // The stacked layout: the thread sweeps into the rule and out of it onto the closing
+    // knot; the row drawings are hidden.
+    await expect(page.locator('svg.woven-memory--arrive.woven-memory--column')).toBeVisible();
+    await expect(page.locator('svg.woven-memory--close.woven-memory--column')).toBeVisible();
+    for (const row of await page.locator('svg.woven-memory--row').all()) {
+      await expect(row).toBeHidden();
+    }
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Number(getComputedStyle(document.querySelector('.stage__fallback')!).opacity),
+        ),
+      )
+      .toBe(0);
+    expect(await overflow(page)).toEqual({ page: 0, wide: [] });
+  });
+});

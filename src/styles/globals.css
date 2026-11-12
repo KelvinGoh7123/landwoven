@@ -34,10 +34,10 @@
 
   /*
    * Palette swaps. Text colour never animates, and the background only blends between two
-   * dark palettes (the opening or a chapter), where the fg (paper) stays at AA contrast for
-   * the whole blend. Light ↔ dark swaps (epilogue ↔ chapter) are instant: a crossfade would
-   * pass through unreadable mid-tones. App.tsx sets data-palette-transition only for
-   * dark → dark.
+   * dark palettes (the opening, a chapter or the epilogue), where the fg (paper) stays at
+   * AA contrast for the whole blend. App.tsx sets data-palette-transition after the first
+   * swap; a light ↔ dark blend would pass through unreadable mid-tones, so any future
+   * light palette must swap instantly.
    *
    * The blend animates the --chapter-bg role itself (registered as a colour above), so
    * every surface that uses it (the page, header, chapter bar, rail wash, text scrims and

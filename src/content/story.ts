@@ -217,12 +217,18 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
   },
 };
 
+/**
+ * The epilogue, "The Woven Memory" (Phase 6): one closing reflection, the three
+ * remembered places (each chapter's documentary photograph), the tagline and the way
+ * back to the beginning. The colophon stays a placeholder until its publication task.
+ */
 export const epilogue = {
-  heading: 'The threads braid together',
+  heading: 'Three places. One woven story.',
   body: [
-    'Three places, three colours of thread: the indigo of a Penang dusk, the jade of the Perak mist and the tungsten light of Kuala Lumpur. Woven together, they form a single cord.',
+    'Penang’s streets of memory, the echoes of time in Perak’s Lenggong Valley, and Kuala Lumpur between two worlds: three places, each with its own story. Woven together, they form a single cord.',
   ] as RichText,
-  next: 'Volume 02 is in preparation.',
+  tagline: 'Every Land Has a Story.',
+  returnCta: 'Return to the Beginning',
   colophon: [
     {
       term: 'Sources',

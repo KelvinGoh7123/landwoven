@@ -75,8 +75,9 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
       scrollStore.publish(progress, sectionId);
     };
 
+    let trigger: ScrollTrigger | undefined;
     const ctx = gsap.context(() => {
-      ScrollTrigger.create({
+      trigger = ScrollTrigger.create({
         start: 0,
         end: 'max',
         onUpdate: update,
@@ -89,14 +90,22 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
 
     measure();
     update();
+    /*
+     * Re-measure this one trigger, never through the global ScrollTrigger.refresh(): that
+     * scrolls the page to 0 and back to the position it recorded, which halts a native
+     * smooth scroll in flight (a chapter link followed while web fonts were still
+     * arriving stopped part-way, Phase 6). The instance refresh only re-reads layout (it
+     * only restores scroll for pins, and there are none) and still calls onRefresh.
+     */
+    const remeasure = () => trigger?.refresh();
     // Web fonts change section heights after first layout.
     let cancelled = false;
     void document.fonts?.ready.then(() => {
-      if (!cancelled) ScrollTrigger.refresh();
+      if (!cancelled) remeasure();
     });
 
     // In-page reflow (content opening or closing inside a section) changes section
-    // heights without a window resize. Re-measure through the same ScrollTrigger refresh,
+    // heights without a window resize. Re-measure through the trigger's own refresh,
     // at most once per frame, and only when a height really differs from the last
     // measurement: the observer's first report and unchanged sizes cost nothing, and a
     // refresh only reads layout, so it cannot trigger itself.
@@ -113,7 +122,7 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
             if (!changed || frame) return;
             frame = requestAnimationFrame(() => {
               frame = 0;
-              if (!cancelled) ScrollTrigger.refresh();
+              if (!cancelled) remeasure();
             });
           });
     for (const id of ids) {

@@ -1,10 +1,11 @@
 import { volume01 } from '../../content/volume01.ts';
-import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
 import { Wordmark } from '../ui/Wordmark.tsx';
 
 /**
  * Site footer. Author and portfolio details are placeholders until the author provides
  * them (PROJECT_STATUS.md "Open questions"): plain text, never invented names or links.
+ * The way back to the start is the epilogue's "Return to the Beginning", just above (and
+ * the header wordmark), so the footer does not repeat it.
  */
 export function Footer() {
   return (
@@ -25,10 +26,6 @@ export function Footer() {
             <dd>Portfolio link to be added</dd>
           </div>
         </dl>
-
-        <a className="site-footer__top" href={hrefFor(TOP_ID)} onClick={() => focusTarget(TOP_ID)}>
-          Back to the start
-        </a>
       </div>
     </footer>
   );

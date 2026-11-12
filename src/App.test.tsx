@@ -23,7 +23,10 @@ describe('App brand preview', () => {
 
   it('shows the tagline', () => {
     render(<App />);
-    expect(screen.getByText('Every Land Has a Story.')).toBeVisible();
+    // In the opening, and again as the epilogue's closing line.
+    const taglines = screen.getAllByText('Every Land Has a Story.');
+    expect(taglines.map((el) => el.className)).toEqual(['hero__tagline', 'epilogue__tagline']);
+    for (const tagline of taglines) expect(tagline).toBeVisible();
   });
 
   it('presents "Volume 01 — Threads of the Peninsula" as one readable phrase', () => {

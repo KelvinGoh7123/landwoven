@@ -26,10 +26,13 @@ const PLATE_SIZES = '(min-width: 40rem) 34rem, calc(100vw - 2rem)';
  */
 export function DocumentaryPlate({
   photo,
+  id = photo.id,
   sizes = PLATE_SIZES,
   className,
 }: {
   photo: Photograph;
+  /** The figure's id: the photo's own, unless the photograph appears more than once. */
+  id?: string;
   /** The HTML sizes attribute: how wide the image is shown. */
   sizes?: string;
   className?: string;
@@ -55,9 +58,9 @@ export function DocumentaryPlate({
 
   return (
     <figure
-      id={photo.id}
+      id={id}
       className={className ? `plate ${className}` : 'plate'}
-      aria-labelledby={`${photo.id}-caption`}
+      aria-labelledby={`${id}-caption`}
     >
       <div
         ref={frame}
@@ -79,7 +82,7 @@ export function DocumentaryPlate({
         ) : null}
       </div>
       <figcaption className="plate__caption">
-        <span id={`${photo.id}-caption`} className="plate__text">
+        <span id={`${id}-caption`} className="plate__text">
           {photo.caption}
         </span>
         <span className="plate__credit">

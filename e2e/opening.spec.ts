@@ -65,6 +65,8 @@ test.describe('mobile (390px)', () => {
 
   test('the Stage stays out of the opening and returns in Penang', async ({ page }) => {
     await openStory(page);
+    // The canvas is lazy: wait until the Stage has mounted it (or its fallback).
+    await expect(page.getByTestId('stage')).toHaveAttribute('data-state', /^(ready|fallback)$/);
     const stageOpacity = () =>
       page.evaluate(() =>
         Number(

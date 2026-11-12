@@ -20,17 +20,19 @@
 
 /* Chapter palettes are dark: let native UI (scrollbars, form controls) follow. */
 :root[data-chapter],
-:root[data-palette='opening'] {
+:root[data-palette] {
   color-scheme: dark;
 }
 
 /*
- * The opening (hero) palette: ink, with paper text and bone secondary text (approved AA
- * pairs, DESIGN_SYSTEM.md §2.3), so the gold thread reads as light on dark from the first
- * screen. Set on <html> by App.tsx while the hero is the current section (and by
- * index.html before scripts run); the chapter palettes are unchanged.
+ * The opening (hero) and epilogue palette: ink, with paper text and bone secondary text
+ * (approved AA pairs, DESIGN_SYSTEM.md §2.3), so the gold thread reads as light on dark
+ * from the first screen to the last. Set on <html> by App.tsx while the hero or the
+ * epilogue is the current section (and by index.html before scripts run); the chapter
+ * palettes are unchanged.
  */
-:root[data-palette='opening'] {
+:root[data-palette='opening'],
+:root[data-palette='epilogue'] {
   --chapter-bg: var(--ink);
   --chapter-fg: var(--paper);
   --chapter-accent: var(--thread-gold);
@@ -425,11 +427,12 @@
   }
 
   /*
-   * The opening on tablets and phones: there the camera's opening view runs the 3D thread
-   * (or the static fallback wave) straight through the hero's own strand artwork, so the
-   * Stage stays out of sight until the first chapter, then fades back in (instantly under
-   * reduced motion). Only its visibility changes: the scene, camera and renderer carry on.
-   * On wider screens the 3D thread enters beside the composition and stays visible.
+   * The opening and the epilogue on tablets and phones: there the camera's views run the
+   * 3D thread (or the static fallback wave) straight through the hero's strand artwork
+   * and the epilogue's memories, so the Stage stays out of sight in those two sections and
+   * fades between them and the chapters (instantly under reduced motion). Only its
+   * visibility changes: the scene, camera and renderer carry on. On wider screens the 3D
+   * thread runs beside both compositions and stays visible.
    */
   .stage__fallback {
     transition: opacity var(--dur-slow) var(--ease-out-silk);
@@ -442,8 +445,8 @@
       transition: opacity var(--dur-cinematic) var(--ease-weave);
     }
 
-    :root[data-palette='opening'] .stage__canvas,
-    :root[data-palette='opening'] .stage__fallback {
+    :root[data-palette] .stage__canvas,
+    :root[data-palette] .stage__fallback {
       opacity: 0;
     }
   }
@@ -466,7 +469,10 @@
     .chapter-section__lede,
     .provisional,
     .beat,
-    .epilogue > :not(hr, dl),
+    .epilogue__intro > :not(hr),
+    .memory__label,
+    .epilogue__tagline,
+    .epilogue__return,
     .epilogue__colophon > div
   ) {
     --scrim-color: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
@@ -625,7 +631,8 @@
     stroke-width: 1.5px;
   }
 
-  .hero__begin {
+  .hero__begin,
+  .epilogue__return {
     display: flex;
     align-items: center;
     inline-size: fit-content;
@@ -649,7 +656,8 @@
   }
 
   /* The thread draws under the label on hover (decorative). */
-  .hero__begin:hover {
+  .hero__begin:hover,
+  .epilogue__return:hover {
     text-decoration-line: underline;
     text-decoration-color: var(--thread-gold);
     text-decoration-thickness: var(--line-thread);
@@ -980,42 +988,396 @@
 
   /* ----------------------------------------------------------- epilogue */
 
+  /*
+   * The epilogue ("The Woven Memory"): the closing reflection, centred like the opening it
+   * answers; the three remembered places, with the gold thread resolving into one strand
+   * for each; the strands gathering into the closing knot; then the tagline and the way
+   * back to the beginning. The memories have three layouts, with breakpoints in rem so
+   * they follow the reader's text size: on phones each photograph sits above its text;
+   * from 40rem it sits beside it (editorial rows); in both the thread is a gold rule
+   * beside the memories. From 72rem they form a triptych under the thread.
+   */
   .epilogue {
+    display: grid;
+    justify-items: center;
     max-inline-size: var(--container-max);
     margin-inline: auto;
     padding: var(--space-section) var(--gutter);
     border-block-start: var(--line-hairline) solid var(--hairline-color);
+    text-align: center;
   }
 
+  /* Block flow, so each line's scrim paints beneath all of the text (as in the hero). */
+  .epilogue__intro > * {
+    margin-inline: auto;
+  }
+
+  /*
+   * The culmination: the largest heading after the wordmark, one sentence to a line, the
+   * second in the tagline's italic. It grows with the screen between two type steps.
+   */
   .epilogue__heading {
-    max-inline-size: 18ch;
-    margin-block-start: var(--space-4);
-    font-size: var(--step-5);
+    margin-block-start: var(--space-5);
+    font-size: clamp(var(--step-5), 8vw, var(--step-6));
+    line-height: var(--leading-display);
     letter-spacing: var(--tracking-display);
+    text-wrap: balance;
   }
 
+  .epilogue__line {
+    display: block;
+  }
+
+  .epilogue__line + .epilogue__line {
+    font-style: italic;
+  }
+
+  /* A knot on a short length of thread, fading at both ends: the journey's knot. */
   .epilogue__rule {
-    inline-size: var(--space-9);
-    margin-block: var(--space-6);
+    position: relative;
+    inline-size: min(100%, 16rem);
+    block-size: var(--space-4);
+    margin-block-start: var(--space-6);
+    border: 0;
+    background: linear-gradient(90deg, transparent, var(--thread-gold) 30% 70%, transparent)
+      center / 100% var(--line-thread) no-repeat;
+  }
+
+  .epilogue__rule::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border: var(--line-thread) solid var(--thread-gold-bright);
+    background-color: var(--chapter-bg);
+    rotate: 45deg;
   }
 
   .epilogue__body {
-    max-inline-size: var(--measure);
+    max-inline-size: 40ch;
+    margin-block-start: var(--space-6);
     font-size: var(--step-1);
   }
 
-  .epilogue__next {
-    margin-block-start: var(--space-5);
+  .epilogue__memories {
+    inline-size: 100%;
+    margin-block-start: var(--space-9);
+    text-align: start;
+  }
+
+  /* The motif: static, decorative strokes in the thread gold. */
+  .woven-memory {
+    display: block;
+    inline-size: 100%;
+    overflow: visible;
+  }
+
+  .woven-memory path {
+    fill: none;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .woven-memory__strokes:not([stroke]) {
+    stroke: var(--thread-gold);
+  }
+
+  .woven-memory__stop {
+    stop-color: var(--thread-gold);
+  }
+
+  .woven-memory__stop--clear {
+    stop-opacity: 0;
+  }
+
+  /*
+   * Depth from line weight and opacity, as in the opening's woven thread, a step heavier:
+   * the cord has to read as twisted plies at the reduced width of a phone or a contact
+   * sheet, not as a dotted line.
+   */
+  .woven-memory .woven-memory__core {
+    stroke-width: 10px;
+    opacity: 0.16;
+  }
+
+  .woven-memory .woven-memory__ply--0 {
+    stroke-width: 2.2px;
+  }
+
+  .woven-memory .woven-memory__ply--1 {
+    stroke-width: 1.8px;
+    opacity: 0.9;
+  }
+
+  .woven-memory .woven-memory__ply--2 {
+    stroke-width: 1.5px;
+    opacity: 0.8;
+  }
+
+  /* The stacked close continues the rule, so it keeps the rule's weight. */
+  .woven-memory--close.woven-memory--column .woven-memory__ply {
+    stroke-width: var(--line-thread);
+    opacity: 1;
+  }
+
+  .woven-memory--row {
+    display: none;
+    block-size: clamp(5rem, 8vw, 7.5rem);
+  }
+
+  .woven-memory--close.woven-memory--row {
+    block-size: clamp(4rem, 6vw, 6rem);
+  }
+
+  .woven-memory--column {
+    block-size: var(--space-8);
+  }
+
+  /* Stacked and in rows: one gold rule runs past the memories, a knot for each. */
+  .memories {
+    display: grid;
+    gap: var(--space-7);
+    margin: 0;
+    padding: var(--space-5) 0 var(--space-7) var(--space-5);
+    border-inline-start: var(--line-thread) solid var(--thread-gold);
+    list-style: none;
+  }
+
+  .memory {
+    position: relative;
+  }
+
+  /* A knot on the thread for each memory, drawn like the chapter knots. */
+  .memory::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.55em;
+    inset-inline-start: calc(-1 * var(--space-5) - 0.375rem - var(--line-thread) / 2);
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border: var(--line-thread) solid var(--thread-gold-bright);
+    background-color: var(--chapter-bg);
+    rotate: 45deg;
+    scale: 0.8;
+  }
+
+  .memory__label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+    font-size: var(--step-0);
+    font-weight: inherit;
+  }
+
+  .memory__numeral {
     font-family: var(--font-display);
     font-style: italic;
-    font-size: var(--step-2);
+    font-size: var(--step-4);
+    line-height: 1;
+  }
+
+  .memory__place {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .memory__title {
+    flex-basis: 100%;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
+  }
+
+  /*
+   * A memory plate: the photograph unframed and as wide as its column, with the gold
+   * thread along its top edge (drawn outside the frame, so the reserved aspect ratio is
+   * untouched); then the caption, and the credit set apart beneath a hairline.
+   */
+  .plate--memory {
+    max-inline-size: none;
+    margin-block-start: var(--space-4);
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .plate--memory .plate__frame {
+    box-shadow: 0 calc(-1 * var(--line-thread)) 0 var(--thread-gold);
+  }
+
+  .plate--memory .plate__caption {
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+  }
+
+  .plate--memory .plate__credit {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  /*
+   * Editorial rows: the photograph on the left; the place, caption and credit on the
+   * right. The figure spans the row on a subgrid, so its image and caption share the
+   * row's columns with the label.
+   */
+  @media (width >= 40rem) {
+    .memories {
+      gap: var(--space-8);
+      padding-inline-start: var(--space-6);
+    }
+
+    .memory {
+      display: grid;
+      grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-6);
+    }
+
+    /* The knot sits level with the top of the photograph. */
+    .memory::before {
+      inset-block-start: -0.375rem;
+      inset-inline-start: calc(-1 * var(--space-6) - 0.375rem - var(--line-thread) / 2);
+    }
+
+    .memory__label {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+    }
+
+    .plate--memory {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-row: 1 / -1;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      margin-block-start: 0;
+    }
+
+    .plate--memory .plate__frame {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      align-self: start;
+    }
+
+    .plate--memory .plate__caption {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: start;
+    }
+  }
+
+  /*
+   * The triptych: three columns under the thread. Each memory's label, photograph and
+   * caption share rows across the columns (subgrid), so the photographs line up.
+   */
+  @media (width >= 72rem) {
+    .woven-memory--row {
+      display: block;
+    }
+
+    .woven-memory--column {
+      display: none;
+    }
+
+    .memories {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 var(--memory-gap);
+      padding: 0;
+      border: 0;
+    }
+
+    .memory {
+      grid-row: span 3;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      padding-block-start: var(--space-5);
+    }
+
+    /* The knot sits where the strand lands, at the top of the column. */
+    .memory::before {
+      inset-block-start: -0.375rem;
+      inset-inline-start: calc(50% - 0.375rem);
+    }
+
+    .memory__label {
+      grid-column: 1;
+      grid-row: 1;
+      justify-content: center;
+      align-self: end;
+      margin-inline: auto;
+      text-align: center;
+    }
+
+    .plate--memory {
+      grid-column: 1;
+      grid-row: 2 / span 2;
+      margin-block-start: var(--space-5);
+    }
+
+    .plate--memory .plate__frame {
+      grid-row: 1;
+    }
+
+    .plate--memory .plate__caption {
+      grid-column: 1;
+    }
+  }
+
+  /*
+   * The close: the strands gather below the memories into the closing knot, filled where
+   * the memory knots are open (the journey tied off), just above the tagline.
+   */
+  .epilogue__close {
+    --close-knot: 1rem;
+    position: relative;
+    padding-block-end: var(--space-4);
+  }
+
+  .epilogue__close::after {
+    content: '';
+    position: absolute;
+    inset-block-end: calc(var(--space-4) - var(--close-knot) / 2);
+    inset-inline-start: calc(50% - var(--close-knot) / 2);
+    inline-size: var(--close-knot);
+    block-size: var(--close-knot);
+    border: var(--line-thread) solid var(--thread-gold-bright);
+    background-color: var(--chapter-bg);
+    box-shadow:
+      inset 0 0 0 0.1875rem var(--chapter-bg),
+      inset 0 0 0 var(--close-knot) var(--thread-gold);
+    rotate: 45deg;
+  }
+
+  .epilogue__tagline {
+    margin-block-start: var(--space-5);
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-style: italic;
+    line-height: var(--leading-heading);
+    text-wrap: balance;
+  }
+
+  .epilogue__return {
+    margin-block-start: var(--space-6);
   }
 
   .epilogue__colophon {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     gap: var(--space-6);
-    margin-block-start: var(--space-8);
+    inline-size: 100%;
+    margin-block-start: var(--space-9);
+    padding-block-start: var(--space-6);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+    font-size: var(--step--1);
+    text-align: start;
   }
 
   .epilogue__colophon div {
@@ -1098,17 +1460,6 @@
   .site-footer__credits div {
     display: grid;
     gap: var(--space-1);
-  }
-
-  .site-footer__top {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--target-min);
-    color: inherit;
-    text-decoration-line: underline;
-    text-decoration-color: var(--thread-gold);
-    text-decoration-thickness: var(--line-thread);
-    text-underline-offset: 0.35em;
   }
 
   /* ---------------------------------------------------------- motion toggle */

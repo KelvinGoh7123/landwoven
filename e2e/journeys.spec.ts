@@ -152,9 +152,11 @@ test.describe('mobile (360px)', () => {
     await page.evaluate(() =>
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
     );
-    const backToStart = page
-      .getByRole('contentinfo')
-      .getByRole('link', { name: 'Back to the start' });
+    // The footer's last content (its credits) ends above the bar.
+    const creditsBox = await page.getByRole('contentinfo').locator('dl').boundingBox();
+    expect(creditsBox && creditsBox.y + creditsBox.height).toBeLessThanOrEqual(barTop);
+    const backToStart = page.getByRole('link', { name: 'Return to the Beginning' });
+    await backToStart.scrollIntoViewIfNeeded();
     const linkBox = await backToStart.boundingBox();
     expect(linkBox && linkBox.y + linkBox.height).toBeLessThanOrEqual(barTop);
     await backToStart.tap({ trial: true }); // fails if another element would intercept it

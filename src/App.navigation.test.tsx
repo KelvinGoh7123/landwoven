@@ -170,9 +170,7 @@ describe('footer', () => {
     const footer = screen.getByRole('contentinfo');
     expect(footer).toHaveTextContent('Author credit to be added');
     expect(footer).toHaveTextContent('Portfolio link to be added');
-    const hrefs = within(footer)
-      .getAllByRole('link')
-      .map((l) => l.getAttribute('href'));
-    expect(hrefs).toEqual(['#hero']);
+    // No links at all: the way back to the start is the epilogue's, just above.
+    expect(within(footer).queryAllByRole('link')).toHaveLength(0);
   });
 });

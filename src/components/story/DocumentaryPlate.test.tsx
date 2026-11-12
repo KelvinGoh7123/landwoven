@@ -163,8 +163,10 @@ describe('plates in the story', () => {
     expect(beat03.nextElementSibling).toHaveAttribute('id', 'photo-perak-gua-kajang');
     expect(beat03.nextElementSibling).toHaveClass('plate--beside');
 
-    // Exactly the approved photographs, each once (the discovery photo stays closed).
-    expect(document.querySelectorAll('figure.plate')).toHaveLength(4);
+    // Exactly the approved photographs, each once (the discovery photo stays closed);
+    // the epilogue remembers the three main plates under their own ids.
+    expect(document.querySelectorAll('.chapter-section figure.plate')).toHaveLength(4);
+    expect(document.querySelectorAll('#epilogue figure.plate--memory')).toHaveLength(3);
     for (const photo of photographs) {
       expect(document.querySelectorAll(`#${photo.id}`)).toHaveLength(1);
     }

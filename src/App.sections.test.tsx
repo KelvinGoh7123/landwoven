@@ -112,10 +112,10 @@ describe('chapter palette', () => {
     expect(root.dataset.chapter).toBeUndefined();
     expect(root.dataset.paletteTransition).toBe('blend');
 
-    // The epilogue keeps the light default palette: dark → light is instant.
+    // The epilogue shares the opening's ink palette: dark → dark, so it blends too.
     window.location.hash = '#epilogue';
-    await waitFor(() => expect(root.dataset.palette).toBeUndefined());
+    await waitFor(() => expect(root.dataset.palette).toBe('epilogue'));
     expect(root.dataset.chapter).toBeUndefined();
-    expect(root.dataset.paletteTransition).toBeUndefined();
+    expect(root.dataset.paletteTransition).toBe('blend');
   });
 });

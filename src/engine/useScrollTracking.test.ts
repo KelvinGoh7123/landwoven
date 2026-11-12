@@ -38,7 +38,7 @@ describe('useScrollTracking re-measuring', () => {
     document.body.innerHTML = '';
   });
 
-  it('refreshes once when a section height changes in place, and stops observing on unmount', async () => {
+  it('refreshes its own trigger (never the global refresh) once when a section height changes in place, and stops observing on unmount', async () => {
     let report: ResizeObserverCallback = () => {};
     const disconnect = vi.fn();
     vi.stubGlobal(
@@ -56,7 +56,17 @@ describe('useScrollTracking re-measuring', () => {
     const section = document.getElementById('a') as HTMLElement;
     let height = 400;
     section.getBoundingClientRect = () => ({ top: 0, height }) as DOMRect;
-    const refresh = vi.spyOn(ScrollTrigger, 'refresh').mockImplementation(() => {});
+    // Only the hook's own trigger re-measures: the global refresh() scrolls the page to 0
+    // and back, which halts a smooth scroll in flight.
+    const globalRefresh = vi.spyOn(ScrollTrigger, 'refresh');
+    const create = ScrollTrigger.create.bind(ScrollTrigger);
+    let refresh: ReturnType<typeof vi.fn<() => void>> | undefined;
+    vi.spyOn(ScrollTrigger, 'create').mockImplementation((vars) => {
+      const trigger = create(vars);
+      refresh = vi.fn<() => void>();
+      trigger.refresh = refresh;
+      return trigger;
+    });
     const { unmount } = renderHook(() => useScrollTracking(['a', 'b']));
     const resized = () =>
       report([{ target: section } as unknown as ResizeObserverEntry], {} as ResizeObserver);
@@ -64,6 +74,7 @@ describe('useScrollTracking re-measuring', () => {
 
     resized(); // the observer's first report: same height as measured
     await nextFrame();
+    expect(refresh).toBeDefined();
     expect(refresh).not.toHaveBeenCalled();
 
     height = 900; // a panel opened inside the section
@@ -71,6 +82,7 @@ describe('useScrollTracking re-measuring', () => {
     resized();
     await nextFrame();
     expect(refresh).toHaveBeenCalledTimes(1);
+    expect(globalRefresh).not.toHaveBeenCalled();
 
     unmount();
     expect(disconnect).toHaveBeenCalled();
