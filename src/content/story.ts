@@ -13,7 +13,9 @@ import { KL_DISCOVERY_INTRO, klDiscoveries } from './kualaLumpurHeritage.ts';
 import { PERAK_DISCOVERY_INTRO, perakDiscoveries } from './perakHeritage.ts';
 import {
   kualaLumpurKampungBaru,
+  kualaLumpurSkyline2023,
   penangShophouses,
+  penangStreetJunction,
   perakGuaKajang,
   type Photograph,
 } from './photographs.ts';
@@ -42,6 +44,11 @@ export interface ChapterContent {
    * (`after: 'lede'`), or beside the beat with the given id.
    */
   plate?: { photo: Photograph; after: 'lede' | (string & {}) };
+  /**
+   * Optional photograph for this place in the epilogue, so it is remembered through a
+   * different image from the chapter's own; without one the epilogue reuses the plate's.
+   */
+  memoryPhoto?: Photograph;
   /** True while the chapter's scene and story are still in development (shows the note). */
   provisional?: boolean;
 }
@@ -67,6 +74,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
   penang: {
     features: { intro: HERITAGE_INTRO, items: penangFeatures },
     plate: { photo: penangShophouses, after: 'lede' },
+    memoryPhoto: penangStreetJunction,
     lede: [
       'George Town grew as a trading port on the Strait of Malacca. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the communities who arrived by sea.',
     ],
@@ -177,6 +185,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
   'kuala-lumpur': {
     features: { intro: KL_DISCOVERY_INTRO, items: klDiscoveries },
     plate: { photo: kualaLumpurKampungBaru, after: 'lede' },
+    memoryPhoto: kualaLumpurSkyline2023,
     lede: [
       'In the centre of Kuala Lumpur, Kampung Baru has been a Malay neighbourhood since the turn of the twentieth century. Its timber houses and tree-shaded lanes keep a village scale within sight of the city’s towers.',
     ],

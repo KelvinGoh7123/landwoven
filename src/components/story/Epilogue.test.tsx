@@ -6,8 +6,8 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../App.tsx';
 import {
-  kualaLumpurKampungBaru,
-  penangShophouses,
+  kualaLumpurSkyline2023,
+  penangStreetJunction,
   perakGuaKajang,
 } from '../../content/photographs.ts';
 import { Epilogue } from './Epilogue.tsx';
@@ -18,9 +18,9 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const region = () => screen.getByRole('region', { name: 'Three places. One woven story.' });
 const MEMORIES = [
-  ['Penang', 'The Streets of Memory', penangShophouses],
+  ['Penang', 'The Streets of Memory', penangStreetJunction],
   ['Perak', 'The Echoes of Time', perakGuaKajang],
-  ['Kuala Lumpur', 'Between Two Worlds', kualaLumpurKampungBaru],
+  ['Kuala Lumpur', 'Between Two Worlds', kualaLumpurSkyline2023],
 ] as const;
 
 describe('Epilogue', () => {
@@ -40,7 +40,7 @@ describe('Epilogue', () => {
     expect(region()).not.toHaveTextContent(/indigo|jade|tungsten/i);
   });
 
-  it('remembers the three places in story order, each with its chapter photograph', () => {
+  it('remembers the three places in order: new Penang and KL photographs, Gua Kajang kept', () => {
     render(<Epilogue />);
     const list = within(region()).getByRole('list', { name: 'Three remembered places' });
     const items = within(list).getAllByRole('listitem');
@@ -71,9 +71,13 @@ describe('Epilogue', () => {
         within(figure).getAllByRole('link', { name: new RegExp(escape(photo.licence.name)) })[0],
       ).toHaveAttribute('href', photo.licence.url);
     }
-    expect(screen.getByRole('figure', { name: kualaLumpurKampungBaru.caption })).toHaveTextContent(
-      'This adapted image is licensed under CC BY-SA 4.0',
-    );
+    const penang = screen.getByRole('figure', { name: penangStreetJunction.caption });
+    expect(penang).toHaveTextContent('by Sheba_Also, Wikimedia Commons, CC BY-SA 2.0');
+    expect(penang).toHaveTextContent('Black border removed by cropping; resized.');
+    expect(penang).toHaveTextContent('This adapted image is licensed under CC BY-SA 2.0');
+    const kl = screen.getByRole('figure', { name: kualaLumpurSkyline2023.caption });
+    expect(kl).toHaveTextContent('by Wiki Farazi, Wikimedia Commons, CC0 1.0');
+    expect(kl).not.toHaveTextContent('adapted image');
     const perak = screen.getByRole('figure', { name: perakGuaKajang.caption });
     expect(perak).toHaveTextContent('distributed via imaggeo.egu.eu');
     expect(perak).not.toHaveTextContent(/Gunung Runtuh/i);

@@ -1,5 +1,5 @@
 /**
- * Documentary photographs (Phase 6): four approved, openly licensed photographs, shown as
+ * Documentary photographs (Phase 6): six approved, openly licensed photographs, shown as
  * plain HTML figures beside the 3D story (never on the WebGL canvas). Each one is cropped
  * and resized from its original; the records below and ASSETS_LICENSES.md carry the full
  * attribution, and every figure credits its photographer, source and licence visibly.
@@ -11,11 +11,17 @@
 import kualaLumpur480 from '../assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-480.webp';
 import kualaLumpur800 from '../assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-800.webp';
 import kualaLumpur1200 from '../assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-1200.webp';
+import klSkyline480 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-480.webp';
+import klSkyline800 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-800.webp';
+import klSkyline1200 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-1200.webp';
 import fiveFootWay480 from '../assets/photos/penang/penang-five-foot-way-480.webp';
 import fiveFootWay800 from '../assets/photos/penang/penang-five-foot-way-800.webp';
 import shophouses480 from '../assets/photos/penang/penang-shophouses-480.webp';
 import shophouses800 from '../assets/photos/penang/penang-shophouses-800.webp';
 import shophouses1200 from '../assets/photos/penang/penang-shophouses-1200.webp';
+import streetJunction480 from '../assets/photos/penang/penang-street-junction-480.webp';
+import streetJunction800 from '../assets/photos/penang/penang-street-junction-800.webp';
+import streetJunction1200 from '../assets/photos/penang/penang-street-junction-1200.webp';
 import guaKajang480 from '../assets/photos/perak/perak-gua-kajang-480.webp';
 import guaKajang800 from '../assets/photos/perak/perak-gua-kajang-800.webp';
 import guaKajang1200 from '../assets/photos/perak/perak-gua-kajang-1200.webp';
@@ -23,7 +29,7 @@ import guaKajang1200 from '../assets/photos/perak/perak-gua-kajang-1200.webp';
 export interface PhotoLicence {
   /** Short name as shown to the visitor, e.g. "CC BY 4.0". */
   name: string;
-  /** The licence deed. */
+  /** The licence deed (or public-domain dedication). */
   url: string;
 }
 
@@ -141,10 +147,58 @@ export const kualaLumpurKampungBaru: Photograph = {
   },
 };
 
+/**
+ * E1: the Penang epilogue memory (only there). CC BY-SA 2.0 (ShareAlike): this adapted
+ * image is itself licensed under CC BY-SA 2.0.
+ */
+export const penangStreetJunction: Photograph = {
+  id: 'photo-penang-street-junction',
+  src: streetJunction800,
+  srcSet: srcSet({ 480: streetJunction480, 800: streetJunction800, 1200: streetJunction1200 }),
+  width: 800,
+  height: 600,
+  alt: 'A quiet street of shophouses runs into the distance under a pale morning sky: a three-storey white shophouse with arched timber shutters on the right, shopfronts, potted bougainvillea and a tall palm on the left, and a few people and motorcycles far down the road.',
+  caption: 'Penang Street at China Street, George Town, December 2015.',
+  title: 'Early morning streets of Penang Malaysia-03 (24285319811)',
+  credit: 'Sheba_Also',
+  sourceUrl:
+    'https://commons.wikimedia.org/wiki/File:Early_morning_streets_of_Penang_Malaysia-03_(24285319811).jpg',
+  sourceName: 'Wikimedia Commons',
+  licence: { name: 'CC BY-SA 2.0', url: 'https://creativecommons.org/licenses/by-sa/2.0/' },
+  changes: 'Black border removed by cropping; resized.',
+  adaptationLicence: {
+    name: 'CC BY-SA 2.0',
+    url: 'https://creativecommons.org/licenses/by-sa/2.0/',
+  },
+};
+
+/**
+ * E2: the Kuala Lumpur epilogue memory (only there). Dedicated to the public domain
+ * (CC0 1.0): no attribution is required, but it is credited like every other photograph.
+ */
+export const kualaLumpurSkyline2023: Photograph = {
+  id: 'photo-kuala-lumpur-skyline-2023',
+  src: klSkyline800,
+  srcSet: srcSet({ 480: klSkyline480, 800: klSkyline800, 1200: klSkyline1200 }),
+  width: 800,
+  height: 600,
+  alt: 'Low yellow houses with red-tiled roofs stand beyond an open grassy field, behind a wire fence, while the glass towers of the city centre, among them the twin spires of the Petronas Towers, rise close behind them under heavy grey clouds.',
+  caption: 'Kampung Baru and Kuala Lumpur’s changing skyline, August 2023.',
+  title: 'Kampung Baru, Kuala Lumpur 20230828 145020',
+  credit: 'Wiki Farazi',
+  sourceUrl:
+    'https://commons.wikimedia.org/wiki/File:Kampung_Baru,_Kuala_Lumpur_20230828_145020.jpg',
+  sourceName: 'Wikimedia Commons',
+  licence: { name: 'CC0 1.0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  changes: 'Cropped (less of the grassy foreground) and resized.',
+};
+
 /** Every photograph on the site, for the licence record and tests. */
 export const photographs: readonly Photograph[] = [
   penangShophouses,
   penangFiveFootWay,
   perakGuaKajang,
   kualaLumpurKampungBaru,
+  penangStreetJunction,
+  kualaLumpurSkyline2023,
 ];

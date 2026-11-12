@@ -12,7 +12,9 @@ import { klDiscoveries } from '../../content/kualaLumpurHeritage.ts';
 import { perakDiscoveries } from '../../content/perakHeritage.ts';
 import {
   kualaLumpurKampungBaru,
+  kualaLumpurSkyline2023,
   penangFiveFootWay,
+  penangStreetJunction,
   perakGuaKajang,
   photographs,
 } from '../../content/photographs.ts';
@@ -25,19 +27,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const CC_DEED = /^https:\/\/creativecommons\.org\/licenses\/(by|by-sa)\/\d\.\d\/$/;
+const CC_DEED =
+  /^https:\/\/creativecommons\.org\/(licenses\/(by|by-sa)|publicdomain\/zero)\/\d\.\d\/$/;
+
+/** The photographs shown only in the epilogue, as each place's memory. */
+const EPILOGUE_ONLY = [penangStreetJunction, kualaLumpurSkyline2023];
 
 describe('photograph records', () => {
   it('are complete for every photograph', () => {
-    expect(photographs).toHaveLength(4);
-    expect(new Set(photographs.map((photo) => photo.id)).size).toBe(4);
+    expect(photographs).toHaveLength(6);
+    expect(new Set(photographs.map((photo) => photo.id)).size).toBe(6);
     for (const photo of photographs) {
       for (const field of ['alt', 'caption', 'title', 'credit', 'sourceName', 'changes'] as const) {
         expect(photo[field].trim(), `${photo.id}.${field}`).not.toBe('');
       }
       expect(photo.sourceUrl).toMatch(/^https:\/\//);
       expect(photo.licence.url).toMatch(CC_DEED);
-      expect(photo.licence.name).toMatch(/^CC BY(-SA)? \d\.\d$/);
+      expect(photo.licence.name).toMatch(/^CC( BY(-SA)?|0) \d\.\d$/);
       expect(photo.width).toBeGreaterThan(0);
       expect(photo.height).toBeGreaterThan(0);
       // Every listed width is a local (Vite-managed) WebP, never an external URL.
@@ -51,12 +57,34 @@ describe('photograph records', () => {
     }
   });
 
-  it('records the ShareAlike licence of the adapted Kuala Lumpur photograph', () => {
+  it('records the ShareAlike licence of each adapted ShareAlike photograph', () => {
     expect(kualaLumpurKampungBaru.licence.name).toBe('CC BY-SA 4.0');
-    expect(kualaLumpurKampungBaru.adaptationLicence).toEqual(kualaLumpurKampungBaru.licence);
-    for (const photo of photographs.filter((p) => p !== kualaLumpurKampungBaru)) {
-      expect(photo.licence.name).not.toContain('SA');
+    expect(penangStreetJunction.licence.name).toBe('CC BY-SA 2.0');
+    const shareAlike = [kualaLumpurKampungBaru, penangStreetJunction];
+    for (const photo of shareAlike) {
+      expect(photo.adaptationLicence).toEqual(photo.licence);
     }
+    for (const photo of photographs.filter((p) => !shareAlike.includes(p))) {
+      expect(photo.licence.name).not.toContain('SA');
+      expect(photo.adaptationLicence).toBeUndefined();
+    }
+  });
+
+  it('records the epilogue photographs as their sources give them', () => {
+    expect(penangStreetJunction.credit).toBe('Sheba_Also');
+    expect(penangStreetJunction.changes).toMatch(/border removed by cropping/i);
+    expect(kualaLumpurSkyline2023.credit).toBe('Wiki Farazi');
+    expect(kualaLumpurSkyline2023.licence).toEqual({
+      name: 'CC0 1.0',
+      url: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    });
+    expect(kualaLumpurSkyline2023.caption).toBe(
+      'Kampung Baru and Kuala Lumpur’s changing skyline, August 2023.',
+    );
+    // No claim that the houses are traditional timber houses.
+    expect(`${kualaLumpurSkyline2023.alt} ${kualaLumpurSkyline2023.caption}`).not.toMatch(
+      /timber|traditional/i,
+    );
   });
 
   it('credits the Perak photograph as its source requires, and never as Gua Gunung Runtuh', () => {
@@ -164,12 +192,21 @@ describe('plates in the story', () => {
     expect(beat03.nextElementSibling).toHaveClass('plate--beside');
 
     // Exactly the approved photographs, each once (the discovery photo stays closed);
-    // the epilogue remembers the three main plates under their own ids.
+    // the epilogue remembers the three places under memory ids of their own, and its two
+    // epilogue-only photographs never appear in a chapter.
     expect(document.querySelectorAll('.chapter-section figure.plate')).toHaveLength(4);
     expect(document.querySelectorAll('#epilogue figure.plate--memory')).toHaveLength(3);
-    for (const photo of photographs) {
+    for (const photo of photographs.filter((p) => !EPILOGUE_ONLY.includes(p))) {
       expect(document.querySelectorAll(`#${photo.id}`)).toHaveLength(1);
     }
+    for (const photo of EPILOGUE_ONLY) {
+      expect(document.querySelectorAll(`#${photo.id}`)).toHaveLength(0);
+      expect(document.querySelectorAll(`#epilogue #memory-${photo.id}`)).toHaveLength(1);
+      expect(document.querySelectorAll(`.chapter-section #memory-${photo.id}`)).toHaveLength(0);
+    }
+    // No duplicate ids anywhere on the page.
+    const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+    expect(ids.length - new Set(ids).size).toBe(0);
     // Every beat is still rendered, in order.
     for (const chapter of [penang, perak, kl]) {
       expect(within(chapter).getAllByRole('article')).toHaveLength(4);
@@ -177,6 +214,12 @@ describe('plates in the story', () => {
   });
 
   it('keeps the plate content in step with the chapter config', () => {
+    // The chapter plates are unchanged; only the epilogue memories differ.
+    expect(chapterContent.penang.plate?.photo.id).toBe('photo-penang-shophouses');
+    expect(chapterContent['kuala-lumpur'].plate?.photo).toBe(kualaLumpurKampungBaru);
+    expect(chapterContent.penang.memoryPhoto).toBe(penangStreetJunction);
+    expect(chapterContent['kuala-lumpur'].memoryPhoto).toBe(kualaLumpurSkyline2023);
+    expect(chapterContent.perak.memoryPhoto).toBeUndefined();
     expect(chapterContent.penang.plate?.after).toBe('lede');
     expect(chapterContent['kuala-lumpur'].plate?.after).toBe('lede');
     const after = chapterContent.perak.plate?.after;

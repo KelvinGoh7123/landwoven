@@ -12,12 +12,18 @@ import { expect, openStory, test } from './fixtures.ts';
  * photograph records in Epilogue.test.tsx; WebP imports cannot load here).
  */
 const MEMORIES = [
-  { id: 'photo-penang-shophouses', place: 'Penang' },
-  { id: 'photo-perak-gua-kajang', place: 'Perak' },
-  { id: 'photo-kuala-lumpur-kampung-baru', place: 'Kuala Lumpur' },
+  { id: 'photo-penang-street-junction', place: 'Penang', file: 'penang-street-junction' },
+  { id: 'photo-perak-gua-kajang', place: 'Perak', file: 'perak-gua-kajang' },
+  {
+    id: 'photo-kuala-lumpur-skyline-2023',
+    place: 'Kuala Lumpur',
+    file: 'kuala-lumpur-skyline-2023',
+  },
 ];
 
-const MEMORY_PHOTOS = /(penang-shophouses|perak-gua-kajang|kuala-lumpur-kampung-baru)-\d+/;
+/** Every documentary photograph's files (chapter plates and epilogue memories). */
+const PHOTOS =
+  /(penang-shophouses|penang-street-junction|perak-gua-kajang|kuala-lumpur-kampung-baru|kuala-lumpur-skyline-2023)-\d+/;
 
 async function setTextSize(page: Page, standard: number) {
   const cdp = await page.context().newCDPSession(page);
@@ -51,6 +57,7 @@ async function expectMemories(page: Page) {
     const photo = MEMORIES[index]!;
     await figure.scrollIntoViewIfNeeded();
     await expect(figure).toHaveAttribute('id', `memory-${photo.id}`);
+    await expect(figure.locator('img')).toHaveAttribute('src', new RegExp(`${photo.file}-\\d+`));
     await expect(figure.locator('figcaption')).toContainText(photo.place);
     await expect(figure.locator('figcaption')).toContainText('Photo:');
     const image = figure.locator('img');
@@ -67,7 +74,7 @@ async function expectMemories(page: Page) {
 
 test('memory photographs load only as the epilogue approaches', async ({ page }) => {
   const requested: string[] = [];
-  page.on('request', (r) => MEMORY_PHOTOS.test(r.url()) && requested.push(r.url()));
+  page.on('request', (r) => PHOTOS.test(r.url()) && requested.push(r.url()));
   await openStory(page);
   await page.waitForLoadState('networkidle');
   // At the opening, no photograph at all has been asked for.
@@ -77,6 +84,17 @@ test('memory photographs load only as the epilogue approaches', async ({ page })
   await toEpilogue(page);
   await expectMemories(page);
   await expect(page.locator('#epilogue img')).toHaveCount(3);
+  // Each memory loads one responsive width of its own file.
+  for (const { file } of MEMORIES) {
+    expect(requested.filter((url) => url.includes(file))).toHaveLength(1);
+  }
+  // No duplicate ids on the page.
+  expect(
+    await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+      return ids.filter((id, index) => ids.indexOf(id) !== index);
+    }),
+  ).toEqual([]);
 });
 
 for (const [width, height] of [

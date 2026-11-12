@@ -68,3 +68,42 @@ The photograph shows Gua Kajang, a rock shelter in the Lenggong Valley. It does 
 | Shown         | Kuala Lumpur chapter, after the opening, captioned "Kampung Baru, Kuala Lumpur · September 2010"                   |
 
 ShareAlike applies to the adapted photograph only. It does not apply to the site's code or other content.
+
+## Epilogue memory photographs (Phase 6)
+
+These two photographs appear only in the epilogue, as the Penang and Kuala Lumpur memories. The Perak memory reuses the Gua Kajang photograph (entry 3). Each was downloaded once from Wikimedia Commons, and its SHA-1 matches the one Commons records. The originals are kept outside the repository. Each was cropped to 4:3 and resized to WebP at 480, 800 and 1200 px (Lanczos, quality 78), and its metadata (EXIF, XMP, ICC, including GPS) was removed. No colour grading, retouching, object removal, compositing or AI processing was applied.
+
+### 5. Early morning streets of Penang (Penang epilogue memory)
+
+| Field           | Record                                                                                                                                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title           | Early morning streets of Penang Malaysia-03 (24285319811)                                                                                                                                                   |
+| Author          | Sheba_Also                                                                                                                                                                                                  |
+| Source          | Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Early_morning_streets_of_Penang_Malaysia-03_(24285319811).jpg                                                                                    |
+| Original source | Flickr: https://www.flickr.com/photos/shebalso/24285319811/ (licence confirmed by FlickreviewR 2 on Commons)                                                                                                |
+| Licence         | CC BY-SA 2.0 (Creative Commons Attribution-ShareAlike 2.0 Generic)                                                                                                                                          |
+| Licence URL     | https://creativecommons.org/licenses/by-sa/2.0/                                                                                                                                                             |
+| Original        | 2130 × 1431 px JPEG, taken 23 December 2015; SHA-1 66b95228fa940359b5e02060dc187ab32de2cc75                                                                                                                 |
+| Location        | Junction of Penang Street and China Street, George Town, Penang (from the source description)                                                                                                               |
+| Changes         | The 15 px black border was removed by cropping to 4:3 (x 186–2050, y 16–1414 of the original; 1864 × 1398 px), keeping the street's vanishing perspective, the shophouse façades and the lamp post; resized |
+| Adapted image   | The cropped and resized photograph is licensed under CC BY-SA 2.0, https://creativecommons.org/licenses/by-sa/2.0/                                                                                          |
+| Files           | `src/assets/photos/penang/penang-street-junction-{480,800,1200}.webp`                                                                                                                                       |
+| Shown           | Epilogue only, Penang memory, captioned "Penang Street at China Street, George Town, December 2015."                                                                                                        |
+
+### 6. Kampung Baru, Kuala Lumpur, 2023 (Kuala Lumpur epilogue memory)
+
+| Field       | Record                                                                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title       | Kampung Baru, Kuala Lumpur 20230828 145020                                                                                                                                                                                            |
+| Author      | Wiki Farazi (Commons user, own work)                                                                                                                                                                                                  |
+| Source      | Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Kampung_Baru,_Kuala_Lumpur_20230828_145020.jpg                                                                                                                             |
+| Licence     | CC0 1.0 (Creative Commons Zero, Public Domain Dedication); attribution not required, given anyway                                                                                                                                     |
+| Licence URL | https://creativecommons.org/publicdomain/zero/1.0/                                                                                                                                                                                    |
+| Original    | 3264 × 2448 px JPEG, taken 28 August 2023; SHA-1 7429c7e4c6eebc64030670e70ae20a70c14f844f                                                                                                                                             |
+| Changes     | Cropped to 4:3 (x 560–3080, y 60–1950 of the original; 2520 × 1890 px) to reduce the grassy foreground, keeping the houses, the field's edge and the skyline behind them; resized. No buildings or objects replaced, removed or added |
+| Files       | `src/assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-{480,800,1200}.webp`                                                                                                                                                        |
+| Shown       | Epilogue only, Kuala Lumpur memory, captioned "Kampung Baru and Kuala Lumpur’s changing skyline, August 2023."                                                                                                                        |
+
+The caption makes no claim about the age or construction of the foreground houses.
+
+ShareAlike for photograph 5 applies to that adapted photograph only. It does not apply to the site's code or other content.

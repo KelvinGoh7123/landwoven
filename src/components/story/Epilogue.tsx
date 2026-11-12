@@ -19,15 +19,19 @@ const MEMORY_SIZES = '(min-width: 72rem) 25vw, (min-width: 40rem) 40vw, 100vw';
 /** "Three places. One woven story." → one line per sentence (the second set in italic). */
 const headingLines = epilogue.heading.split(/(?<=\.)\s+/);
 
-/** The three remembered places: each chapter with its own documentary photograph. */
+/**
+ * The three remembered places, each with a photograph: its epilogue memory if it has one,
+ * otherwise its chapter plate's.
+ */
 const memories = volume01.chapters.flatMap((chapter) => {
-  const photo = chapterContent[chapter.id].plate?.photo;
+  const content = chapterContent[chapter.id];
+  const photo = content.memoryPhoto ?? content.plate?.photo;
   return photo ? [{ chapter, photo }] : [];
 });
 
 /**
  * The epilogue, "The Woven Memory" (Phase 6): a closing reflection, the three places
- * remembered through each chapter's photograph (with its full credit), the gold thread
+ * remembered through a photograph each (with its full credit), the gold thread
  * resolving into one strand for each, those strands gathering into the closing knot,
  * the tagline, and the way back to the beginning. The colophon is still a placeholder
  * (PROJECT_PLAN.md §3.5).
