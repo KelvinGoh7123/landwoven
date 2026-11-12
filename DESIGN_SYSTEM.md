@@ -41,7 +41,11 @@ The experience is one continuous, scroll-driven 3D camera journey, and the woven
 
 ### 2.2 Chapter palettes
 
-The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpur"` on `<html>`, which remaps the semantic tokens `--chapter-bg`, `--chapter-fg`, `--chapter-accent`, `--chapter-accent-2` and `--chapter-shadow`. `App.tsx` sets it from the active chapter. Text colour never animates. The background blends over `--dur-slow` only between two chapter palettes (all dark, so the paper text stays readable throughout); swaps between the light default and a chapter are instant, because a crossfade would pass through unreadable contrast.
+The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpur"` on `<html>`, which remaps the semantic tokens `--chapter-bg`, `--chapter-fg`, `--chapter-accent`, `--chapter-accent-2` and `--chapter-shadow`. `App.tsx` sets it from the active chapter. Outside the chapters it sets `data-palette="opening"` (the hero) or `data-palette="epilogue"` instead, which maps the same roles to ink (§10.1).
+
+**Palette swaps (Phase 6).** Text colour never animates. Every palette the page shows is dark with paper text, so after the first (instant) swap `App.tsx` sets `data-palette-transition="blend"` and the background blends over `--dur-slow` with `--ease-weave`. The blend animates the `--chapter-bg` role itself, registered as a `<color>` with `@property` in `globals.css`, so every surface that uses it (the page, header, chapter bar, rail wash, text scrims and panels) changes in step. Browsers without `@property` fall back to an instant, still coherent, swap. A light palette must always swap instantly, because a crossfade between light and dark would pass through unreadable contrast.
+
+_History:_ until Phase 6 the hero and epilogue used the light default (paper background, ink text), and swaps between it and a chapter were instant. The light `defaultTheme` remains in `tokens.ts`, but the page no longer shows it: `index.html` starts with `data-palette="opening"` before any script runs.
 
 **Penang: The Streets of Memory** (dusk shophouse pastels)
 
@@ -82,14 +86,15 @@ The active palette is applied by setting `data-chapter="penang|perak|kuala-lumpu
 
 **Semantic chapter roles (approved)**
 
-These are defined in `chapterThemes` / `defaultTheme` in `src/styles/tokens.ts`. They reference the palette tokens above and never introduce new values.
+These are defined in `chapterThemes` / `defaultTheme` in `src/styles/tokens.ts`; the opening and epilogue roles are set in `src/styles/layout.css` (`:root[data-palette]`). They reference the palette tokens above and never introduce new values.
 
-| Context (`data-chapter`) | `--chapter-bg` | `--chapter-fg` | `--chapter-accent` | `--chapter-accent-2` | `--chapter-shadow` |
-| ------------------------ | -------------- | -------------- | ------------------ | -------------------- | ------------------ |
-| _(none: volume / hero)_  | `paper`        | `ink`          | `thread-gold`      | `bone`               | `ink-soft`         |
-| `penang`                 | `pg-indigo`    | `paper`        | `pg-lantern`       | `pg-ochre`           | `pg-sea`           |
-| `perak`                  | `pk-cave`      | `paper`        | `pk-shaft`         | `pk-jade`            | `ink`              |
-| `kuala-lumpur`           | `kl-night`     | `paper`        | `kl-tungsten`      | `kl-glass`           | `ink`              |
+| Context (`data-chapter`)          | `--chapter-bg` | `--chapter-fg` | `--chapter-accent` | `--chapter-accent-2` | `--chapter-shadow` |
+| --------------------------------- | -------------- | -------------- | ------------------ | -------------------- | ------------------ |
+| _(none: light default)_           | `paper`        | `ink`          | `thread-gold`      | `bone`               | `ink-soft`         |
+| `data-palette` opening / epilogue | `ink`          | `paper`        | `thread-gold`      | `bone`               | `ink-soft`         |
+| `penang`                          | `pg-indigo`    | `paper`        | `pg-lantern`       | `pg-ochre`           | `pg-sea`           |
+| `perak`                           | `pk-cave`      | `paper`        | `pk-shaft`         | `pk-jade`            | `ink`              |
+| `kuala-lumpur`                    | `kl-night`     | `paper`        | `kl-tungsten`      | `kl-glass`           | `ink`              |
 
 Every `bg`/`fg` pair is an approved AA text pair (§2.3). **Accents are not automatically accessible.** When an accent colour is used for text, borders, buttons or any other meaningful UI element, check its contrast against the actual background it sits on: 4.5:1 for body text, 3:1 for large text and non-text UI (WCAG 1.4.3 and 1.4.11). Add the pair to `approvedTextPairs` in `tokens.ts` once it's verified.
 
@@ -199,7 +204,7 @@ The Fraunces `SOFT` axis is intentionally **not** used. It ships only in Fontsou
 ## 7. Iconography and imagery
 
 - Icons are 1.5px-stroke line icons drawn in-house as inline SVG, using only a minimal set: menu, close, sound, motion, arrow and external link.
-- Imagery is exclusively our own renders (posters and OG images). There's no stock photography.
+- Imagery is our own renders (posters and OG images) plus a small set of documentary photographs of the real places (Phase 6). The photographs are openly licensed, checked for provenance, recorded in `ASSETS_LICENSES.md` and credited visibly where they appear (§10.5). There is no generic stock photography, and photographs are never placed on the WebGL canvas.
 - Maps are stylised outlines traced by hand from public-domain or open data (Natural Earth, which is public domain), and credited.
 
 ---
@@ -251,3 +256,66 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Thread in 3D:** an emissive gold tube with a soft additive glow (a sprite halo, not bloom on low), which is always the brightest element on screen.
 - **Colour management:** sRGB output with ACES Filmic tone mapping, exposure tuned per chapter, and palette tokens converted from sRGB to linear in `tokens.ts`.
+
+---
+
+## 10. Signature opening and epilogue (Phase 6)
+
+The journey opens and closes on the same dark ink ground, so the gold thread reads as light from the first screen to the last. This section records what is implemented (`src/components/story/Hero.tsx`, `FirstThread.tsx`, `firstThread.ts`, `Epilogue.tsx`, `WovenMemory.tsx`, `wovenMemory.ts`, `src/styles/layout.css`). It uses only the existing tokens.
+
+### 10.1 Palette
+
+- The opening and the epilogue set `data-palette="opening"` / `"epilogue"` on `<html>`: `--chapter-bg` ink, `--chapter-fg` paper, `--chapter-accent` thread-gold, `--chapter-accent-2` bone and `--chapter-shadow` ink-soft. These are approved AA pairs (§2.3).
+- Hero text uses `--chapter-fg`, never an accent colour: an accent-coloured line failed axe contrast once the Perak palette blended in behind it.
+- Swaps into and out of both sections blend like the chapter swaps (§2.2).
+
+### 10.2 The opening: "The First Thread"
+
+- **Composition, top to bottom:** the wordmark, the tagline, the volume (mono eyebrow and Fraunces title), the three destination names (Penang · Perak · Kuala Lumpur) with the `FirstThread` artwork beneath them, and the "Explore the Stories" call to action. These fill the first screen below the sticky header (and above the bottom chapter bar under 64rem); vertical spacing gives way on short screens, so the call to action stays on the first screen. The introduction follows beneath.
+- **Typography:** the wordmark is uppercase at `min(--step-7, 12.5vw, 17svh)` with display leading and tracking; the tagline is Fraunces italic at `--step-3`; the volume title is Fraunces at `--step-1`; the lede is `--step-1`, at most 46ch.
+- **Call to action:** a plain link to Penang, in mono `--step--1` caps, filled with `--chapter-fg` and lettered in `--chapter-bg`, at least 44px tall. On hover a gold thread underline appears beneath the label (decorative).
+- **`FirstThread` SVG** (640 × 220 user units, static, deterministic): three 1px strands, one under the centre of each destination name, fade in from the labels (gold gradient) and gather at a knot (an ink-filled diamond outlined in `--thread-gold-bright`). From the knot they twist into one three-ply thread (four and a half twists) that leaves towards the lower right, where the 3D thread enters the Stage, and fades out. Depth comes from line weight and opacity: a 7px underlay at 14%, then plies of 1.6px, 1.2px (80%) and 1px (60%). Strokes are non-scaling.
+- The destination names and the artwork share one width (`min(100%, 40rem, 80svh)`), so each name sits above its strand. Below 22.5rem (and at enlarged text) the names spread evenly and wrap instead of sharing equal thirds.
+
+### 10.3 The epilogue: "The Woven Memory"
+
+- **Composition, top to bottom:** the "Epilogue" eyebrow; the headline; a knot rule (a 16rem gold line fading at both ends, with a diamond knot); a short reflection (`--step-1`, at most 40ch); the three memories under the `WovenMemory` arrival; the closing knot; the tagline; "Return to the Beginning"; and the Sources, Assets and Built with colophon (`--step--1`, above a hairline).
+- **Headline:** "Three places. One woven story.", one sentence to a line with the second in italic, at `clamp(--step-5, 8vw, --step-6)` with display leading. It is the largest type after the wordmark.
+- **Memory labels:** the chapter numeral (Fraunces italic, `--step-4`), the place (mono caps) and the chapter title (Fraunces italic, `--step-1`). Each label is an `<h3>`, and each memory has an open knot on the thread (an ink-filled diamond outlined in `--thread-gold-bright`).
+- **Tagline:** _Every Land Has a Story._, Fraunces italic at `--step-4`. **Return to the Beginning** shares the call-to-action style and is a plain link to `#hero`.
+
+### 10.4 The `WovenMemory` motif and the closing knot
+
+- **Arrival:** the plied gold thread arrives from the upper right, where the 3D thread leaves the Kuala Lumpur journey, and runs back along the top of the memories. Over each memory one ply leaves it and drops to that memory's knot (Kuala Lumpur first, then Perak, then Penang), so the single cord resolves into three strands: the opening reversed, without repeating its shape.
+- **Close:** below the memories the three strands gather again into the closing knot above the tagline. The closing knot is filled (a gold centre inside the outlined diamond), where the memory knots are open: the journey tied off. It is drawn in CSS, so it keeps its shape while the drawing stretches.
+- **Drawing:** each part has two static drawings, and CSS shows one. The row drawing (1200 × 120 user units) stretches across the triptych (`preserveAspectRatio="none"`, non-scaling strokes), and its drops line up with the columns because the column gap (`MEMORY_GAP`, 4%) is shared with the layout. In the stacked and row layouts the column drawing sweeps the thread down to the left edge, where it becomes the gold rule running past the memories, and the close sweeps that rule back to the centre knot. Plies are a step heavier than the opening's (a 10px underlay at 16%, then 2.2px, 1.8px at 90% and 1.5px at 80%), so the cord still reads as twisted at phone width.
+- Both motifs are purely decorative: `aria-hidden`, not focusable, with no text, and ordinary SVG, so they show with or without WebGL. Nothing animates.
+
+### 10.5 Memory layouts and photography
+
+- **Layouts** (rem breakpoints, so they follow the reader's text size):
+  - _Below 40rem, stacked:_ one column beside a gold rule, with each memory's label above its photograph.
+  - _40–72rem, editorial rows:_ the photograph on the left (9fr) and the label, caption and credit on the right (11fr), sharing the row through a subgrid.
+  - _72rem and up, triptych:_ three columns under the thread. Labels, photographs and captions share rows across the columns (subgrid), so the photographs line up.
+- **Photograph treatment:** memory photographs are unframed, 4:3 and as wide as their column, with the gold thread along the top edge, drawn outside the frame so the reserved aspect ratio is untouched. Chapter plates keep their restrained frame: hairline edges, the gold thread along the top and a palette-aware wash.
+- **Attribution hierarchy:** the caption first; then, set apart beneath a hairline, the credit: "Photo:", the title linked to its source, the photographer, the source, the licence linked to its deed, the changes made and, for ShareAlike photographs, the adapted image's licence. External links say they open in a new tab. Every appearance of a photograph carries its full credit.
+- **Loading:** the image element is only created when its frame comes within 75% of a screen of the viewport, then loads lazily with async decoding and a responsive `srcset` (480, 800 and 1200px WebP). The frame's aspect ratio reserves the space first, so nothing is requested at the hero and nothing moves when an image arrives.
+- **Ids:** each memory figure takes the id `memory-<photo id>`, so a photograph shown in both a chapter and the epilogue never duplicates an id.
+
+### 10.6 Text protection over the Stage
+
+- Every hero and epilogue text block takes the standard text scrim: a feathered wash of `--chapter-bg` at 85%, sized to the text (no cards), decorative only, following the palette.
+- The unframed memory captions draw their scrim on `figcaption::before` at `z-index: -1`, which lands in `<main>`'s stacking context: beneath all of the story layer but still above the fixed Stage. Painting it on the caption itself would let a later grid item's feather dim the place label above it, the photograph and the gold rule.
+
+### 10.7 Stage visibility, reduced motion and no WebGL
+
+- **Tablets and phones (below 64rem):** while `data-palette` is set (the opening or the epilogue), the 3D canvas and the static fallback are hidden (opacity 0), because there the camera's views would run the thread straight through the artwork and the memories. They return over `--dur-cinematic` with `--ease-weave` as a chapter begins. Only visibility changes; the scene, camera and renderer carry on. From 64rem the 3D thread runs beside both compositions and stays visible.
+- **Reduced motion:** transitions shorten to 0.01ms, so palette swaps and the Stage's return are effectively instant. The SVG motifs are static, so nothing else changes.
+- **No WebGL:** the opening, the epilogue, their SVG motifs and the photographs are all HTML and SVG, so both sections are complete without WebGL. The Stage shows its static woven-thread fallback, which follows the same visibility rule.
+
+### 10.8 Responsive and enlarged-text requirements
+
+- No horizontal overflow from 320px to 1440px at standard and 200% text, verified with real browser text scaling (not page zoom) and covered by `e2e/epilogue.spec.ts`, `e2e/opening.spec.ts` and `e2e/text-scaling.spec.ts`.
+- The opening and its call to action fit the first screen at 390 × 844.
+- All targets are at least 44px tall, and the keyboard focus indicator (§8) is unchanged.
+- Known trade-off: the wordmark's 12.5vw width cap does not grow with enlarged text.

@@ -1,22 +1,22 @@
 # LANDWOVEN — Project Status
 
-_Last updated: 2026-11-11_
+_Last updated: 2026-11-12_
 
-## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography and the text-scaling accessibility correction merged locally into `main`)
+## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction and the signature opening and epilogue merged locally into `main`)
 
-Nothing has been pushed or deployed, and there is no remote. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
-| #   | Phase                             | Branch                       | Status                                                                           |
-| --- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                    |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                         |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                 |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                 |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                 |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                 |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography `9b43ddb` and text scaling `771c62e` merged locally) |
+| #   | Phase                             | Branch                       | Status                                                                                       |
+| --- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                     |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                             |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                             |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                             |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                             |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling and signature experience `2e8ac3f` merged locally) |
 
-## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11)
+## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11 to 2026-11-12)
 
 Phase 6 is **in progress**, not complete. Completed so far:
 
@@ -37,20 +37,43 @@ Phase 6 is **in progress**, not complete. Completed so far:
   - _Resolution (CSS only, in `src/styles/layout.css`):_ the header wraps responsively and keeps the Reduce Motion control visible, the discovery buttons reflow, and the chapter navigation sizes to its labels. Nothing is hidden or truncated, there is no `overflow-x: hidden` workaround, type sizes and target sizes are unchanged, and the existing keyboard and focus behaviour is preserved. The narrow-screen rules use a rem breakpoint, so they follow the reader's text size and never apply at the default size.
   - _Verification:_ real browser text-only zoom (not page zoom) in Chromium and Firefox, at text sizes from 100% to 200% and widths from 320px to 1440px. There was zero horizontal overflow in every tested combination, and all header controls, discovery buttons and chapter links stayed visible. `npm run check` passed (160 unit tests), the final `npm run test:e2e` run passed 14/14 (Chromium, including the new `e2e/text-scaling.spec.ts`), and `npm run test:e2e:webkit` passed 6/6. Representative axe checks reported no violations.
   - Branch `feat/phase-6-text-scaling-accessibility`, fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`.
-- **Signature hero and epilogue design (approved, not implemented):** the design study was approved (a dark ink hero and epilogue, a static three-strand SVG opening and a three-photo closing composition). Implementation has not started.
+- **Signature hero and epilogue design (approved 2026-11-11):** the design study was approved: a dark ink hero and epilogue, a static three-strand SVG opening and a three-photo closing composition. It was implemented as the signature experience below.
+- **Signature experience (completed, merged locally into `main` at `2e8ac3f`, 2026-11-12):** four reviewed and approved commits, fast-forward merged in order:
+
+  | Commit    | Change                                                        |
+  | --------- | ------------------------------------------------------------- |
+  | `08cb1f2` | `feat(story): introduce signature first-thread opening`       |
+  | `0af2600` | `feat(story): complete woven-memory epilogue`                 |
+  | `6f56999` | `fix(story): protect epilogue credits from 3D thread overlap` |
+  | `2e8ac3f` | `feat(story): diversify epilogue documentary photography`     |
+  - _Opening ("The First Thread"):_ a dark ink opening palette (`data-palette="opening"`, also set in `index.html` before scripts run). The three-strand `FirstThread` SVG artwork: one strand under each destination name, gathering at a knot into the woven gold thread that leaves towards the 3D thread. The wordmark, tagline, volume, destinations and the "Explore the Stories" call to action fit the first screen.
+  - _Hero-to-Penang integration:_ the opening and every chapter palette are dark, so their swaps blend. The blend animates the registered `--chapter-bg` colour, so the page background, header, chapter bar and text washes change in step.
+  - _Tablets and phones (below 64rem):_ the 3D Stage and its fallback are hidden while the opening or the epilogue is current, so the thread never runs through their artwork. They return over the cinematic duration as a chapter begins, instantly under reduced motion.
+  - _Epilogue ("The Woven Memory"):_ the dark ink palette; the headline "Three places. One woven story." with a knot rule; three documentary memory photographs with full credits; stacked, row and triptych layouts for mobile, tablet and desktop; the `WovenMemory` SVG motif, where the gold thread resolves into one strand per memory and the strands gather into the closing knot above the tagline; and "Return to the Beginning", a plain link back to the opening (hash, focus, palette and history).
+  - _Epilogue text protection (`6f56999`):_ on desktop the 3D thread passes behind the unframed memory captions, so each caption carries the standard text scrim, drawn beneath the story layer so it never dims a label, photograph or rule.
+  - _Epilogue photography variation (`2e8ac3f`):_ the epilogue no longer repeats the Penang and Kuala Lumpur chapter photographs. The final memory photographs are:
+    - _Penang:_ "Early morning streets of Penang Malaysia-03 (24285319811)", Sheba_Also, CC BY-SA 2.0 (black border removed by cropping; the adapted image is CC BY-SA 2.0).
+    - _Perak:_ the existing Gua Kajang photograph, Alagappan Ramanathan (distributed via imaggeo.egu.eu), CC BY 3.0.
+    - _Kuala Lumpur:_ "Kampung Baru, Kuala Lumpur 20230828 145020", Wiki Farazi, CC0 1.0 (cropped to reduce the grassy foreground).
+    - The chapter photographs are unchanged. Complete source, crop and licence records are in `ASSETS_LICENSES.md`.
+  - _Navigation correction:_ the global `ScrollTrigger.refresh()` (run when web fonts finished loading or a section's height changed) scrolled the page to the top and back, which could interrupt smooth chapter navigation part-way. The app now refreshes only its own scroll trigger (`src/engine/useScrollTracking.ts`), with unit regression coverage in `useScrollTracking.test.ts`. This explains the earlier one-off Chromium navigation/history E2E failure, which has not recurred.
+  - _Latest verification (on the photography variation branch, before the merge; the suites were not rerun after the merge):_ `npm run check` passed (177 unit tests), `npm run test:e2e` passed 39/39 (Chromium) and `npm run test:e2e:webkit` passed 6/6. Real Chromium visual reviews were completed for every step, including responsive widths from 320px to 1440px, 200% text, reduced motion and no WebGL. There were zero unintended idle WebGL draws, no photograph requests at the hero and no photograph-related layout shift.
+  - The "Volume 02 is in preparation" wording (Phase 1 issue D) was removed from the epilogue, and a unit test guards against claiming a second volume.
 
 Nothing has been pushed or deployed, and there is no remote.
 
 **Still open in Phase 6**
 
-- A desktop hero layout shift of 0.0246, about 342 ms after load, before any photograph exists. Its cause is unconfirmed, and it is not attributed to the photography.
-- An unexplained, one-off Chromium navigation/history E2E failure (the chapter links and back/forward journey) in the first full run of the text-scaling verification. The focused rerun and the next complete suite passed. No root cause was established; investigate if it recurs.
-- At 200% text on narrow phones, the bottom chapter bar grows to about 128px tall. This is an accepted accessibility trade-off and not currently a blocker.
-- The footer and the final Sources and Assets colophon (the epilogue's Sources colophon is still a placeholder).
+- A font-related hero layout shift: about 0.0127 at 1440px, about 0.0571 at 1024px and about 0.021 at 1440px with 200% text. It is observed near the completion of web-font loading (the shifted elements are the hero title, tagline and volume). The precise mechanism is not yet established, and it is not attributed to the photography. (Earlier measurement: 0.0246 on desktop, about 342 ms after load.)
+- An intermittent accessibility observation: one axe run once reported a contrast failure on a colophon term in the Perak palette. It did not reproduce in five later runs and is not a confirmed defect; recheck during the final accessibility review.
+- Accepted minor mobile layout trade-offs: at 200% text on narrow phones the bottom chapter bar grows to about 128px tall, and the hero wordmark's width cap (12.5vw) does not grow with enlarged text. Neither is currently a blocker.
+- The footer and the final Sources and Assets colophon (the epilogue's Sources and Assets entries are still placeholders).
+- Publication author and portfolio information (still placeholders).
 - Real Safari verification on macOS and iOS, including iOS Dynamic Type.
 - Performance testing on real mobile devices and GPUs.
 - Manual screen-reader validation (NVDA and VoiceOver).
-- Hosting, metadata (title, description, social preview, favicon) and deployment preparation.
+- Hosting, metadata (Open Graph and social-sharing metadata, description and a real favicon; the favicon is currently empty) and deployment preparation.
+- Final device-performance checks and deployment readiness.
 - The CI and production performance improvements identified in the launch audit.
 
 ## Phase 5 log: Kuala Lumpur (2026-11-11)
@@ -280,6 +303,9 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 | 2026-11-11 | Phase 5: the Kuala Lumpur setting is Kampung Baru and its surrounding skyline; the confluence and colonial-Moorish concept is superseded (approved)                       |
 | 2026-11-11 | Phase 5: the app keeps an activated discovery's viewport position itself; a separate WebKit regression suite stays out of the Chromium `test:e2e` (approved)              |
 | 2026-11-11 | Phase 6: four licensed documentary photographs added as HTML figures; separate chapter fallback posters deferred unless later testing shows they are necessary (approved) |
+| 2026-11-12 | Phase 6: the opening and epilogue use a dark ink palette (`data-palette`), and all palette swaps blend through the registered `--chapter-bg` colour (approved)            |
+| 2026-11-12 | Phase 6: scroll tracking refreshes only its own ScrollTrigger, never the global `ScrollTrigger.refresh()`, which interrupted smooth navigation                            |
+| 2026-11-12 | Phase 6: the epilogue remembers Penang and Kuala Lumpur through two further licensed photographs; Perak keeps Gua Kajang (approved)                                       |
 
 ## Open questions
 
