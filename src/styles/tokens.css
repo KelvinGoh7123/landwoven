@@ -137,9 +137,11 @@
   --animate-*: initial;
 
   --spacing-0: 0px;
-  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
-  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  --font-display: 'Fraunces Variable', 'Fraunces Fallback', Georgia, 'Times New Roman', serif;
+  --font-display-large: 'Fraunces Variable', 'Fraunces Large Fallback', Georgia, 'Times New Roman', serif;
+  --font-tagline-enlarged: 'Fraunces Variable', 'Fraunces Fallback Large Italic', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter Variable', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono Fallback', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
   --breakpoint-sm: 30rem;
   --breakpoint-md: 48rem;
   --breakpoint-lg: 64rem;

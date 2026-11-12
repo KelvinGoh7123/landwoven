@@ -55,3 +55,90 @@
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/*
+ * Metric-matched fallbacks (Phase 6, layout stability). With font-display: swap the page
+ * first renders in local fonts and swaps when the web fonts arrive; these faces size the
+ * local fonts like the web fonts, so the swap barely moves the layout (text stays visible
+ * throughout). They change nothing once the web fonts are in use.
+ *
+ * Each face points at one widely installed local font (Windows, macOS, iOS); where it is
+ * missing the face is skipped and the plain stack in tokens.ts applies as before.
+ * Measured in Chromium and Firefox (identical results) on this site's own text:
+ *   size-adjust       = web-font width / local-font width
+ *   ascent / descent  = web-font ascent / descent (em) ÷ size-adjust; line gap 0 (as the
+ *                       web fonts). Fraunces 0.978 / 0.255, Inter 0.969 / 0.241,
+ *                       JetBrains Mono 1.020 / 0.300.
+ * Fraunces has an optical-size axis, so its width relative to Georgia depends on the
+ * size: about 1.04 (italic 0.96) for text up to ~56px, 0.889 from ~96px. Ordinary text
+ * uses the first; the largest display text (the hero wordmark, and chapter titles set
+ * large by enlarged text on a narrow screen) has its own (see layout.css).
+ */
+
+@font-face {
+  font-family: 'Fraunces Fallback';
+  font-style: normal;
+  font-weight: 100 900;
+  src: local('Georgia');
+  size-adjust: 104.4%;
+  ascent-override: 93.68%;
+  descent-override: 24.43%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Fraunces Fallback';
+  font-style: italic;
+  font-weight: 100 900;
+  src: local('Georgia Italic'), local('Georgia-Italic');
+  size-adjust: 96.3%;
+  ascent-override: 101.56%;
+  descent-override: 26.48%;
+  line-gap-override: 0%;
+}
+
+/* Large display text (~80px and up): Fraunces at 0.889 of Georgia (the wordmark's ratio). */
+@font-face {
+  font-family: 'Fraunces Large Fallback';
+  font-style: normal;
+  font-weight: 100 900;
+  src: local('Georgia');
+  size-adjust: 88.9%;
+  ascent-override: 110.01%;
+  descent-override: 28.68%;
+  line-gap-override: 0%;
+}
+
+/* The hero tagline enlarged on a narrow screen (~56px): Fraunces italic at 0.913. */
+@font-face {
+  font-family: 'Fraunces Fallback Large Italic';
+  font-style: italic;
+  font-weight: 100 900;
+  src: local('Georgia Italic'), local('Georgia-Italic');
+  size-adjust: 91.3%;
+  ascent-override: 107.12%;
+  descent-override: 27.93%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  font-style: normal;
+  font-weight: 100 900;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 106.65%;
+  ascent-override: 90.86%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
+  font-style: normal;
+  font-weight: 100 800;
+  src: local('Consolas');
+  size-adjust: 108.1%;
+  ascent-override: 94.36%;
+  descent-override: 27.75%;
+  line-gap-override: 0%;
+}

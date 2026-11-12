@@ -135,10 +135,19 @@ export const approvedTextPairs: ReadonlyArray<readonly [ColorToken, ColorToken]>
 
 /* -------------------------------------------------------------- typography */
 
+/**
+ * Each web font is followed by its metric-matched local fallback (fonts.css), then the
+ * plain stack used where that local font is missing. `display-large` and `tagline-enlarged`
+ * differ only in that fallback, for Fraunces at its largest sizes (layout.css).
+ */
 export const fontFamilies = {
-  display: "'Fraunces Variable', Georgia, 'Times New Roman', serif",
-  body: "'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-  mono: "'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace",
+  display: "'Fraunces Variable', 'Fraunces Fallback', Georgia, 'Times New Roman', serif",
+  'display-large':
+    "'Fraunces Variable', 'Fraunces Large Fallback', Georgia, 'Times New Roman', serif",
+  'tagline-enlarged':
+    "'Fraunces Variable', 'Fraunces Fallback Large Italic', Georgia, 'Times New Roman', serif",
+  body: "'Inter Variable', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  mono: "'JetBrains Mono Variable', 'JetBrains Mono Fallback', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace",
 } as const;
 
 /** Fluid type range: sizes interpolate linearly between these viewport widths (px). */

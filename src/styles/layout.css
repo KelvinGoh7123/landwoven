@@ -584,6 +584,12 @@
    */
   .hero {
     display: grid;
+    /*
+     * One column exactly as wide as the hero: the wordmark never wraps, so with an auto
+     * column a wider word (as the fallback font is, before the web fonts arrive) would
+     * widen the column and move everything centred in it.
+     */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     padding: 0 var(--gutter) var(--space-section);
     text-align: center;
@@ -630,6 +636,29 @@
     font-size: var(--step-3);
     font-style: italic;
     line-height: var(--leading-heading);
+  }
+
+  /*
+   * Fallback sizing for Fraunces at its largest (fonts.css): it changes nothing once the
+   * web fonts are in use. The wordmark is sized by the viewport (12.5vw, 17svh), not the
+   * text size, so this query is in px: from 640 × 480 it is at least ~80px, where
+   * Fraunces runs near its large optical size. On a narrow screen with enlarged text
+   * (the existing 20rem query's case) the tagline is ~56px and chapter titles ~80px+.
+   */
+  @media (width >= 640px) and (height >= 480px) {
+    .hero__title {
+      font-family: var(--font-display-large);
+    }
+  }
+
+  @media (width < 20rem) {
+    .hero__tagline {
+      font-family: var(--font-tagline-enlarged);
+    }
+
+    .chapter-title__title {
+      font-family: var(--font-display-large);
+    }
   }
 
   .hero__volume {
