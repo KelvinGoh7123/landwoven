@@ -4,17 +4,17 @@ _Last updated: 2026-11-21_
 
 ## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction, the signature opening and epilogue, and the cultural sources and colophon merged locally into `main`)
 
-Nothing has been pushed or deployed, and there is no remote. The Phase 6 cultural-source corrections and editorial colophon were fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483` (on top of the thread-handoff fix `e4812d1` and the font-swap fix `8484c2a`). The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. The Phase 6 E2E timing correction was fast-forward merged locally into `main` at `20941e8a9fac2a9d0ea6c93e54f223341d4e7b69`. The Phase 6 cultural-source corrections and editorial colophon were fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483` (on top of the thread-handoff fix `e4812d1` and the font-swap fix `8484c2a`). The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
-| #   | Phase                             | Branch                       | Status                                                                                                 |
-| --- | --------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                          |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                               |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                                       |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                                       |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                                       |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                                       |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling, signature experience and colophon `4cebbdd` merged locally) |
+| #   | Phase                             | Branch                       | Status                                                                                                                    |
+| --- | --------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                                             |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                                                  |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                                                          |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                                                          |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                                                          |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                                                          |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling, signature experience, colophon `4cebbdd` and E2E fix `20941e8` merged locally) |
 
 ## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11 to 2026-11-21)
 
@@ -78,13 +78,19 @@ Phase 6 is **in progress**, not complete. Completed so far:
   - _Verification (on the feature branch, before the commit; not rerun after the fast-forward):_ `npm run check` passed (201 unit tests), and `npm run test:e2e` passed 47/47 (Chromium). Real browser checks at 1440, 1024, 768, 390 and 320px, at 200% text (Chromium and Firefox), with reduced motion and without WebGL: no horizontal overflow or clipped text, correct heading order, all 29 colophon links reachable by keyboard with a visible focus ring, and `#colophon` deep links landing below the header. Before-and-after screenshots were reviewed and approved.
   - Branch `feat/phase-6-cultural-sources-colophon`, fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483`.
 
+- **E2E timing correction (completed, `20941e8`, 2026-11-21):** the Kuala Lumpur → epilogue test ("header and page background change in step") could fail when the Chromium suite ran in parallel, with `data-palette` empty instead of `epilogue`.
+  - _Root cause (a test assumption, not an application defect):_ the test opens the page at `#kuala-lumpur` and then scrolls into the epilogue by script. While the web fonts are still loading, the app keeps a fragment target in place and realigns it once they settle (`useInitialHashScroll`, from `8484c2a`). A reader's wheel, key, touch or click cancels that realignment, but a scripted `scrollIntoView` is not reader input. Under parallel load the fonts could settle after the scroll, and the app then correctly returned to Kuala Lumpur.
+  - _Correction (test only, `e2e/epilogue.spec.ts`):_ the test awaits `document.fonts.ready` before its scripted scroll. No application code changed (`useActiveChapter.ts` is untouched), no assertions were changed or removed, and there are no added sleeps, retries or timeouts.
+  - _Verification:_ before the correction, the test failed 2 of 40 runs at 8 workers. After it, 120/120 passed (three runs of 40 at 8 workers), the epilogue and journeys specs passed 140/140 (5 repeats each, default workers), the full Chromium suite passed 47/47 (default workers) and the WebKit checks passed 6/6. `npm run check` passed (201 unit tests) and `git diff --check` was clean.
+  - Branch `fix/phase-6-e2e-timing`, fast-forward merged locally into `main` at `20941e8a9fac2a9d0ea6c93e54f223341d4e7b69`.
+  - Other tests that open a `#hash` and then scroll by script could in principle share the assumption. None has failed, so they are unchanged; apply the same wait if one does.
+
 Nothing has been pushed or deployed, and there is no remote.
 
 **Still open in Phase 6**
 
 - A font-related hero layout shift (mitigated by `8484c2a`; re-measure in the final performance review). Before that fix it was about 0.0127 at 1440px, about 0.0571 at 1024px and about 0.021 at 1440px with 200% text. It is observed near the completion of web-font loading (the shifted elements are the hero title, tagline and volume). The precise mechanism is not yet established, and it is not attributed to the photography. (Earlier measurement: 0.0246 on desktop, about 342 ms after load.)
 - An intermittent accessibility observation: one axe run once reported a contrast failure on a colophon term in the Perak palette. It did not reproduce in five later runs and is not a confirmed defect. The colophon has since been rebuilt (it no longer uses those terms); recheck during the final accessibility review.
-- **Known E2E timing issue (unresolved):** the Kuala Lumpur-to-epilogue navigation test can fail when the Chromium suite runs in parallel. The diagnosis is a baseline test timing assumption: web fonts can still be loading when the test scrolls programmatically. It did not occur in the latest 47/47 run. It is to be fixed separately in the test harness, without changing `useActiveChapter.ts`, weakening assertions or adding retries.
 - Accepted minor mobile layout trade-offs: at 200% text on narrow phones the bottom chapter bar grows to about 128px tall, and the hero wordmark's width cap (12.5vw) does not grow with enlarged text. Neither is currently a blocker.
 - Publication author, portfolio, contact and code-licence information: not set (the site no longer shows placeholders for them).
 - Real Safari verification on macOS and iOS, including iOS Dynamic Type.
@@ -325,6 +331,7 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 | 2026-11-12 | Phase 6: scroll tracking refreshes only its own ScrollTrigger, never the global `ScrollTrigger.refresh()`, which interrupted smooth navigation                            |
 | 2026-11-12 | Phase 6: the epilogue remembers Penang and Kuala Lumpur through two further licensed photographs; Perak keeps Gua Kajang (approved)                                       |
 | 2026-11-21 | Phase 6: the colophon is an editorial research archive (chapter-grouped sources, thumbnail photo credits); the desktop rail recedes at the colophon, CSS only (approved)  |
+| 2026-11-21 | Phase 6: E2E tests that scroll by script after opening a `#hash` wait for `document.fonts.ready` first; application behaviour is unchanged (approved)                     |
 
 ## Open questions
 
