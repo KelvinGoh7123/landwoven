@@ -818,6 +818,162 @@
     text-underline-offset: 0.4em;
   }
 
+  /* ------------------------------------------------------ opening sequence */
+
+  /*
+   * The opening sequence (Phase 6, signature hero motion): a one-time entrance of about
+   * 1.5s, with overlapping movements rather than a queue. Hero.tsx sets
+   * `data-opening="play"` only on arrival at the opening with motion allowed, and removes
+   * it when the last ply finishes, so it never replays.
+   *
+   *   0ms    wordmark: a soft left-to-right unveil and a slight rise (900ms)
+   *   160ms  tagline, then volume at 280ms: fade and 10px rise (800ms)
+   *   300ms  destination names fade in (600ms)
+   *   300ms  the three strands draw down from their names, 60ms apart (700ms)
+   *   560ms  call to explore: fade and 6px rise (700ms); usable from the first frame
+   *   880ms  the knot gathers the strands (400ms)
+   *   920ms  the three plies draw out of the knot towards the 3D thread, 40ms apart (560ms)
+   *
+   * Every keyframe animates from a hidden or offset state to the element's natural style
+   * (fill-mode `backwards`), so nothing is held hidden once it ends, and without
+   * animation support everything is simply shown. Text is never held for the web fonts:
+   * the sequence runs on the metric-matched fallbacks if they have not arrived (fonts.css).
+   * Opacity, transform, mask and stroke dash only; no layout change, nothing continuous.
+   */
+  .hero[data-opening='play'] {
+    --opening-silk: var(--ease-out-silk);
+  }
+
+  .hero[data-opening='play'] .hero__title {
+    mask-image: linear-gradient(90deg, currentColor 40%, transparent 60%);
+    mask-size: 250% 100%;
+    mask-repeat: no-repeat;
+    animation: opening-unveil 900ms var(--opening-silk) backwards;
+  }
+
+  .hero[data-opening='play'] :is(.hero__tagline, .hero__volume) {
+    animation: opening-rise var(--dur-slow) var(--opening-silk) 160ms backwards;
+  }
+
+  .hero[data-opening='play'] .hero__volume {
+    animation-delay: 280ms;
+  }
+
+  .hero[data-opening='play'] .hero__route {
+    animation: opening-fade 600ms var(--opening-silk) 300ms backwards;
+  }
+
+  .hero[data-opening='play'] .first-thread path {
+    stroke-dasharray: 1 2;
+  }
+
+  .hero[data-opening='play'] .first-thread__strands path {
+    animation: opening-draw 700ms var(--ease-weave) 300ms backwards;
+  }
+
+  .hero[data-opening='play'] .first-thread__strands path:nth-child(2) {
+    animation-delay: 360ms;
+  }
+
+  .hero[data-opening='play'] .first-thread__strands path:nth-child(3) {
+    animation-delay: 420ms;
+  }
+
+  .hero[data-opening='play'] .first-thread__knot {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: opening-knot var(--dur-base) var(--opening-silk) 880ms backwards;
+  }
+
+  .hero[data-opening='play'] :is(.first-thread__core, .first-thread__ply--0) {
+    animation: opening-draw 560ms var(--opening-silk) 920ms backwards;
+  }
+
+  .hero[data-opening='play'] .first-thread__ply--1 {
+    animation: opening-draw 560ms var(--opening-silk) 960ms backwards;
+  }
+
+  /* The final animation: Hero.tsx ends the sequence when it finishes (openingSequence.ts). */
+  .hero[data-opening='play'] .first-thread__ply--2 {
+    animation: opening-draw 560ms var(--opening-silk) 1000ms backwards;
+  }
+
+  .hero[data-opening='play'] .hero__begin {
+    animation: opening-rise-small 700ms var(--opening-silk) 560ms backwards;
+  }
+
+  /*
+   * The call to explore is usable throughout: it is always in place and clickable, and
+   * the moment it is focused or hovered it shows in full (an important declaration wins
+   * over the animation without restarting it).
+   */
+  .hero[data-opening='play'] .hero__begin:is(:focus-visible, :hover) {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  /*
+   * Reduced motion chosen part-way through: the sequence stops at once, fully shown
+   * (the cancellation also ends it in Hero.tsx). On arrival with reduced motion it never
+   * starts.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .hero[data-opening='play'] * {
+      animation: none !important;
+    }
+  }
+
+  :root[data-motion='reduced'] .hero[data-opening='play'] * {
+    animation: none !important;
+  }
+
+  @keyframes opening-unveil {
+    from {
+      opacity: 0;
+      translate: 0 0.12em;
+      mask-position: 100% 0;
+    }
+    to {
+      mask-position: 0 0;
+    }
+  }
+
+  @keyframes opening-rise {
+    from {
+      opacity: 0;
+      translate: 0 0.625rem;
+    }
+  }
+
+  @keyframes opening-rise-small {
+    from {
+      opacity: 0;
+      translate: 0 0.375rem;
+    }
+  }
+
+  @keyframes opening-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes opening-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes opening-knot {
+    from {
+      opacity: 0;
+      scale: 0.4;
+    }
+  }
+
   /* ----------------------------------------------------------- chapter */
 
   .chapter-section {

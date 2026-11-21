@@ -1,8 +1,13 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { hero } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
 import { FirstThread } from './FirstThread.tsx';
+import {
+  OPENING_FINAL_ANIMATION,
+  OPENING_FINAL_CLASS,
+  shouldPlayOpening,
+} from './openingSequence.ts';
 import { RichText } from './RichText.tsx';
 
 const firstChapter = volume01.chapters[0];
@@ -12,10 +17,41 @@ const firstChapter = volume01.chapters[0];
  * three destinations whose strands twist into one gold thread, and the call to explore.
  * The opening fills the first screen; the introduction follows beneath it. The 3D Stage
  * sits behind; the artwork is ordinary SVG, so the opening is complete without WebGL.
+ *
+ * On arrival it can play a short, one-time opening sequence (openingSequence.ts; the
+ * choreography is CSS, layout.css): `data-opening="play"` starts it, and it is removed
+ * when the last strand finishes drawing, so the sequence never replays.
  */
 export function Hero() {
+  const [playing, setPlaying] = useState(shouldPlayOpening);
+  const section = useRef<HTMLElement>(null);
+
+  // Ends with the last strand, or at once if motion is reduced part-way (cancelled).
+  useEffect(() => {
+    const element = section.current;
+    if (!playing || !element) return;
+    const settle = (event: AnimationEvent) => {
+      const last =
+        event.animationName === OPENING_FINAL_ANIMATION &&
+        (event.target as Element).classList.contains(OPENING_FINAL_CLASS);
+      if (last || event.type === 'animationcancel') setPlaying(false);
+    };
+    element.addEventListener('animationend', settle);
+    element.addEventListener('animationcancel', settle);
+    return () => {
+      element.removeEventListener('animationend', settle);
+      element.removeEventListener('animationcancel', settle);
+    };
+  }, [playing]);
   return (
-    <section id={TOP_ID} aria-labelledby="hero-title" tabIndex={-1} className="hero">
+    <section
+      id={TOP_ID}
+      aria-labelledby="hero-title"
+      tabIndex={-1}
+      className="hero"
+      ref={section}
+      data-opening={playing ? 'play' : undefined}
+    >
       <div className="hero__opening">
         {/* One block, so every text scrim paints beneath all of the opening's text. */}
         <div className="hero__content">
