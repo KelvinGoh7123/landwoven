@@ -45,12 +45,12 @@ All four photographs were downloaded once from the source given below. The origi
 | Source      | Imaggeo (European Geosciences Union): https://imaggeo.egu.eu/view/17327/                                |
 | Licence     | CC BY 3.0 (Creative Commons Attribution 3.0 Unported)                                                   |
 | Licence URL | https://creativecommons.org/licenses/by/3.0/                                                            |
-| Original    | 5184 × 3456 px JPEG                                                                                     |
+| Original    | 5184 × 3456 px JPEG, taken 7 January 2023 (as recorded on the Imaggeo page)                             |
 | Changes     | Cropped to a centred 4:3 (x 288–4896, full height); brightness raised slightly (×1.08, global); resized |
 | Files       | `src/assets/photos/perak/perak-gua-kajang-{480,800,1200}.webp`                                          |
-| Shown       | Perak chapter, beside Beat 03 "Beneath the limestone"                                                   |
+| Shown       | Perak chapter, beside Beat 03 "Beneath the limestone"; the epilogue, as the Perak memory                |
 
-The photograph shows Gua Kajang, a rock shelter in the Lenggong Valley. It does not show Gua Gunung Runtuh, the cave where Perak Man was found, and the site does not present it as such. The title's spacing is normalised (the source shows a double space).
+The photograph shows Gua Kajang, a limestone cave in the Lenggong Valley. It does not show Gua Gunung Runtuh, the cave where Perak Man was found, and the site does not present it as such: the chapter caption says Perak Man came from a different cave, Gua Gunung Runtuh, and the shorter epilogue caption names Gua Kajang alone. The title's spacing is normalised (the source shows a double space).
 
 ### 4. Kampung Baru, Kuala Lumpur, 2010 (Kuala Lumpur main plate)
 

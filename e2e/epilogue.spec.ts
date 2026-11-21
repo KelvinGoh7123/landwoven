@@ -227,6 +227,83 @@ test('Return to the Beginning: hash, focus, palette and history', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
 });
 
+/** The colophon heading's top, and the sticky header's bottom, in the viewport. */
+const colophonOffset = (page: Page) =>
+  page.evaluate(() => ({
+    heading: Math.round(document.getElementById('colophon-title')!.getBoundingClientRect().top),
+    header: Math.round(document.querySelector('header')!.getBoundingClientRect().bottom),
+  }));
+
+/** The colophon heading settles just below the sticky header: not under it, nor far below. */
+const expectBelowHeader = (page: Page) =>
+  expect(async () => {
+    const { heading, header } = await colophonOffset(page);
+    expect(heading).toBeGreaterThanOrEqual(header);
+    expect(heading).toBeLessThan(header + 120);
+  }).toPass();
+
+test('Sources and image credits: footer link, focus, header offset, history and return', async ({
+  page,
+}) => {
+  await openStory(page, '#epilogue');
+  const colophon = page.getByRole('region', { name: 'Sources and Image Credits' });
+  await expect(colophon).toHaveAttribute('id', 'colophon');
+  // Six photo credits, and every colophon link opens a new tab and says so.
+  await expect(colophon.locator('li[id^="credit-"]')).toHaveCount(6);
+  for (const link of await colophon.getByRole('link').all()) {
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAccessibleName(/\(opens in a new tab\)$/);
+  }
+  // No id appears twice on the page.
+  const duplicates = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
+    return ids.filter((id, index) => ids.indexOf(id) !== index);
+  });
+  expect(duplicates).toEqual([]);
+
+  const link = page
+    .getByRole('contentinfo')
+    .getByRole('link', { name: 'Sources and image credits' });
+  await expect(link).toHaveAttribute('href', '#colophon');
+  // Focusing the link scrolls it into view (smoothly): let that settle, as in the
+  // Return test above, so it cannot overrun the navigation.
+  await link.focus();
+  await expect
+    .poll(async () => {
+      const y = await page.evaluate(() => scrollY);
+      await page.waitForTimeout(150);
+      return (await page.evaluate(() => scrollY)) === y;
+    })
+    .toBe(true);
+  expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle), 'visible focus').not.toBe(
+    'none',
+  );
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#colophon$/);
+  await expect(colophon).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
+  // The heading lands just below the sticky header, not under it.
+  await expectBelowHeader(page);
+
+  // History: back to the epilogue, forward to the colophon again.
+  await page.goBack();
+  await expect(page).toHaveURL(/#epilogue$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/#colophon$/);
+
+  // The way back to the beginning still works from here.
+  await page.getByRole('link', { name: 'Return to the Beginning' }).click();
+  await expect(page).toHaveURL(/#hero$/);
+  await expect(page.locator('#hero')).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'opening');
+});
+
+test('a #colophon deep link opens at the credits, below the header', async ({ page }) => {
+  await openStory(page, '#colophon');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
+  await expectBelowHeader(page);
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 

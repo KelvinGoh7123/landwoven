@@ -47,6 +47,11 @@ export interface Photograph {
   /** Visible caption. */
   caption: string;
   /**
+   * Shorter, self-contained caption for the epilogue memory, where the chapter's context
+   * (and any comparison the chapter caption draws) is absent. Defaults to `caption`.
+   */
+  memoryCaption?: string;
+  /**
    * Title of the original work as shown to the visitor: the source's title, or a cleaned
    * display form of it (ASSETS_LICENSES.md keeps the original file title).
    */
@@ -106,7 +111,14 @@ export const penangFiveFootWay: Photograph = {
   changes: 'Cropped and resized.',
 };
 
-/** K1: the Perak main plate, beside Beat 03. It shows Gua Kajang, not Gua Gunung Runtuh. */
+/**
+ * K1: the Perak main plate, beside Beat 03, and the Perak epilogue memory. It shows Gua
+ * Kajang, not Gua Gunung Runtuh. Department of National Heritage Malaysia, "Gua Kajang, Gua
+ * Ngaum, Gua Asar, Gua Teluk Kelawar": a cave in the Bukit Kepala Gajah limestone massif,
+ * the site of Malaysia's first cave excavation (1917), with prehistoric burials; H. M. Goh
+ * and M. Saidin, JMBRAS 91 (2018), for its two human burials. The source page titles the
+ * photograph a rock shelter; the captions follow the heritage sources and call it a cave.
+ */
 export const perakGuaKajang: Photograph = {
   id: 'photo-perak-gua-kajang',
   src: guaKajang800,
@@ -114,7 +126,9 @@ export const perakGuaKajang: Photograph = {
   width: 800,
   height: 600,
   alt: 'Pale, weathered columns of limestone frame a dark passage into the rock, with a glimpse of green forest through a gap.',
-  caption: 'Gua Kajang, a separate limestone rock shelter in the Lenggong Valley, Perak.',
+  caption:
+    'Gua Kajang, Lenggong Valley, Perak: a limestone cave first excavated in 1917, where prehistoric burials have been found. Perak Man came from a different cave, Gua Gunung Runtuh.',
+  memoryCaption: 'Gua Kajang, a prehistoric limestone cave site in the Lenggong Valley, Perak.',
   title: 'Gua kajang limestone rock shelter',
   credit: 'Alagappan Ramanathan (distributed via imaggeo.egu.eu)',
   sourceUrl: 'https://imaggeo.egu.eu/view/17327/',

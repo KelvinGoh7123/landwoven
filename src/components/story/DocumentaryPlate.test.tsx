@@ -87,13 +87,19 @@ describe('photograph records', () => {
     );
   });
 
-  it('credits the Perak photograph as its source requires, and never as Gua Gunung Runtuh', () => {
+  it('credits the Perak photograph as its source requires, and never as Perak Man’s cave', () => {
     expect(perakGuaKajang.credit).toBe('Alagappan Ramanathan (distributed via imaggeo.egu.eu)');
+    // The chapter caption stands on its own and says Perak Man came from another cave.
     expect(perakGuaKajang.caption).toBe(
-      'Gua Kajang, a separate limestone rock shelter in the Lenggong Valley, Perak.',
+      'Gua Kajang, Lenggong Valley, Perak: a limestone cave first excavated in 1917, where prehistoric burials have been found. Perak Man came from a different cave, Gua Gunung Runtuh.',
     );
-    const text = `${perakGuaKajang.alt} ${perakGuaKajang.caption} ${perakGuaKajang.title}`;
-    expect(text).not.toMatch(/Gunung Runtuh|Perak Man/i);
+    expect(perakGuaKajang.caption).not.toMatch(/separate limestone rock shelter/i);
+    // The epilogue memory caption draws no comparison at all.
+    expect(perakGuaKajang.memoryCaption).toBe(
+      'Gua Kajang, a prehistoric limestone cave site in the Lenggong Valley, Perak.',
+    );
+    const memory = `${perakGuaKajang.alt} ${perakGuaKajang.memoryCaption} ${perakGuaKajang.title}`;
+    expect(memory).not.toMatch(/Gunung Runtuh|Perak Man/i);
   });
 });
 

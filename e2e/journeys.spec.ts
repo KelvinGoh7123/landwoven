@@ -14,10 +14,12 @@ test('loads the production page under /landwoven/ with every story section and i
   await expect(page.getByRole('heading', { level: 1, name: 'Landwoven.' })).toBeVisible();
 
   const regions = page.getByRole('main').getByRole('region');
-  await expect(regions).toHaveCount(5);
+  // Five story sections, and the colophon (sources and image credits) inside the epilogue.
+  await expect(regions).toHaveCount(6);
   for (const id of ['hero', 'penang', 'perak', 'kuala-lumpur', 'epilogue']) {
     await expect(page.locator(`main > section#${id}`)).toHaveCount(1);
   }
+  await expect(page.locator('main > section#epilogue section#colophon')).toHaveCount(1);
 
   // Self-hosted fonts actually load (none in the "error" state).
   const failedFonts = await page.evaluate(async () => {
@@ -152,9 +154,13 @@ test.describe('mobile (360px)', () => {
     await page.evaluate(() =>
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
     );
-    // The footer's last content (its credits) ends above the bar.
-    const creditsBox = await page.getByRole('contentinfo').locator('dl').boundingBox();
-    expect(creditsBox && creditsBox.y + creditsBox.height).toBeLessThanOrEqual(barTop);
+    // The footer's last content (its note and credits link) ends above the bar.
+    const aboutBox = await page.locator('.site-footer__about').boundingBox();
+    expect(aboutBox && aboutBox.y + aboutBox.height).toBeLessThanOrEqual(barTop);
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: 'Sources and image credits' })
+      .tap({ trial: true });
     const backToStart = page.getByRole('link', { name: 'Return to the Beginning' });
     await backToStart.scrollIntoViewIfNeeded();
     const linkBox = await backToStart.boundingBox();

@@ -2,19 +2,14 @@ import { Fragment, type CSSProperties } from 'react';
 import { chapterContent, epilogue } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
+import { Colophon } from './Colophon.tsx';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
+import { MEMORY_SIZES } from './photoSizes.ts';
 import { RichText } from './RichText.tsx';
 import { MEMORY_GAP } from './wovenMemory.ts';
 import { WovenMemory } from './WovenMemory.tsx';
 
 export const EPILOGUE_ID = 'epilogue';
-
-/**
- * Memory photographs are shown at under a third of the row when side by side (from
- * 72rem), at about two fifths of it beside their text (from 40rem), and at the page width
- * above it on phones (layout.css).
- */
-const MEMORY_SIZES = '(min-width: 72rem) 25vw, (min-width: 40rem) 40vw, 100vw';
 
 /** "Three places. One woven story." → one line per sentence (the second set in italic). */
 const headingLines = epilogue.heading.split(/(?<=\.)\s+/);
@@ -33,8 +28,8 @@ const memories = volume01.chapters.flatMap((chapter) => {
  * The epilogue, "The Woven Memory" (Phase 6): a closing reflection, the three places
  * remembered through a photograph each (with its full credit), the gold thread
  * resolving into one strand for each, those strands gathering into the closing knot,
- * the tagline, and the way back to the beginning. The colophon is still a placeholder
- * (PROJECT_PLAN.md §3.5).
+ * the tagline, the way back to the beginning, and the colophon: sources and image credits
+ * (Colophon.tsx).
  */
 export function Epilogue() {
   return (
@@ -77,6 +72,7 @@ export function Epilogue() {
               <DocumentaryPlate
                 photo={photo}
                 id={`memory-${photo.id}`}
+                caption={photo.memoryCaption ?? photo.caption}
                 sizes={MEMORY_SIZES}
                 className="plate--memory"
               />
@@ -93,14 +89,7 @@ export function Epilogue() {
         {epilogue.returnCta}
       </a>
 
-      <dl className="epilogue__colophon">
-        {epilogue.colophon.map(({ term, detail }) => (
-          <div key={term}>
-            <dt className="eyebrow">{term}</dt>
-            <dd>{detail}</dd>
-          </div>
-        ))}
-      </dl>
+      <Colophon />
     </section>
   );
 }

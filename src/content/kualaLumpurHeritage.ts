@@ -54,7 +54,7 @@ export const klDiscoveries: readonly HeritageFeature[] = [
       text: 'The surveyed houses are not modelled; the houses here are illustrative, not replicas of specific buildings.',
     },
     body: [
-      'A 2012 study surveyed more than 100 vernacular Malay houses in Kampung Baru, reading each one through three elements of the traditional house’s elevation: its roof, its walls and its pillars. Many date from the 1900s, but they did not keep their original form; they were transformed and modernised. The researchers describe them as “modern” vernacular houses, lying between the traditional and the modern, and argue that documenting them shows how the traditional Malay house changed through modernisation.',
+      'A 2012 study surveyed more than 100 vernacular Malay houses in Kampung Baru, reading each one through three elements of the traditional house’s elevation: its roof, its walls and its pillars. Many have not kept their original form; they were transformed and modernised. The researchers describe them as “modern” vernacular houses, lying between the traditional and the modern, and argue that documenting them shows how the traditional Malay house changed through modernisation.',
     ],
     sources: [{ ...HOUSE_STUDY, locator: 'abstract' }],
   },

@@ -390,7 +390,8 @@
   .site-main:focus,
   .hero:focus,
   .chapter-section:focus,
-  .epilogue:focus {
+  .epilogue:focus,
+  .colophon:focus {
     outline: none;
     box-shadow: none;
   }
@@ -483,11 +484,15 @@
    * edge, so nothing jumps when the palette changes. They change opacity only, so the opening
    * handover also applies under reduced motion; the epilogue's does not, because there the
    * camera jumps straight to its overview, and the instant handover above stays.
+   * - Colophon: the desktop chapter rail recedes as the colophon rises into view, so the
+   *   close reads as a page of its own, and returns on scrolling back up. Once faded it is
+   *   also hidden (out of the Tab order); the header's chapter links stay, and a focused
+   *   rail stays as it is. It changes opacity only, so it also applies under reduced motion.
    * Without support (or with JavaScript off) the rules above apply as they are.
    */
   @supports (animation-timeline: view()) {
     :root {
-      timeline-scope: --opening, --memories;
+      timeline-scope: --opening, --memories, --colophon;
     }
 
     .hero {
@@ -496,6 +501,10 @@
 
     .epilogue__memories {
       view-timeline: --memories block;
+    }
+
+    .colophon {
+      view-timeline: --colophon block;
     }
 
     @media (width >= 64rem) {
@@ -521,6 +530,29 @@
         animation-timeline: --memories;
         animation-range: cover 10vh cover 40vh;
       }
+
+      .chapter-rail {
+        animation-name: rail-recede;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --colophon;
+        animation-range: cover 20vh cover 50vh;
+      }
+
+      .chapter-rail:focus-within {
+        animation: none;
+      }
+    }
+  }
+
+  @keyframes rail-recede {
+    from {
+      opacity: 1;
+    }
+    to {
+      visibility: hidden;
+      opacity: 0;
     }
   }
 
@@ -564,7 +596,8 @@
     .memory__label,
     .epilogue__tagline,
     .epilogue__return,
-    .epilogue__colophon > div,
+    .colophon__head,
+    .colophon__block,
     .plate--memory .plate__caption
   ) {
     --scrim-color: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
@@ -1513,21 +1546,332 @@
     margin-block-start: var(--space-6);
   }
 
-  .epilogue__colophon {
+  /*
+   * The colophon (sources and image credits): a quiet research archive after the way back.
+   * The introduction is centred like the epilogue above it; the records are set left for
+   * reading. Its layouts follow its own width (a container, so the desktop rail's reserve
+   * counts) in rem, so they follow the reader's text size. Long titles and URLs wrap.
+   * Gold is kept to a short thread, the chapter numerals (large type on ink), separators and
+   * link underlines; the text is paper and bone on ink (approved AA pairs).
+   */
+  .colophon {
+    container-type: inline-size;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: var(--space-6);
+    gap: var(--space-9);
     inline-size: 100%;
     margin-block-start: var(--space-9);
-    padding-block-start: var(--space-6);
+    padding-block-start: var(--space-7);
     border-block-start: var(--line-hairline) solid var(--hairline-color);
-    font-size: var(--step--1);
     text-align: start;
+    overflow-wrap: anywhere;
   }
 
-  .epilogue__colophon div {
+  /* Full width of the colophon (the scrim's fit-content would shrink the records). */
+  .colophon__head,
+  .colophon__block {
+    inline-size: auto;
+  }
+
+  .colophon__head {
     display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    text-align: center;
+  }
+
+  .colophon__heading {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  .colophon__motto {
+    color: var(--bone);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
+  }
+
+  .colophon__intro {
+    max-inline-size: 44ch;
+    margin-block-start: var(--space-2);
+    color: var(--bone);
+    text-wrap: pretty;
+  }
+
+  /* A short length of thread, fading at both ends (quieter than the epilogue's knot rule). */
+  .colophon__rule {
+    inline-size: min(100%, 8rem);
+    block-size: var(--line-thread);
+    margin-block-start: var(--space-4);
+    border: 0;
+    background: linear-gradient(90deg, transparent, var(--thread-gold), transparent);
+  }
+
+  .colophon__block {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+  }
+
+  /* Section labels: mono caps, with a hairline running on to the edge. */
+  .colophon__label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .colophon__label::after {
+    content: '';
+    flex: 1;
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .colophon__note {
+    max-inline-size: 60ch;
+    color: var(--bone);
+    font-size: var(--step--1);
+  }
+
+  /* Cultural sources: a chapter index. */
+  .colophon__index {
+    display: grid;
+    margin-block-start: var(--space-4);
+  }
+
+  .colophon__group {
+    display: grid;
+    gap: var(--space-5);
+    padding-block: var(--space-6);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .colophon__chapter {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+
+  .colophon__place {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .colophon__numeral {
+    color: var(--thread-gold);
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-style: italic;
+    letter-spacing: 0;
+    line-height: 1;
+    text-transform: none;
+  }
+
+  .colophon__chapter-title {
+    color: var(--bone);
+    font-family: var(--font-display);
+    font-style: italic;
+  }
+
+  .colophon__sources,
+  .colophon__credits {
+    display: grid;
+    padding: 0;
+    list-style: none;
+  }
+
+  .colophon__sources {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-5) var(--space-7);
+  }
+
+  .colophon__source {
+    display: grid;
+    align-content: start;
     gap: var(--space-1);
+  }
+
+  .colophon__source-title,
+  .colophon__credit-title {
+    font-size: var(--step-0);
+    line-height: var(--leading-heading);
+    text-wrap: pretty;
+  }
+
+  .colophon__meta {
+    color: var(--bone);
+    font-size: var(--step--1);
+  }
+
+  .colophon__meta cite {
+    font-style: italic;
+  }
+
+  .colophon__sep {
+    color: var(--thread-gold);
+  }
+
+  .colophon__date {
+    font-family: var(--font-mono);
+    letter-spacing: var(--tracking-mono);
+  }
+
+  /* From 44rem: each chapter's number and title beside its sources. */
+  @container (width >= 44rem) {
+    .colophon__group {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      column-gap: var(--space-7);
+    }
+
+    .colophon__place {
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+  }
+
+  /* Documentary photography: an index of credits, each beside its photograph. */
+  .colophon__credits {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+    gap: var(--space-7);
+    margin-block-start: var(--space-4);
+  }
+
+  .colophon__credit {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  /* Its own ratio, reserved before the image loads, on a quiet ink-soft ground. */
+  .colophon__thumb {
+    inline-size: 100%;
+    background-color: var(--ink-soft);
+  }
+
+  .colophon__thumb img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .colophon__credit-body {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .colophon__shown {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .colophon__licence {
+    font-size: var(--step--1);
+  }
+
+  .colophon__share-alike {
+    display: block;
+    margin-block-start: var(--space-1);
+  }
+
+  /* Narrow (or enlarged text): the photograph above its credit. */
+  @container (width < 22rem) {
+    .colophon__credit {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .colophon__thumb {
+      inline-size: 7rem;
+    }
+  }
+
+  /* The artwork and the build side by side, then what the project is. */
+  .colophon__about {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-8);
+  }
+
+  .colophon__about p {
+    max-inline-size: 60ch;
+    text-wrap: pretty;
+  }
+
+  .colophon__about p + p {
+    color: var(--bone);
+    font-size: var(--step--1);
+  }
+
+  .colophon__project {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .colophon__project .colophon__label {
+    inline-size: 100%;
+  }
+
+  .colophon__project .colophon__label::before {
+    content: '';
+    flex: 1;
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .colophon__project p:first-of-type {
+    max-inline-size: 36ch;
+    margin-block-start: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
+    line-height: var(--leading-heading);
+    text-wrap: balance;
+  }
+
+  .colophon__project p + p {
+    max-inline-size: 52ch;
+    color: var(--bone);
+    font-size: var(--step--1);
+  }
+
+  /* Links: paper text over a thin gold underline that thickens on hover. */
+  .colophon a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, var(--thread-gold) 70%, transparent);
+    text-decoration-thickness: var(--line-hairline);
+    text-underline-offset: 0.25em;
+  }
+
+  .colophon a:hover {
+    text-decoration-color: var(--thread-gold);
+    text-decoration-thickness: var(--line-thread);
+  }
+
+  .colophon__out {
+    display: inline-block;
+    inline-size: 0.7em;
+    block-size: 0.7em;
+    margin-inline-start: 0.3em;
+    vertical-align: 0.05em;
+    fill: none;
+    stroke: var(--thread-gold);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   /* ---------------------------------------------------------- chapter title */
@@ -1591,20 +1935,31 @@
     gap: var(--space-3);
   }
 
-  .site-footer__brand .eyebrow,
-  .site-footer__credits dt {
+  .site-footer__brand .eyebrow {
     color: var(--bone);
   }
 
-  .site-footer__credits {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-5) var(--space-7);
+  .site-footer__about {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    max-inline-size: 28rem;
+    font-size: var(--step--1);
   }
 
-  .site-footer__credits div {
-    display: grid;
-    gap: var(--space-1);
+  .site-footer__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-min);
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: var(--thread-gold);
+    text-decoration-thickness: var(--line-hairline);
+    text-underline-offset: 0.25em;
+  }
+
+  .site-footer__link:hover {
+    text-decoration-thickness: var(--line-thread);
   }
 
   /* ---------------------------------------------------------- motion toggle */

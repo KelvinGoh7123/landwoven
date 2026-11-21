@@ -11,14 +11,19 @@ describe('story sections', () => {
     render(<App />);
     const main = screen.getByRole('main');
     const regions = within(main).getAllByRole('region');
+    // The colophon (sources and image credits) closes the epilogue, inside it.
     expect(regions.map((r) => r.id)).toEqual([
       'hero',
       'penang',
       'perak',
       'kuala-lumpur',
       'epilogue',
+      'colophon',
     ]);
     for (const region of regions) expect(region).toHaveAccessibleName();
+    expect(document.getElementById('epilogue')).toContainElement(
+      document.getElementById('colophon'),
+    );
   });
 
   it('nests each chapter’s beats as h3s under its h2, matching the content config', () => {
@@ -78,7 +83,8 @@ describe('Stage placeholder', () => {
     const stage = screen.getByTestId('stage');
     expect(stage).toHaveAttribute('data-state', 'fallback');
     expect(stage.querySelector('canvas')).toBeNull();
-    expect(within(screen.getByRole('main')).getAllByRole('region')).toHaveLength(5);
+    // Five story sections, and the colophon inside the epilogue.
+    expect(within(screen.getByRole('main')).getAllByRole('region')).toHaveLength(6);
   });
 });
 

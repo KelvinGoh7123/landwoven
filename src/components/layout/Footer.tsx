@@ -1,11 +1,14 @@
+import { COLOPHON_ID } from '../../content/colophon.ts';
 import { volume01 } from '../../content/volume01.ts';
+import { focusTarget, hrefFor } from '../../lib/hashNavigation.ts';
 import { Wordmark } from '../ui/Wordmark.tsx';
 
 /**
- * Site footer. Author and portfolio details are placeholders until the author provides
- * them (PROJECT_STATUS.md "Open questions"): plain text, never invented names or links.
- * The way back to the start is the epilogue's "Return to the Beginning", just above (and
- * the header wordmark), so the footer does not repeat it.
+ * Site footer: the wordmark and volume, a neutral line on what the project is, and a link
+ * to the sources and image credits (the epilogue's colophon, just above). Owner details
+ * (author, portfolio, contact, licence) are not set, so the footer names none of them.
+ * The way back to the start is the epilogue's "Return to the Beginning" (and the header
+ * wordmark), so the footer does not repeat it.
  */
 export function Footer() {
   return (
@@ -16,16 +19,16 @@ export function Footer() {
           <p className="eyebrow">{`Volume ${volume01.number}: ${volume01.title}`}</p>
         </div>
 
-        <dl className="site-footer__credits">
-          <div>
-            <dt className="eyebrow">Author</dt>
-            <dd>Author credit to be added</dd>
-          </div>
-          <div>
-            <dt className="eyebrow">Portfolio</dt>
-            <dd>Portfolio link to be added</dd>
-          </div>
-        </dl>
+        <div className="site-footer__about">
+          <p>An independent digital heritage project about the Malay Peninsula.</p>
+          <a
+            className="site-footer__link"
+            href={hrefFor(COLOPHON_ID)}
+            onClick={() => focusTarget(COLOPHON_ID)}
+          >
+            Sources and image credits
+          </a>
+        </div>
       </div>
     </footer>
   );

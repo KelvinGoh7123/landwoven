@@ -58,7 +58,7 @@ export const PROVISIONAL_NOTE =
 
 export const hero = {
   lede: [
-    'A scroll-driven journey along one gold thread, through three places on the Malay Peninsula: an island port, an ancient valley of forest and limestone, and a Malay village among a capital’s towers.',
+    'Follow one gold thread through three places on the Malay Peninsula: an island port, an ancient valley of forest and limestone, and a Malay village among a capital’s towers.',
   ] as RichText,
   cta: 'Explore the Stories',
 } as const;
@@ -67,16 +67,18 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
   /*
    * Penang sources: George Town World Heritage Incorporated, "Shophouses"
    * (https://gtwhi.com.my/our-work/shophouses/) for the 2008 inscription and the shophouse
-   * row; Special Area Plan, George Town (2016), A4.2.17 for 1786, A4.7.6-A4.7.7 for the
-   * clan jetties and D5.10 for lime wash. Beat 03 is marked as lying beyond the street
-   * shown in the scene.
+   * row; George Town World Heritage Incorporated, "People"
+   * (https://gtwhi.com.my/our-work/people/) for the traders from Sumatra, the Malay
+   * Peninsula, India and China and the many communities who settled; Special Area Plan,
+   * George Town (2016), A4.2.17 for 1786, A4.7.6-A4.7.7 for the clan jetties and D5.10 for
+   * lime wash. Beat 03 is marked as lying beyond the street shown in the scene.
    */
   penang: {
     features: { intro: HERITAGE_INTRO, items: penangFeatures },
     plate: { photo: penangShophouses, after: 'lede' },
     memoryPhoto: penangStreetJunction,
     lede: [
-      'George Town grew as a trading port on the Strait of Malacca. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the communities who arrived by sea.',
+      'George Town grew as a trading port on the Strait of Malacca, drawing traders from Sumatra, the Malay Peninsula, India and China. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the many communities who settled here.',
     ],
     beats: [
       {
@@ -122,7 +124,11 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    * "Warisan Arkeologi Lembah Lenggong, Perak"
    * (https://www.heritage.gov.my/en/warisan-arkeologi-lembah-lenggong-perak.html) for the
    * Palaeolithic-to-Metal sequence and Perak Man at about 10,000 years; the nomination
-   * dossier (https://whc.unesco.org/uploads/nominations/1396.pdf) for the granite ranges.
+   * dossier (https://whc.unesco.org/uploads/nominations/1396.pdf) for the granite ranges;
+   * H. M. Goh et al., "The Palaeolithic stone assemblage of Kota Tampan, West Malaysia",
+   * Antiquity 94 (2020), e25 (https://doi.org/10.15184/aqy.2020.158), for the tools sealed
+   * beneath Toba ash and the site's still uncertain chronology. The abandonment after the
+   * eruption is UNESCO's interpretation and is attributed to it, not stated as settled.
    * Beat 03 is marked as lying beyond the landscape shown in the scene.
    */
   perak: {
@@ -137,7 +143,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
         eyebrow: 'Beat 01',
         heading: 'A valley through time',
         body: [
-          'UNESCO dates the earliest evidence here to about 1.83 million years ago. The record continues through the Palaeolithic, Neolithic and Metal ages, one of the longest of early human activity found in a single place.',
+          'UNESCO dates the earliest evidence here to about 1.83 million years ago. The record continues through the Palaeolithic, Neolithic and Metal ages, one of the longest records of early human activity in a single place.',
         ],
       },
       {
@@ -145,7 +151,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
         eyebrow: 'Beat 02',
         heading: 'Traces in stone',
         body: [
-          'Stone-tool workshops lie on the shores of an ancient lake and on old river gravels. UNESCO describes hand axes from Bukit Bunuh, made by early hominins, as among the oldest found outside Africa, and a workshop at Kota Tampan as abandoned after the Toba eruption, about 70,000 years ago.',
+          'Stone-tool workshops lie on the shores of an ancient lake and on old river gravels. UNESCO describes hand axes from Bukit Bunuh, made by early hominins, as among the oldest found outside Africa. At Kota Tampan, tools lay beneath ash from the Toba eruption; UNESCO links the workshop’s abandonment to that eruption, about 70,000 years ago, though researchers still debate the site’s dating.',
         ],
       },
       {
@@ -178,9 +184,13 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    * the traditional-, balanced- and modern-dominant skylines and the "living" rather than
    * static heritage; Prasarana, "Timeless and Enduring: The Unique Charm of Kampung Baru"
    * (https://www.prasarana.com.my/mobiliti/timeless-and-enduring-the-unique-charm-of-kampung-baru/)
-   * for the shaded lanes. The sources date the founding between 1897 and 1900, so the copy
-   * says "the turn of the twentieth century". The scene is a stylised interpretation: its
-   * houses and towers are not identifiable buildings.
+   * for the shaded lanes and the 1900 gazette as a Malay Agricultural Settlement (also given
+   * in The Star, 19 September 2025, https://www.thestar.com.my/news/nation/2025/09/19/redevelopment-must-honour-kg-barus-malay-heritage).
+   * The sources date the founding itself to 1897 or 1899, so the copy says "the turn of
+   * the twentieth century" and names only the 1900 gazette. The house studies say the
+   * houses were "built in the 1900s", which could mean a decade or a century, so the copy
+   * calls them "older" houses and gives no date. The scene is a stylised interpretation:
+   * its houses and towers are not identifiable buildings.
    */
   'kuala-lumpur': {
     features: { intro: KL_DISCOVERY_INTRO, items: klDiscoveries },
@@ -195,7 +205,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
         eyebrow: 'Beat 01',
         heading: 'A village in the city',
         body: [
-          'Kampung Baru, the “new village”, took shape as a settlement reserved for Malays. Researchers count it among the oldest surviving Malay urban villages in a city that has grown up all around it.',
+          'Kampung Baru, the “new village”, was gazetted in 1900 as a Malay Agricultural Settlement: land reserved for Malays. Researchers count it among the oldest surviving Malay urban villages in a city that has grown up all around it.',
         ],
       },
       {
@@ -203,7 +213,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
         eyebrow: 'Beat 02',
         heading: 'Houses that change',
         body: [
-          'Many Malay houses built in the 1900s still stand here. Over time their roofs, walls and pillars have been altered and modernised, into forms that sit between the traditional and the modern.',
+          'Many of the neighbourhood’s older Malay houses still stand. Over time their roofs, walls and pillars have been altered and modernised, into forms that sit between the traditional and the modern.',
         ],
       },
       {
@@ -229,27 +239,16 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
 /**
  * The epilogue, "The Woven Memory" (Phase 6): one closing reflection, the three
  * remembered places (each chapter's documentary photograph), the tagline and the way
- * back to the beginning. The colophon stays a placeholder until its publication task.
+ * back to the beginning. The sources and image credits follow it (colophon.ts). The
+ * reflection's facts are the chapters' own: the port's trading communities (GTWHI), the
+ * valley's long record (UNESCO, Department of National Heritage) and Kampung Baru among
+ * the towers (Ahmad et al. 2026).
  */
 export const epilogue = {
   heading: 'Three places. One woven story.',
   body: [
-    'Penang’s streets of memory, the echoes of time in Perak’s Lenggong Valley, and Kuala Lumpur between two worlds: three places, each with its own story. Woven together, they form a single cord.',
+    'A port where cultures met through trade, a valley that holds one of the longest records of early human activity, a Malay village that keeps its place among towers. Each has its own story; followed together, they form a single thread.',
   ] as RichText,
   tagline: 'Every Land Has a Story.',
   returnCta: 'Return to the Beginning',
-  colophon: [
-    {
-      term: 'Sources',
-      detail: 'A list of sources consulted will be added before publication.',
-    },
-    {
-      term: 'Assets',
-      detail: 'All 3D assets are original or CC0; licences will be listed here.',
-    },
-    {
-      term: 'Built with',
-      detail: 'React, TypeScript and Vite. Typeset in Fraunces, Inter and JetBrains Mono.',
-    },
-  ],
 } as const;

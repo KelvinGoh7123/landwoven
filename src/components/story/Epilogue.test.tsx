@@ -16,6 +16,10 @@ import { DROP_X, MEMORY_GAP, MEMORY_W, WOVEN_MEMORY, ARRIVAL_PATHS } from './wov
 /** The text as a literal pattern (titles contain brackets and dots). */
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** The caption a photograph carries as an epilogue memory. */
+const memoryCaption = (photo: { caption: string; memoryCaption?: string }) =>
+  photo.memoryCaption ?? photo.caption;
+
 const region = () => screen.getByRole('region', { name: 'Three places. One woven story.' });
 const MEMORIES = [
   ['Penang', 'The Streets of Memory', penangStreetJunction],
@@ -30,7 +34,10 @@ describe('Epilogue', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Three places. One woven story.' }),
     ).toBeInTheDocument();
-    expect(region()).toHaveTextContent('Woven together, they form a single cord.');
+    expect(region()).toHaveTextContent(
+      'Each has its own story; followed together, they form a single thread.',
+    );
+    expect(region()).not.toHaveTextContent('Woven together, they form a single cord.');
     expect(within(region()).getByText('Every Land Has a Story.')).toHaveClass('epilogue__tagline');
   });
 
@@ -50,7 +57,7 @@ describe('Epilogue', () => {
       expect(within(item).getByRole('heading', { level: 3 })).toHaveTextContent(
         `Chapter 0${index + 1}: ${place}, ${title}`,
       );
-      const figure = within(item).getByRole('figure', { name: photo.caption });
+      const figure = within(item).getByRole('figure', { name: memoryCaption(photo) });
       // A distinct id, so the chapter plate's id stays unique on the page.
       expect(figure).toHaveAttribute('id', `memory-${photo.id}`);
       expect(figure).toHaveClass('plate', 'plate--memory');
@@ -60,7 +67,7 @@ describe('Epilogue', () => {
   it('keeps every credit: photographer, source, licence, changes and ShareAlike', () => {
     render(<Epilogue />);
     for (const [, , photo] of MEMORIES) {
-      const figure = screen.getByRole('figure', { name: photo.caption });
+      const figure = screen.getByRole('figure', { name: memoryCaption(photo) });
       const caption = figure.querySelector('figcaption')!;
       expect(caption).toHaveTextContent(`by ${photo.credit}, ${photo.sourceName}`);
       expect(caption).toHaveTextContent(photo.changes);
@@ -78,9 +85,13 @@ describe('Epilogue', () => {
     const kl = screen.getByRole('figure', { name: kualaLumpurSkyline2023.caption });
     expect(kl).toHaveTextContent('by Wiki Farazi, Wikimedia Commons, CC0 1.0');
     expect(kl).not.toHaveTextContent('adapted image');
-    const perak = screen.getByRole('figure', { name: perakGuaKajang.caption });
+    // The memory's own short caption: no chapter comparison, and never Perak Man's cave.
+    const perak = screen.getByRole('figure', { name: memoryCaption(perakGuaKajang) });
     expect(perak).toHaveTextContent('distributed via imaggeo.egu.eu');
-    expect(perak).not.toHaveTextContent(/Gunung Runtuh/i);
+    expect(perak).toHaveTextContent(
+      'Gua Kajang, a prehistoric limestone cave site in the Lenggong Valley, Perak.',
+    );
+    expect(perak).not.toHaveTextContent(/Gunung Runtuh|Perak Man/i);
   });
 
   it('describes each photograph with its alt text once it loads', () => {
@@ -107,9 +118,19 @@ describe('Epilogue', () => {
     render(<App />);
     const back = within(region()).getByRole('link', { name: 'Return to the Beginning' });
     expect(back).toHaveAttribute('href', '#hero');
-    // The footer no longer repeats it, and nothing links to the placeholder colophon.
-    expect(within(screen.getByRole('contentinfo')).queryAllByRole('link')).toHaveLength(0);
-    expect(screen.queryByRole('link', { name: /sources|credits/i })).toBeNull();
+    // The footer does not repeat it: its only link is to the sources and image credits.
+    const footerLinks = within(screen.getByRole('contentinfo')).getAllByRole('link');
+    expect(footerLinks.map((link) => link.getAttribute('href'))).toEqual(['#colophon']);
+  });
+
+  it('ends with the colophon, after the way back and inside the epilogue', () => {
+    render(<Epilogue />);
+    const back = within(region()).getByRole('link', { name: 'Return to the Beginning' });
+    const colophon = within(region()).getByRole('region', { name: 'Sources and Image Credits' });
+    expect(colophon).toHaveAttribute('id', 'colophon');
+    expect(colophon).toHaveAttribute('tabindex', '-1');
+    expect(back.compareDocumentPosition(colophon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region().querySelector('.epilogue__colophon')).toBeNull();
   });
 });
 

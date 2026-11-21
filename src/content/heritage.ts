@@ -103,7 +103,7 @@ export const penangFeatures: readonly PenangFeature[] = [
     title: 'Windows that breathe',
     place: { label: IN_SCENE, text: 'The louvred timber shutters on the upper-floor windows.' },
     body: [
-      'The upper-floor windows of shophouses were fitted with timber louvred shutters, which kept out the glaring sunlight but let the cool breeze in. Ground-floor shutters under the five-foot way were solid, not louvred. Conservation guidance counts glass louvred windows that replaced the authentic timber-louvre shutters among the changes that can be reversed.',
+      'The upper-floor windows of shophouses were fitted with timber louvred shutters, which kept out the glaring sunlight but let the cool breeze in. Ground-floor shutters under the five-foot way were solid, not louvred. Where glass louvres later replaced the timber shutters, conservation guidance treats the change as one that can be reversed.',
     ],
     sources: [GTWHI_SHOPHOUSES, { ...SPECIAL_AREA_PLAN, locator: 'fig. D3.1 and section D3.4' }],
     highlight: 'shutters',

@@ -165,12 +165,27 @@ describe('chapter navigation', () => {
 });
 
 describe('footer', () => {
-  it('shows placeholder credits without invented names or external links', () => {
+  it('describes the project neutrally, with no placeholders or invented owner details', () => {
     render(<App />);
     const footer = screen.getByRole('contentinfo');
-    expect(footer).toHaveTextContent('Author credit to be added');
-    expect(footer).toHaveTextContent('Portfolio link to be added');
-    // No links at all: the way back to the start is the epilogue's, just above.
-    expect(within(footer).queryAllByRole('link')).toHaveLength(0);
+    expect(footer).toHaveTextContent(
+      'An independent digital heritage project about the Malay Peninsula.',
+    );
+    expect(footer).not.toHaveTextContent(/to be added|author|portfolio|contact|licen[cs]e|©/i);
+    // One in-page link, to the credits; the way back to the start is the epilogue's.
+    const links = within(footer).getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName('Sources and image credits');
+    expect(links[0]).toHaveAttribute('href', '#colophon');
+    expect(links[0]).not.toHaveAttribute('target');
+  });
+
+  it('moves to the colophon and focuses it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const footer = screen.getByRole('contentinfo');
+    await user.click(within(footer).getByRole('link', { name: 'Sources and image credits' }));
+    expect(window.location.hash).toBe('#colophon');
+    expect(screen.getByRole('region', { name: 'Sources and Image Credits' })).toHaveFocus();
   });
 });
