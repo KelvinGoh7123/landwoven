@@ -212,7 +212,8 @@ Chapter openings and story-beat headings make a once-only entrance the first tim
 | 0ms                   | Beat eyebrow    | Fade, rise 8px                                         | 600ms, silk                  |
 | 60ms                  | Beat heading    | Fade, rise 12px (`--space-3`)                          | `--dur-slow`, silk           |
 
-- **What never animates:** body copy, photographs, discoveries, captions, the hero (§10.2.1), the epilogue and the 3D Stage.
+- **Photographs (Phase 6G):** an exhibition plate (§8) opts in with `data-reveal`. From 120ms its photograph is unveiled top-down (`plate-unveil`, a `clip-path` inset, 900ms, silk) while the plate's gold thread draws (`--dur-slow`, `--ease-weave`). Before it plays, the image is hidden with opacity, never a full clip: a fully clipped image never intersects the viewport, so native lazy loading would not fetch it and the unveil would uncover an empty frame. Plates inside a discovery panel and the colophon thumbnails make no entrance.
+- **What never animates:** body copy, captions, plate numbers and credits, discoveries, the hero (§10.2.1), the epilogue's text and the 3D Stage.
 - **Masks:** word-level, not line measurement. Each title word is an `inline-block` span separated by ordinary spaces, so wrapping, spacing and the heading's accessible name are unchanged at every width and at 200% text. The `clip-path` insets are negative so ascenders, descenders and italics are never cut, and they apply only while an entrance plays.
 - **When:** one shared IntersectionObserver watches the visible band between the bottom of the fixed header and the top of the mobile chapter bar (re-measured when either resizes). A block plays when its top is 12% inside the band, or after resting 600ms just inside its bottom edge. A sweep when scrolling ends reveals anything visible or passed.
 - **Once only:** the states are `play`, `instant` and `done`, and a block never returns to hidden. Blocks reached by scrolling up, by Back/Forward or by a restored reload appear at once; chapter-link and deep-link destinations play on arrival.
@@ -265,10 +266,40 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 
 Each chapter's discoveries (`HeritageFeatures`, styles in `layout.css`) are treated as expandable museum exhibits.
 
-- **Anatomy:** eyebrow, heading, note, then the instruction above the list. Each item is a button (italic numeral, title, gold plus/minus indicator) followed directly by its panel. The panel holds the "In the scene" / "Beyond the scene" label and note, the body (`--measure`), an optional documentary plate, the sources (set apart by a hairline, `--step--1`) and a Close button. The panel title is visually hidden; the button above shows it.
+- **Anatomy:** eyebrow, heading, note, then the instruction above the list. Each item is a button (italic numeral, title, gold plus/minus indicator) followed directly by its panel. The panel holds the "In the scene" / "Beyond the scene" label and note, the body (`--measure`), an optional exhibition plate (the `plate--panel` variant, §8), the sources (set apart by a hairline, `--step--1`) and a Close button. The panel title is visually hidden; the button above shows it.
 - **States:** rest is a hairline frame with the plus at 80% opacity. Hover firms the frame and adds a faint wash mixed from `currentColor`. Keyboard focus uses the global focus ring. When open, the button and panel become one card with a `--line-thread` gold leading edge, and the plus turns into a minus. Gold is reserved for the indicator and the leading edge.
 - **Motion:** the indicator turns over `--dur-base` with `--ease-out-silk`. The panel fades and rises 8px (`--space-2`) over `--dur-base`. If the panel's first lines are out of sight, the page scrolls only as far as needed (`block: 'nearest'`, with a `--space-9` scroll margin below), following the page's scroll-behaviour. All of it is instant under reduced motion.
 - **Accessibility:** buttons with `aria-expanded` and `aria-controls`; panels are `role="group"`, labelled by their title, and use `hidden` when closed. Escape and Close return focus to the button. Opening a discovery closes any other on the page while keeping the activated button in place. There are no URL or history changes. Targets are at least 44px. Below 20rem the gaps and the indicator shrink so 200% text never overflows.
+
+### Exhibition plates (Phase 6G, approved)
+
+Every documentary photograph is shown as a museum exhibit (`DocumentaryPlate.tsx`, the "documentary plates" block in `layout.css`), with the same treatment in the chapters, the discovery panels and the epilogue.
+
+- **Framing:** the photograph sits on the chapter's own ground, with no card or wash behind it. A thin mount (a `--hairline-color` hairline drawn on `.plate__frame::after`) is set a mat's width outside the image (`--plate-mat`: `--space-2`, `--space-3` from 40rem), inside the plate's own box. The reserved aspect ratio and the image are untouched.
+- **Gold numbering:**
+  - Above the photograph a short gold thread (`--space-7` long, `--line-thread`) ends at a diamond knot and the plate number, "Plate 01·1", in the mono face, uppercase, in `--thread-gold-bright`. Plain `--thread-gold` would be only about 4.5:1 on the Penang indigo; the bright gold is about 6.4:1.
+  - Numbers follow the story: 01·1 (Penang shophouses), 01·2 (the five-foot way), 02·1 (Gua Kajang), 03·1 (Kampung Baru), and E·1 to E·3 for the epilogue's memories in story order (`memoryPlate()` in `story.ts`).
+  - In the epilogue, where the woven thread already reaches each photograph, the number has no thread of its own and opens the label instead.
+- **Label hierarchy (caption and attribution):** set beside a gold hairline on the inline start, in this order:
+  1. The title: Fraunces italic at `--step-1` (`--step-0` in the panel and the epilogue), which also names the figure.
+  2. Any historical context: `--step--1`, bone. Gua Kajang's caption is split into its title and the sentence on the 1917 excavation and Perak Man, with the wording unchanged.
+  3. The full credit, set apart above a hairline at `--step--1` and unchanged: "Photo:", the title linked to its source, the photographer, the source, the licence linked to its deed, the changes made and, for ShareAlike photographs, the adapted image's licence. External links say they open in a new tab.
+- **Plate-to-credit navigation:** the plate number links to the photograph's entry in Sources and Image Credits (`#credit-<photo id>`), and is named "Plate 01·1, image credit". Like the footer's links, it sets the hash and moves focus to the entry, which is a focus target (`tabIndex=-1`). Both appearances of Gua Kajang (02·1 and E·2) lead to its one credit, which lists "Plates 02·1 and E·2". Figure ids stay unique (`memory-<photo id>` in the epilogue).
+- **Responsive sizes** (rem breakpoints; `photoSizes.ts` keeps each `sizes` attribute in step with the CSS):
+
+  | Plate                            | Width                                                                 | `sizes`               |
+  | -------------------------------- | --------------------------------------------------------------------- | --------------------- |
+  | Chapter plate                    | The page less its gutters, up to 34rem                                | `PLATE_SIZES`         |
+  | Chapter-opening plate            | As above, then 42rem from 80rem                                       | `OPENING_PLATE_SIZES` |
+  | Discovery panel (`plate--panel`) | 20rem, then 24rem from 64rem; mat `--space-1`, `--space-2` from 40rem | `PANEL_PLATE_SIZES`   |
+  | Epilogue memory                  | Its column (§10.5)                                                    | `MEMORY_SIZES`        |
+  - Below 80rem a 42rem opening plate would reach the chapter rail and cover most of the scene, so it stays at 34rem there.
+  - No new image files were made. The 480, 800 and 1200px WebP files serve every width, and at 1× every plate requests the same file as before Phase 6G.
+  - _Accepted trade-off:_ on 2× screens 80rem and wider, a 42rem opening plate is about 1,296 device pixels wide, so its 1200px file is upscaled by about 7%. Before, the plate was about 1,036 device pixels wide. A 1600px file was not added.
+
+- **Entrance:** once only (§6.1). The caption, context, credit and plate number are never hidden or animated, so they are readable from the start. Under reduced motion, without JavaScript or IntersectionObserver, in print or if the reveals fail to start, the photograph simply shows.
+- **Text protection:** in the chapters and the epilogue the plate head and label take the text scrim (§10.6). The panel plate sits on its card.
+- **Preserved:** the six image files, their crops and aspect ratios, the alt text, the historical information and every credit, licence link, modification and ShareAlike notice. Loading is unchanged (§10.5).
 
 ---
 
@@ -388,8 +419,8 @@ On arrival, the opening plays a one-time entrance of about 1.5 seconds. Its move
   - _Below 40rem, stacked:_ one column beside a gold rule, with each memory's label above its photograph.
   - _40–72rem, editorial rows:_ the photograph on the left (9fr) and the label, caption and credit on the right (11fr), sharing the row through a subgrid.
   - _72rem and up, triptych:_ three columns under the thread. Labels, photographs and captions share rows across the columns (subgrid), so the photographs line up.
-- **Photograph treatment:** memory photographs are unframed, 4:3 and as wide as their column, with the gold thread along the top edge, drawn outside the frame so the reserved aspect ratio is untouched. Chapter plates keep their restrained frame: hairline edges, the gold thread along the top and a palette-aware wash.
-- **Attribution hierarchy:** the caption first; then, set apart beneath a hairline, the credit: "Photo:", the title linked to its source, the photographer, the source, the licence linked to its deed, the changes made and, for ShareAlike photographs, the adapted image's licence. External links say they open in a new tab. Every appearance of a photograph carries its full credit.
+- **Photograph treatment:** memory photographs are exhibition plates (§8), 4:3 and as wide as their column, with no mat. The gold thread runs along the top edge, drawn outside the frame so the reserved aspect ratio is untouched, and the mount hairline closes the other three sides. The plate number (E·1 to E·3) opens the label.
+- **Attribution hierarchy:** as on every plate (§8): the title, any historical context (left out where the epilogue has its own caption), then, set apart beneath a hairline, the full credit. Every appearance of a photograph carries its full credit.
 - **Loading:** the image element is only created when its frame comes within 75% of a screen of the viewport, then loads lazily with async decoding and a responsive `srcset` (480, 800 and 1200px WebP). The frame's aspect ratio reserves the space first, so nothing is requested at the hero and nothing moves when an image arrives.
 - **Ids:** each memory figure takes the id `memory-<photo id>`, so a photograph shown in both a chapter and the epilogue never duplicates an id.
 
@@ -440,13 +471,14 @@ The colophon closes the epilogue as a quiet editorial research archive: quieter 
   - Each source keeps its complete citation: `citation()` in `colophon.ts` joins the parts back into the original wording, and a unit test checks every one.
 - **Documentary photography:**
   - Six credit entries, in story order and then the epilogue's own. Each has a small copy of the photograph (6rem wide, at the approved crop and its own aspect ratio, decorative with `alt=""`).
-  - Each entry also shows, in full and always visible: the "Shown in" note (mono caps), the title linked to its source, the photographer and source, the licence linked to its deed, the changes made and, for the two ShareAlike photographs, the adapted image's licence on its own line.
+  - Each entry also shows, in full and always visible: its plate numbers ("Plate 01·1", or "Plates 02·1 and E·2" for Gua Kajang; mono caps in `--thread-gold-bright`), the "Shown in" note (mono caps), the title linked to its source, the photographer and source, the licence linked to its deed, the changes made and, for the two ShareAlike photographs, the adapted image's licence on its own line.
   - Nothing is hidden behind hover.
   - The entries fill columns at least 28rem wide, so there are two columns at 1440px. Below a colophon width of 22rem (narrow phones, or enlarged text) the photograph sits above its credit at 7rem wide.
   - Each photograph's complete credit also stays beside it wherever it appears. The colophon is an additional, consolidated record.
+  - Each entry is a focus target (`tabIndex=-1`, id `credit-<photo id>`) for its plates' numbers (§8).
 - **Thumbnail loading:**
   - A thumbnail is only created when it comes within 75% of a screen of the viewport (`useNearViewport.ts`, shared with the documentary plates), then loads lazily with async decoding. Its frame reserves the ratio first, on an ink-soft ground.
-  - Its `sizes` attribute matches the photograph's previous appearance (the epilogue memory, otherwise the chapter plate; `photoSizes.ts`), so on a full journey the browser reuses files it already has. Only the five-foot-way photograph, which is otherwise shown only inside a discovery, may add a request: its 480px file, about 54 KB.
+  - Its `sizes` attribute matches the photograph's previous appearance (the epilogue memory, otherwise the chapter plate, with `OPENING_PLATE_SIZES` for the opening plates; `photoSizes.ts`), so on a full journey the browser reuses files it already has. Only the five-foot-way photograph, which is otherwise shown only inside a discovery, may add a request: its 480px file, about 54 KB.
   - Nothing is requested at the hero.
 - **Closing information:**
   - "Original digital artwork" and "Design and development" sit side by side when there is room (columns at least 24rem wide), each leading with its main statement and setting the secondary sentence smaller in bone.
