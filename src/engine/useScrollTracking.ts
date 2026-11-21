@@ -12,6 +12,14 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect } from 'react';
+import { PORTRAIT_COMPOSITION } from '../content/cameraPath.ts';
+import { viewportComposition } from './cameraPath.ts';
+import {
+  buildCameraTimeline,
+  cameraProgressAt,
+  type TimelineKnot,
+  type TimelineSection,
+} from './cameraTimeline.ts';
 import { scrollStore } from './scrollStore.ts';
 
 let registered = false;
@@ -29,6 +37,34 @@ interface SectionBox {
   id: string;
   top: number;
   height: number;
+}
+
+/**
+ * The portrait camera timeline for the measured sections (cameraTimeline.ts). A chapter
+ * (a `.chapter-section`) arrives when its top meets the scroll padding under the header,
+ * where a chapter link lands it, and holds at least until the end of its discoveries
+ * (`.features`) reaches the reading line. Opening a discovery resizes the section, which
+ * re-measures this through the trigger's refresh.
+ */
+function measureTimeline(boxes: readonly SectionBox[]): TimelineKnot[] {
+  const factor = viewportComposition();
+  if (factor === 0) return [];
+  const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const sections: TimelineSection[] = boxes.map(({ id, top, height }, index) => {
+    // Below 64rem the Stage is hidden behind the opening, so the flight to the first
+    // chapter can begin with the page itself.
+    if (index === 0) return { top, height, arrival: window.innerHeight / 2 };
+    const element = document.getElementById(id);
+    if (!element?.classList.contains('chapter-section')) return { top, height };
+    const features = element.querySelector('.features')?.getBoundingClientRect();
+    return {
+      top,
+      height,
+      arrival: top - padding + window.innerHeight / 2,
+      ...(features ? { holdThrough: features.bottom + window.scrollY } : {}),
+    };
+  });
+  return buildCameraTimeline(sections, factor, PORTRAIT_COMPOSITION.holdUntil);
 }
 
 /** Maps a document-space reference line onto section space. Exported for unit tests. */
@@ -57,6 +93,7 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
     ensureScrollTrigger();
     const ids = key.split('|');
     let boxes: SectionBox[] = [];
+    let timeline: TimelineKnot[] = [];
 
     const measure = () => {
       boxes = ids.flatMap((id) => {
@@ -65,6 +102,7 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
         const rect = el.getBoundingClientRect();
         return [{ id, top: rect.top + window.scrollY, height: rect.height }];
       });
+      timeline = measureTimeline(boxes);
     };
 
     const update = () => {
@@ -72,7 +110,7 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
       if (!boxes.some((box) => box.height > 0)) return;
       const line = window.scrollY + window.innerHeight / 2;
       const { progress, sectionId } = sectionProgress(line, boxes);
-      scrollStore.publish(progress, sectionId);
+      scrollStore.publish(progress, sectionId, cameraProgressAt(line, progress, timeline));
     };
 
     let trigger: ScrollTrigger | undefined;
@@ -130,8 +168,29 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
       if (el) observer?.observe(el);
     }
 
+    // The portrait camera timeline follows the aspect while a window is being resized
+    // (ScrollTrigger's own refresh waits until resizing settles), so the camera re-blends
+    // smoothly instead of catching up in one step. It only runs when the portrait factor
+    // actually changes, so a phone's toolbar showing or hiding does nothing here.
+    let factor = viewportComposition();
+    let resizeFrame = 0;
+    const onResize = () => {
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        const next = viewportComposition();
+        if (cancelled || next === factor) return;
+        factor = next;
+        measure();
+        update();
+      });
+    };
+    window.addEventListener('resize', onResize);
+
     return () => {
       cancelled = true;
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(resizeFrame);
       observer?.disconnect();
       cancelAnimationFrame(frame);
       ctx.revert(); // Kills the trigger; safe under StrictMode's double effects.

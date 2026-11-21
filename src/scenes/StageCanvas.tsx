@@ -24,21 +24,16 @@ import {
   type Group,
   type PerspectiveCamera,
 } from 'three';
-import {
-  BRAID,
-  cameraPoses,
-  KNOT_DEPTHS,
-  THREAD_DEPTH,
-  THRESHOLD,
-  threadPoint,
-} from '../content/cameraPath.ts';
+import { BRAID, KNOT_DEPTHS, THREAD_DEPTH, THRESHOLD, threadPoint } from '../content/cameraPath.ts';
 import {
   frameForAspect,
   klVisibility,
   penangVisibility,
   perakVisibility,
+  posesForComposition,
   sampleCamera,
   thresholdVisibility,
+  viewportComposition,
 } from '../engine/cameraPath.ts';
 import type { QualitySettings } from '../engine/quality.ts';
 import { scrollStore } from '../engine/scrollStore.ts';
@@ -253,13 +248,21 @@ function CameraRig({
   const invalidate = useThree((state) => state.invalidate);
   const framedSize = useRef('');
 
+  const reapply = useRef<() => void>(() => {});
+
   useLayoutEffect(() => {
     let lastKey = '';
     const apply = () => {
-      const progress = scrollStore.getProgress();
-      const pose = sampleCamera(progress, cameraPoses, { discrete: reducedMotion });
-      if (pose.key === lastKey) return;
-      lastKey = pose.key;
+      // Reduced motion follows the section (no flights); otherwise the camera timeline,
+      // which on portrait screens reaches each chapter as it opens (cameraTimeline.ts).
+      const progress = reducedMotion ? scrollStore.getProgress() : scrollStore.getCameraProgress();
+      const composition = viewportComposition();
+      const pose = sampleCamera(progress, posesForComposition(composition), {
+        discrete: reducedMotion,
+      });
+      const key = `${pose.key}@${composition}`;
+      if (key === lastKey) return;
+      lastKey = key;
       camera.position.set(...pose.position);
       camera.lookAt(...pose.target);
       fade.value.set(...pose.fade);
@@ -270,6 +273,7 @@ function CameraRig({
       invalidate();
     };
     apply();
+    reapply.current = apply;
     return scrollStore.subscribeProgress(apply);
   }, [camera, invalidate, reducedMotion, fade, threshold, penang, perak, kl]);
 
@@ -278,7 +282,9 @@ function CameraRig({
     const key = `${size.width}x${size.height}`;
     if (key === framedSize.current || size.height === 0) return;
     framedSize.current = key;
-    const { fov, shiftX, shiftY } = frameForAspect(size.width / size.height);
+    // A new aspect may also change the pose (portrait establishing compositions).
+    reapply.current();
+    const { fov, shiftX, shiftY } = frameForAspect(size.width / size.height, viewportComposition());
     const lens = state.camera as PerspectiveCamera;
     lens.fov = fov;
     // A negative offset moves the rendered window left/up, so the subject moves right/down.

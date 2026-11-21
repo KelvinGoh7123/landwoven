@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { cameraPoses } from '../content/cameraPath.ts';
+import { cameraPoses, FRAMING, portraitCameraPoses } from '../content/cameraPath.ts';
 import {
+  frameForAspect,
   klVisibility,
   penangVisibility,
   perakVisibility,
+  portraitFactor,
+  posesForComposition,
   sampleCamera,
   thresholdVisibility,
+  viewportComposition,
 } from './cameraPath.ts';
 
 const distance = (a: readonly number[], b: readonly number[]) =>
@@ -102,5 +106,62 @@ describe('sampleCamera', () => {
       expect(Math.min(perakVisibility(p), klVisibility(p))).toBeLessThan(0.5);
     }
     expect([2.99, 3, 3.99, 4].map((p) => klVisibility(p, true))).toEqual([0, 1, 1, 0]);
+  });
+});
+
+describe('portrait establishing compositions', () => {
+  it('leaves every screen that is not portrait with exactly the desktop poses', () => {
+    for (const aspect of [1, 1.2, 4 / 3, 16 / 10, 16 / 9, 2.2]) {
+      expect(portraitFactor(aspect)).toBe(0);
+      expect(posesForComposition(portraitFactor(aspect))).toBe(cameraPoses);
+    }
+  });
+
+  it('leaves the desktop framing exactly as it was', () => {
+    const smoothstep = (t: number) => t * t * (3 - 2 * t);
+    const { portrait, landscape } = FRAMING;
+    for (const aspect of [1, 4 / 3, 16 / 10, 16 / 9]) {
+      const t = smoothstep(
+        Math.min(1, Math.max(0, (aspect - portrait.aspect) / (landscape.aspect - portrait.aspect))),
+      );
+      const expected = portrait.shiftY * (1 - t) + landscape.shiftY * t;
+      expect(frameForAspect(aspect).shiftY).toBe(expected);
+      expect(frameForAspect(aspect, 0).shiftY).toBe(expected);
+    }
+  });
+
+  it('uses the portrait orbits for the chapters only, on portrait screens', () => {
+    expect(portraitFactor(390 / 844)).toBe(1);
+    const poses = posesForComposition(portraitFactor(390 / 844));
+    expect(poses.map((pose) => pose.section)).toEqual(cameraPoses.map((pose) => pose.section));
+    for (const [index, pose] of poses.entries()) {
+      const chapter = ['penang', 'perak', 'kuala-lumpur'].includes(pose.section);
+      const expected = chapter ? portraitCameraPoses[index]! : cameraPoses[index]!;
+      expect(pose.position).toEqual(expected.position);
+      expect(pose.target).toEqual(expected.target);
+      expect(pose.via).toBe(cameraPoses[index]!.via);
+    }
+  });
+
+  it('keeps the desktop camera at 64rem and wider, even on a portrait screen', () => {
+    const media = (narrow: boolean) =>
+      ({
+        innerWidth: narrow ? 768 : 1024,
+        innerHeight: 1366,
+        matchMedia: () => ({ matches: narrow }),
+      }) as unknown as Window;
+    expect(viewportComposition(media(false))).toBe(0);
+    expect(viewportComposition(media(true))).toBe(1);
+  });
+
+  it('blends towards the portrait orbits without a jump as the screen turns portrait', () => {
+    let previous = portraitFactor(1);
+    for (let aspect = 1; aspect >= 0.7; aspect -= 0.005) {
+      const factor = portraitFactor(aspect);
+      expect(factor).toBeGreaterThanOrEqual(previous);
+      expect(factor - previous).toBeLessThan(0.05);
+      previous = factor;
+    }
+    expect(previous).toBe(1);
   });
 });

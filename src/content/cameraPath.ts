@@ -131,6 +131,79 @@ export const cameraPoses: readonly CameraPose[] = [
 ];
 
 /**
+ * Portrait establishing compositions (Phase 6F). On portrait screens, where the text
+ * spans the width, each chapter opens on its own establishing view, framed in the clear
+ * window between the chapter title and its introduction (layout.css, "cinematic chapter
+ * opening"). The desktop poses above are never changed: these blend in only as the
+ * screen turns portrait (engine/cameraPath.ts, `portraitFactor`).
+ *
+ * - `aspect`: fully portrait at or below `full`, unchanged (desktop) at or above `none`.
+ * - `shiftY`: the portrait lens shift. The subject sits in the window, mid-screen,
+ *   rather than low behind the text (FRAMING.portrait.shiftY).
+ * - `holdUntil`: the camera reaches a chapter's pose as its opening fills the screen and
+ *   holds it until this fraction of the chapter, then flies on (engine/cameraTimeline.ts).
+ * - `orbits`: each chapter's establishing orbit, around a focus offset from its knot.
+ *   - Penang: a view down the street, both shophouse rows receding (the five-foot way,
+ *     shutters and roofs of the main row towards the camera), the thread running along
+ *     the street to its knot.
+ *   - Perak: limestone towers on the valley floor against the granite ranges, with the
+ *     thread across the foreground.
+ *   - Kuala Lumpur: Kampung Baru's houses in the window and the towers rising behind.
+ */
+export interface PortraitOrbit {
+  distance: number;
+  pitch: number;
+  yaw: number;
+  /** Focus offset from the chapter knot (world units). */
+  offset: Vec3;
+  /**
+   * Depth-fade window. The default (FADE, scaled by the focus distance) dissolves
+   * everything nearer than the focus; these views stand further back and look beyond the
+   * knot, so that would dissolve the knot, the near shophouses and the foreground thread.
+   * Here the knot and the scene stay whole, and the thread dissolves only as it nears the
+   * lens, before it can run behind the introduction.
+   */
+  fade: FadeWindow;
+}
+
+const PORTRAIT_ORBITS: Readonly<Record<string, PortraitOrbit>> = {
+  penang: {
+    distance: 7.5,
+    pitch: 0.36,
+    yaw: 0.35,
+    offset: [-0.4, 0.2, -2],
+    fade: [3.2, 5, 9, 14.3],
+  },
+  perak: { distance: 8, pitch: 0.35, yaw: 0.9, offset: [-3, 0.5, -5], fade: [4, 6, 9.6, 15.2] },
+  'kuala-lumpur': {
+    distance: 8,
+    pitch: 0.42,
+    yaw: 0.8,
+    offset: [-2.5, 0.6, -3],
+    fade: [4, 6, 9.6, 15.2],
+  },
+};
+
+export const PORTRAIT_COMPOSITION = {
+  aspect: { full: 0.75, none: 1 },
+  shiftY: 0,
+  holdUntil: 0.5,
+  orbits: PORTRAIT_ORBITS,
+} as const;
+
+/**
+ * The portrait camera poses: each chapter's establishing orbit, and the desktop pose
+ * (unchanged, with its `via` waypoint) for every other section.
+ */
+export const portraitCameraPoses: readonly CameraPose[] = cameraPoses.map((pose) => {
+  const portrait = PORTRAIT_COMPOSITION.orbits[pose.section];
+  if (!portrait) return pose;
+  const [x, y, z] = pose.target;
+  const [dx, dy, dz] = portrait.offset;
+  return { ...orbit(pose.section, [x + dx, y + dy, z + dz], portrait), fade: portrait.fade };
+});
+
+/**
  * Visible depth window around the focus point, as multiples of the focus distance:
  * [near-in start, near-in end] and [far-out start, far-out end]. The thread dissolves
  * before it can pass close to the lens or converge on the horizon behind the headings.

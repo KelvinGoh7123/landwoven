@@ -1007,6 +1007,60 @@
     letter-spacing: var(--tracking-mono);
   }
 
+  /*
+   * Cinematic chapter opening (Phase 6F): on portrait screens below 64rem, where the text
+   * spans the width, the opening is composed as one frame between the header and the
+   * chapter bar: the numeral, place and title at the top, a clear window in which the
+   * camera holds the chapter's establishing view (content/cameraPath.ts,
+   * PORTRAIT_COMPOSITION), then the introduction. The window takes the space the centred
+   * opening already left empty, so the page is barely longer (it is shorter on most
+   * phones); it is never a spacer and nothing waits on it.
+   *
+   * Text washes keep their strength (contrast is unchanged), but their feathers lean away
+   * from the window: the title's upwards, the introduction's downwards, so the scene and
+   * the gold thread are seen clear between them.
+   *
+   * Not applied, so the opening flows as before:
+   * - with enlarged text (below 20rem at phone widths), where reading comes first;
+   * - in landscape, where the desktop composition applies;
+   * - without the 3D Stage (no WebGL, or it failed), so no empty window is left; and
+   *   without `:has()` support.
+   */
+  @media (20rem <= width < 64rem) and (max-aspect-ratio: 1 / 1) {
+    :root:not(:has(.stage[data-state='fallback'])) {
+      .chapter-section__opening {
+        grid-template-rows: auto minmax(clamp(10rem, 34svh, 22rem), 1fr) auto auto;
+        align-content: stretch;
+        min-block-size: calc(
+          100svh - var(--header-h) - var(--line-hairline) - var(--rail-bar-h) - var(--safe-bottom)
+        );
+        padding-block: var(--space-6) var(--space-5);
+      }
+
+      .chapter-section__opening > .chapter-title {
+        grid-row: 1;
+      }
+
+      .chapter-section__opening > .chapter-section__lede {
+        grid-row: 3;
+        margin-block-start: 0;
+      }
+
+      .chapter-section__opening > .provisional {
+        grid-row: 4;
+      }
+
+      .chapter-section__opening .chapter-title__numeral,
+      .chapter-section__opening .chapter-title__heading {
+        box-shadow: 0 calc(-1 * var(--space-3)) var(--space-4) var(--space-3) var(--scrim-color);
+      }
+
+      .chapter-section__opening > .chapter-section__lede {
+        box-shadow: 0 var(--space-4) var(--space-5) var(--space-4) var(--scrim-color);
+      }
+    }
+  }
+
   .chapter-section__beats {
     display: grid;
     row-gap: var(--space-section);

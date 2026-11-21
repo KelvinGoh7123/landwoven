@@ -6,16 +6,23 @@
  *
  * `progress` is "section space": 0 at the top of the first story section, k + f when the
  * viewport centre is the fraction f through section k, up to the section count.
+ *
+ * `cameraProgress` is the same scale as seen by the camera (engine/cameraTimeline.ts): on
+ * portrait screens it reaches each chapter's pose as the chapter opens and holds it while
+ * reading; elsewhere it equals `progress`. Reduced motion uses `progress` (the camera
+ * changes with the section).
  */
 type Listener = () => void;
 
 let progress = 0;
+let cameraProgress = 0;
 let sectionId: string | null = null;
 const progressListeners = new Set<Listener>();
 const sectionListeners = new Set<Listener>();
 
 export const scrollStore = {
   getProgress: () => progress,
+  getCameraProgress: () => cameraProgress,
   getSectionId: () => sectionId,
 
   subscribeProgress(listener: Listener): () => void {
@@ -29,9 +36,10 @@ export const scrollStore = {
   },
 
   /** Called by the scroll tracker only. */
-  publish(nextProgress: number, nextSectionId: string | null): void {
-    if (nextProgress !== progress) {
+  publish(nextProgress: number, nextSectionId: string | null, nextCamera = nextProgress): void {
+    if (nextProgress !== progress || nextCamera !== cameraProgress) {
       progress = nextProgress;
+      cameraProgress = nextCamera;
       for (const listener of progressListeners) listener();
     }
     if (nextSectionId !== sectionId) {
