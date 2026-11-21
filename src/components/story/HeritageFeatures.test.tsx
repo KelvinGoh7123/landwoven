@@ -88,6 +88,58 @@ describe('HeritageFeatures', () => {
   });
 });
 
+describe('Discovery exhibits (Phase 6)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('opens each panel directly beneath its own button, after the instruction', () => {
+    render(<HeritageFeatures idPrefix="penang" intro={HERITAGE_INTRO} features={penangFeatures} />);
+    const prompt = screen.getByText(HERITAGE_INTRO.prompt);
+    const list = screen.getByRole('list');
+    // The instruction comes before the exhibits it describes.
+    expect(prompt.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const feature of penangFeatures) {
+      const button = toggle(feature.title);
+      const controlled = document.getElementById(button.getAttribute('aria-controls') ?? '');
+      // Same list item, immediately after the button: the content opens where it was chosen.
+      expect(button.nextElementSibling).toBe(controlled);
+      // The plus/minus indicator is decorative; the button's name is the title alone.
+      expect(button.querySelector('.features__indicator')).toHaveAttribute('aria-hidden', 'true');
+      expect(button).toHaveAccessibleName(feature.title);
+    }
+  });
+
+  it('reveals the opened panel only as far as needed, and never on closing', async () => {
+    // jsdom has no layout: model a button the visitor can see, 400px down the viewport.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 400, width: 300, height: 46 }),
+    );
+    const reveal = vi.fn();
+    Element.prototype.scrollIntoView = reveal;
+    const user = userEvent.setup();
+    render(<HeritageFeatures idPrefix="penang" intro={HERITAGE_INTRO} features={penangFeatures} />);
+
+    await user.click(toggle(walkway.title));
+    expect(reveal).toHaveBeenCalledTimes(1);
+    // 'nearest' does nothing when the panel's first lines are already in sight, and no
+    // behaviour is forced, so the page's own scroll-behavior (instant when motion is
+    // reduced) applies.
+    expect(reveal).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(reveal.mock.contexts[0]).toBe(
+      within(panel(walkway.title) as HTMLElement).getByText(walkway.place.text, { exact: false }),
+    );
+
+    await user.click(toggle(walkway.title)); // closing
+    expect(reveal).toHaveBeenCalledTimes(1);
+    toggle(walkway.title).focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{Escape}'); // Escape closes, focus returns, nothing scrolls
+    expect(reveal).toHaveBeenCalledTimes(2);
+    expect(toggle(walkway.title)).toHaveFocus();
+    // @ts-expect-error jsdom has no scrollIntoView; remove the test double again.
+    delete Element.prototype.scrollIntoView;
+  });
+});
+
 describe('Perak archaeological discoveries', () => {
   const perak = () => document.getElementById('perak') as HTMLElement;
   const penang = () => document.getElementById('penang') as HTMLElement;

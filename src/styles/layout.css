@@ -919,12 +919,33 @@
     font-size: var(--step--1);
   }
 
+  /* The instruction sits above the exhibits it describes (Phase 6). */
+  .features__prompt {
+    margin-block-start: var(--space-5);
+    font-size: var(--step--1);
+  }
+
   .features__list {
     display: grid;
     gap: var(--space-2);
-    margin-block-start: var(--space-5);
+    margin-block-start: var(--space-3);
     padding: 0;
     list-style: none;
+  }
+
+  /*
+   * Each discovery is an expandable exhibit (Phase 6). Four distinct states:
+   * - rest: a hairline frame and a gold plus, so the row reads as something to open;
+   * - hover (pointer): the frame firms up and a faint wash lifts the row;
+   * - keyboard focus: the shared gold focus ring outside the frame (globals.css);
+   * - open: the row and its panel become one exhibit card, joined by the gold thread on
+   *   the leading edge, with the plus turned into a minus.
+   * Colour stays in the chapter palette: washes and frames are mixed from currentColor,
+   * and gold appears only on the thread edge and the indicator.
+   */
+  .features__item {
+    --exhibit-wash: color-mix(in oklab, currentColor 7%, transparent);
+    --exhibit-frame: color-mix(in oklab, currentColor 45%, transparent);
   }
 
   .features__toggle {
@@ -941,17 +962,29 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-weave);
+    transition:
+      border-color var(--dur-fast) var(--ease-weave),
+      background-color var(--dur-fast) var(--ease-weave);
   }
 
   .features__toggle:hover {
-    border-color: currentColor;
+    border-color: var(--exhibit-frame);
+    background-color: var(--exhibit-wash);
+  }
+
+  /* Open: the gold thread on the leading edge, plus aria-expanded for assistive tech. */
+  .features__toggle[aria-expanded='true'] {
+    border-color: var(--exhibit-frame);
+    border-block-end-color: transparent;
+    border-inline-start-color: var(--thread-gold);
+    background-color: var(--exhibit-wash);
   }
 
   /*
    * Enlarged text on narrow screens (the header's 20rem breakpoint): the block's and the
    * buttons' inline spacing gives way so the longest word of a title (e.g. "Workshops")
-   * fits beside its number. Type sizes and the 44px targets are unchanged.
+   * fits between its number and the indicator, which also draws a little smaller. Type
+   * sizes and the 44px targets are unchanged.
    */
   @media (width < 20rem) {
     .features {
@@ -959,15 +992,14 @@
     }
 
     .features__toggle {
-      gap: var(--space-2);
+      gap: var(--space-1);
       padding-inline: var(--space-2);
     }
-  }
 
-  /* Open: the gold thread on the leading edge, plus aria-expanded for assistive tech. */
-  .features__toggle[aria-expanded='true'] {
-    border-color: currentColor;
-    border-inline-start-color: var(--thread-gold);
+    .features__indicator {
+      inline-size: 0.625rem;
+      block-size: 0.625rem;
+    }
   }
 
   .features__number {
@@ -979,25 +1011,82 @@
   }
 
   .features__title {
+    flex: 1;
     font-size: var(--step-0);
   }
 
+  /* A gold plus, drawn with two thread-weight strokes; open, the upright turns flat (minus). */
+  .features__indicator {
+    position: relative;
+    flex: none;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    opacity: 0.8;
+    transition: opacity var(--dur-fast) var(--ease-weave);
+  }
+
+  .features__indicator::before,
+  .features__indicator::after {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(50% - var(--line-thread) / 2);
+    inset-inline: 0;
+    block-size: var(--line-thread);
+    background-color: var(--thread-gold);
+    transition: rotate var(--dur-base) var(--ease-out-silk);
+  }
+
+  .features__indicator::after {
+    rotate: 90deg;
+  }
+
+  .features__toggle:hover .features__indicator,
+  .features__toggle[aria-expanded='true'] .features__indicator {
+    opacity: 1;
+  }
+
+  .features__toggle[aria-expanded='true'] .features__indicator::after {
+    rotate: 0deg;
+  }
+
+  /* Forced colours: the indicator keeps a visible system colour. */
+  @media (forced-colors: active) {
+    .features__indicator::before,
+    .features__indicator::after {
+      background-color: CanvasText;
+    }
+  }
+
   /*
-   * Only the open panel (or, when none is open, the one-line prompt) takes space, so the
-   * closed block stays compact. Closed panels use the hidden attribute: out of layout,
-   * focus and the accessibility tree.
+   * The open exhibit: directly beneath its button, sharing its wash, frame and gold edge,
+   * so the two read as one card. Closed panels use the hidden attribute: out of layout,
+   * focus and the accessibility tree. Opening, the content settles in over --dur-base
+   * (a short fade and a 6px rise); with reduced motion it appears at once (globals.css).
    */
-  .features__panels {
-    margin-block-start: var(--space-5);
+  .features__panel {
+    position: relative;
+    padding: var(--space-2) var(--space-5) var(--space-5) calc(var(--space-4) + 0.5rem);
+    border: var(--line-hairline) solid var(--exhibit-frame);
+    border-block-start: none;
+    border-inline-start: var(--line-thread) solid var(--thread-gold);
+    background-color: var(--exhibit-wash);
   }
 
-  .features__prompt {
-    font-size: var(--step--1);
+  .features__panel:not([hidden]) {
+    animation: features-reveal var(--dur-base) var(--ease-out-silk);
   }
 
-  .features__panel-title {
-    font-family: var(--font-display);
-    font-size: var(--step-1);
+  @keyframes features-reveal {
+    from {
+      opacity: 0;
+      translate: 0 calc(-1 * var(--space-2));
+    }
+  }
+
+  @media (width < 20rem) {
+    .features__panel {
+      padding-inline: var(--space-3) var(--space-2);
+    }
   }
 
   .features__label {
@@ -1013,13 +1102,17 @@
     letter-spacing: normal;
   }
 
+  /* Where the exhibit sits: an eyebrow line, then its note. */
   .features__in-scene {
-    margin-block-start: var(--space-3);
+    margin-block-start: var(--space-2);
     font-size: var(--step--1);
+    /* Room below for the first lines of the body when the panel is revealed. */
+    scroll-margin-block-end: var(--space-9);
   }
 
   .features__in-scene .features__label {
-    margin-inline-end: var(--space-2);
+    display: block;
+    margin-block-end: var(--space-1);
   }
 
   .features__body {
@@ -1027,8 +1120,11 @@
     margin-block-start: var(--space-4);
   }
 
-  .features__panel > .features__label {
+  /* Sources: set apart from the exhibit text by a hairline, quieter and smaller. */
+  .features__sources-block {
     margin-block-start: var(--space-5);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
   }
 
   .features__sources {
@@ -1046,6 +1142,7 @@
     text-decoration-line: underline;
     text-decoration-thickness: var(--line-hairline);
     text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-weave);
   }
 
   .features__sources a:hover {
@@ -1056,10 +1153,11 @@
   .features__close {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-3);
     min-block-size: var(--target-min);
     margin-block-start: var(--space-5);
     padding-inline: var(--space-4);
-    border: var(--line-hairline) solid currentColor;
+    border: var(--line-hairline) solid var(--hairline-color);
     background-color: transparent;
     color: inherit;
     font-family: var(--font-mono);
@@ -1067,6 +1165,14 @@
     letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
     cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease-weave),
+      background-color var(--dur-fast) var(--ease-weave);
+  }
+
+  .features__close:hover {
+    border-color: var(--exhibit-frame);
+    background-color: var(--exhibit-wash);
   }
 
   /* ------------------------------------------------------ documentary plates */

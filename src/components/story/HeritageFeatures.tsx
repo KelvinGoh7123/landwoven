@@ -18,11 +18,16 @@ import { RichText } from './RichText.tsx';
  *   to it.
  * - A feature may carry a documentary photograph, shown in its panel; closed panels are
  *   hidden, so a lazy image is not requested until its panel opens.
- * - Only the open panel takes space, so the closed block stays compact. Panels open below
- *   the buttons, so the buttons never move; the chapter's height change is picked up by
- *   the scroll tracking's resize re-measure (engine/useScrollTracking.ts).
- * - Opening a feature that closes another chapter's panel above the viewport keeps the
- *   activated button in place, with or without native scroll anchoring (see below).
+ * - Each discovery is an expandable exhibit (Phase 6): its panel opens directly beneath
+ *   its own button, so the content appears where the visitor chose it, on narrow screens
+ *   too. Only the open panel takes space, so the closed block stays compact; the
+ *   chapter's height change is picked up by the scroll tracking's resize re-measure
+ *   (engine/useScrollTracking.ts).
+ * - Opening a feature that closes another panel above it (in this chapter or an earlier
+ *   one) keeps the activated button in place, with or without native scroll anchoring.
+ *   If the opened panel's title would still be out of sight (below the fold, or behind
+ *   the bottom chapter bar on narrow screens), the page scrolls by only as much as
+ *   reveals it; otherwise nothing moves (see below).
  */
 export function HeritageFeatures({
   idPrefix,
@@ -35,6 +40,7 @@ export function HeritageFeatures({
 }) {
   const selected = useSyncExternalStore(featureStore.subscribe, featureStore.get, () => null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const panelLeads = useRef(new Map<string, HTMLParagraphElement>());
   const headingId = `${idPrefix}-features-heading`;
   const openId = features.some((feature) => feature.id === selected) ? selected : null;
 
@@ -68,6 +74,12 @@ export function HeritageFeatures({
     if (!button?.isConnected) return;
     const shift = button.getBoundingClientRect().top - pending.top;
     if (Math.abs(shift) > 1) window.scrollBy({ top: shift, behavior: 'instant' });
+    // Then, for a panel just opened, make sure its first lines can be seen. 'nearest'
+    // scrolls only when they are out of sight, and only as far as it must; the page's
+    // scroll-padding keeps it clear of the bottom chapter bar, and the scroll follows the
+    // page's own scroll-behavior (smooth, or instant when motion is reduced).
+    if (openId === pending.id)
+      panelLeads.current.get(openId)?.scrollIntoView?.({ block: 'nearest' });
   }, [openId]);
 
   const close = () => {
@@ -96,12 +108,14 @@ export function HeritageFeatures({
         {intro.heading}
       </h3>
       <p className="features__note">{intro.note}</p>
+      {/* The instruction sits above the exhibits it describes, and stays put. */}
+      <p className="features__prompt">{intro.prompt}</p>
 
       <ul className="features__list">
         {features.map((feature) => {
           const open = feature.id === openId;
           return (
-            <li key={feature.id}>
+            <li key={feature.id} className="features__item">
               <button
                 type="button"
                 className="features__toggle"
@@ -117,61 +131,64 @@ export function HeritageFeatures({
                   {feature.number}
                 </span>
                 <span className="features__title">{feature.title}</span>
+                {/* A gold plus that turns into a minus when the exhibit is open. */}
+                <span className="features__indicator" aria-hidden="true" />
               </button>
+              <div
+                id={`${feature.id}-panel`}
+                className="features__panel"
+                role="group"
+                aria-labelledby={`${feature.id}-title`}
+                hidden={!open}
+              >
+                {/* Named for assistive tech; sighted readers see the title on the button above. */}
+                <h4 id={`${feature.id}-title`} className="features__panel-title sr-only">
+                  {feature.title}
+                </h4>
+                <p
+                  className="features__in-scene"
+                  ref={(element) => {
+                    if (element) panelLeads.current.set(feature.id, element);
+                    else panelLeads.current.delete(feature.id);
+                  }}
+                >
+                  <span className="features__label">{feature.place.label}</span>{' '}
+                  {feature.place.text}
+                </p>
+                <p className="features__body">
+                  <RichText text={feature.body} />
+                </p>
+                {feature.photo ? (
+                  <DocumentaryPlate
+                    photo={feature.photo}
+                    sizes="(min-width: 24rem) 20rem, calc(100vw - 5rem)"
+                    className="plate--panel"
+                  />
+                ) : null}
+                <div className="features__sources-block">
+                  <p className="features__label">
+                    Sources <span className="features__label-note">· open in a new tab</span>
+                  </p>
+                  <ul className="features__sources">
+                    {feature.sources.map((source) => (
+                      <li key={`${source.href}${source.locator ?? ''}`}>
+                        <a href={source.href} target="_blank" rel="noopener noreferrer">
+                          {source.label}
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                        {source.locator ? `, ${source.locator}` : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <button type="button" className="features__close" onClick={close}>
+                  Close<span className="sr-only">: {feature.title}</span>
+                </button>
+              </div>
             </li>
           );
         })}
       </ul>
-
-      <div className="features__panels">
-        <p className="features__prompt" hidden={openId !== null}>
-          {intro.prompt}
-        </p>
-        {features.map((feature) => (
-          <div
-            key={feature.id}
-            id={`${feature.id}-panel`}
-            className="features__panel"
-            role="group"
-            aria-labelledby={`${feature.id}-title`}
-            hidden={feature.id !== openId}
-          >
-            <h4 id={`${feature.id}-title`} className="features__panel-title">
-              {feature.title}
-            </h4>
-            <p className="features__in-scene">
-              <span className="features__label">{feature.place.label}</span> {feature.place.text}
-            </p>
-            <p className="features__body">
-              <RichText text={feature.body} />
-            </p>
-            {feature.photo ? (
-              <DocumentaryPlate
-                photo={feature.photo}
-                sizes="(min-width: 24rem) 20rem, calc(100vw - 5rem)"
-                className="plate--panel"
-              />
-            ) : null}
-            <p className="features__label">
-              Sources <span className="features__label-note">· open in a new tab</span>
-            </p>
-            <ul className="features__sources">
-              {feature.sources.map((source) => (
-                <li key={`${source.href}${source.locator ?? ''}`}>
-                  <a href={source.href} target="_blank" rel="noopener noreferrer">
-                    {source.label}
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                  {source.locator ? `, ${source.locator}` : null}
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="features__close" onClick={close}>
-              Close<span className="sr-only">: {feature.title}</span>
-            </button>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
