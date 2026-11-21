@@ -18,6 +18,7 @@ import {
   perakGuaKajang,
   photographs,
 } from '../../content/photographs.ts';
+import { creditId } from '../../content/colophon.ts';
 import { chapterContent } from '../../content/story.ts';
 import { featureStore } from '../../engine/featureStore.ts';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
@@ -89,11 +90,14 @@ describe('photograph records', () => {
 
   it('credits the Perak photograph as its source requires, and never as Perak Man’s cave', () => {
     expect(perakGuaKajang.credit).toBe('Alagappan Ramanathan (distributed via imaggeo.egu.eu)');
-    // The chapter caption stands on its own and says Perak Man came from another cave.
-    expect(perakGuaKajang.caption).toBe(
-      'Gua Kajang, Lenggong Valley, Perak: a limestone cave first excavated in 1917, where prehistoric burials have been found. Perak Man came from a different cave, Gua Gunung Runtuh.',
+    // The chapter plate's title and context together say Perak Man came from another cave.
+    expect(perakGuaKajang.caption).toBe('Gua Kajang, Lenggong Valley, Perak.');
+    expect(perakGuaKajang.context).toBe(
+      'A limestone cave first excavated in 1917, where prehistoric burials have been found. Perak Man came from a different cave, Gua Gunung Runtuh.',
     );
-    expect(perakGuaKajang.caption).not.toMatch(/separate limestone rock shelter/i);
+    expect(`${perakGuaKajang.caption} ${perakGuaKajang.context}`).not.toMatch(
+      /separate limestone rock shelter/i,
+    );
     // The epilogue memory caption draws no comparison at all.
     expect(perakGuaKajang.memoryCaption).toBe(
       'Gua Kajang, a prehistoric limestone cave site in the Lenggong Valley, Perak.',
@@ -166,6 +170,46 @@ describe('DocumentaryPlate', () => {
     expect(licences[0]).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
   });
 
+  it('sets the label as title, context, then credit, and names the figure by its title', () => {
+    const { container } = render(<DocumentaryPlate photo={perakGuaKajang} />);
+    const caption = container.querySelector('figcaption')!;
+    expect([...caption.children].map((part) => part.className)).toEqual([
+      'plate__text',
+      'plate__context',
+      'plate__credit',
+    ]);
+    expect(caption.querySelector('.plate__context')).toHaveTextContent(perakGuaKajang.context!);
+    expect(screen.getByRole('figure', { name: perakGuaKajang.caption })).toBeInTheDocument();
+  });
+
+  it('numbers the plate and links the number to its credit, moving focus there', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <DocumentaryPlate photo={kualaLumpurKampungBaru} />
+        <ol>
+          <li id={creditId(kualaLumpurKampungBaru)} tabIndex={-1} />
+        </ol>
+      </>,
+    );
+    const number = screen.getByRole('link', { name: 'Plate 03·1, image credit' });
+    expect(number).toHaveAttribute('href', `#${creditId(kualaLumpurKampungBaru)}`);
+    expect(number).not.toHaveAttribute('target');
+    // The number sits above the photograph, with its gold thread, outside the caption.
+    expect(number.closest('.plate__head')?.nextElementSibling).toHaveClass('plate__frame');
+    expect(number.closest('figcaption')).toBeNull();
+    await user.click(number);
+    expect(document.getElementById(creditId(kualaLumpurKampungBaru))).toHaveFocus();
+  });
+
+  it('opts into the once-only entrance unless it is shown inside a discovery panel', () => {
+    const { container, rerender } = render(<DocumentaryPlate photo={penangFiveFootWay} />);
+    expect(container.querySelector('figure')).toHaveAttribute('data-reveal', '');
+    rerender(<DocumentaryPlate photo={penangFiveFootWay} reveal={false} />);
+    expect(container.querySelector('figure')).not.toHaveAttribute('data-reveal');
+    expect(container.querySelector('.plate__thread')).not.toBeNull();
+  });
+
   it('omits the adaptation sentence for photographs without ShareAlike', () => {
     const { container } = render(<DocumentaryPlate photo={perakGuaKajang} />);
     expect(container.querySelector('figcaption')).not.toHaveTextContent('adapted image');
@@ -216,6 +260,38 @@ describe('plates in the story', () => {
     // Every beat is still rendered, in order.
     for (const chapter of [penang, perak, kl]) {
       expect(within(chapter).getAllByRole('article')).toHaveLength(4);
+    }
+  });
+
+  it('numbers every plate once, and links both Gua Kajang plates to its one credit', () => {
+    render(<App />);
+    const numbers = [...document.querySelectorAll<HTMLAnchorElement>('a.plate__number')];
+    const shown = numbers.map((link) => [
+      link.closest('figure')!.id,
+      link.textContent!.replace(', image credit', ''),
+    ]);
+    expect(shown).toEqual([
+      ['photo-penang-shophouses', 'Plate 01·1'],
+      ['photo-penang-five-foot-way', 'Plate 01·2'],
+      ['photo-perak-gua-kajang', 'Plate 02·1'],
+      ['photo-kuala-lumpur-kampung-baru', 'Plate 03·1'],
+      ['memory-photo-penang-street-junction', 'Plate E·1'],
+      ['memory-photo-perak-gua-kajang', 'Plate E·2'],
+      ['memory-photo-kuala-lumpur-skyline-2023', 'Plate E·3'],
+    ]);
+    // Each number leads to an existing credit entry, which can take focus.
+    for (const link of numbers) {
+      const photo = photographs.find((p) => link.closest('figure')!.id.endsWith(p.id))!;
+      expect(link.getAttribute('href')).toBe(`#${creditId(photo)}`);
+      expect(document.getElementById(creditId(photo))).toHaveAttribute('tabindex', '-1');
+    }
+    const kajang = numbers.filter((link) => link.closest('figure')!.id.endsWith(perakGuaKajang.id));
+    expect(kajang).toHaveLength(2);
+    // A photograph shown only in the epilogue is numbered there by its own plate number.
+    for (const photo of EPILOGUE_ONLY) {
+      expect(document.querySelector(`#memory-${photo.id} a.plate__number`)?.textContent).toContain(
+        `Plate ${photo.plate}`,
+      );
     }
   });
 

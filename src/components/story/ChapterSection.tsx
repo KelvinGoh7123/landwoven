@@ -5,6 +5,7 @@ import { Beat } from './Beat.tsx';
 import { ChapterTitle } from './ChapterTitle.tsx';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
 import { HeritageFeatures } from './HeritageFeatures.tsx';
+import { OPENING_PLATE_SIZES } from './photoSizes.ts';
 import { RichText } from './RichText.tsx';
 
 /**
@@ -34,7 +35,11 @@ export function ChapterSection({
       </div>
 
       {plate?.after === 'lede' ? (
-        <DocumentaryPlate photo={plate.photo} className="plate--opening" />
+        <DocumentaryPlate
+          photo={plate.photo}
+          sizes={OPENING_PLATE_SIZES}
+          className="plate--opening"
+        />
       ) : null}
 
       {content.features ? (

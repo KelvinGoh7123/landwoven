@@ -100,6 +100,25 @@ describe('Colophon', () => {
     });
   });
 
+  it('cross-references each credit to the plates it is shown under', () => {
+    render(<Colophon />);
+    const plates = colophon.photography.credits.map(
+      ({ photo }) =>
+        document.getElementById(creditId(photo))!.querySelector('.colophon__plates')!.textContent,
+    );
+    expect(plates).toEqual([
+      'Plate 01·1',
+      'Plate 01·2',
+      'Plates 02·1 and E·2',
+      'Plate 03·1',
+      'Plate E·1',
+      'Plate E·3',
+    ]);
+    for (const { photo } of colophon.photography.credits) {
+      expect(document.getElementById(creditId(photo))).toHaveAttribute('tabindex', '-1');
+    }
+  });
+
   it('records the ShareAlike notices for the two ShareAlike photographs', () => {
     render(<Colophon />);
     const notices = colophon.photography.credits.filter(({ photo }) =>

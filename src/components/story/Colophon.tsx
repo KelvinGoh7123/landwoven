@@ -7,15 +7,30 @@ import {
   type PhotoCredit,
 } from '../../content/colophon.ts';
 import type { Photograph } from '../../content/photographs.ts';
-import { chapterContent } from '../../content/story.ts';
+import { chapterContent, memoryPlate } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { ExternalLink } from '../ui/ExternalLink.tsx';
-import { MEMORY_SIZES, PLATE_SIZES, THUMB_SIZES } from './photoSizes.ts';
+import { MEMORY_SIZES, OPENING_PLATE_SIZES, PLATE_SIZES, THUMB_SIZES } from './photoSizes.ts';
 import { useNearViewport } from './useNearViewport.ts';
 
 const chapters = Object.values(chapterContent);
-const memoryIds = new Set(chapters.map((c) => (c.memoryPhoto ?? c.plate?.photo)?.id));
-const plateIds = new Set(chapters.map((c) => c.plate?.photo.id));
+/** Each epilogue memory's photograph, by id, with its plate number there (E·1 to E·3). */
+const memoryNumbers = new Map(
+  volume01.chapters
+    .flatMap(({ id }) => {
+      const photo = chapterContent[id].memoryPhoto ?? chapterContent[id].plate?.photo;
+      return photo ? [photo.id] : [];
+    })
+    .map((id, index) => [id, memoryPlate(index)] as const),
+);
+/** Chapter plates by id, with the sizes they are shown at. */
+const plateSizes = new Map(
+  chapters.flatMap(({ plate }) =>
+    plate
+      ? [[plate.photo.id, plate.after === 'lede' ? OPENING_PLATE_SIZES : PLATE_SIZES] as const]
+      : [],
+  ),
+);
 
 /**
  * The thumbnail asks for the same file as the photograph's appearance just before it (its
@@ -23,7 +38,15 @@ const plateIds = new Set(chapters.map((c) => c.plate?.photo.id));
  * here; the one shown only in a discovery asks for its smallest file.
  */
 const thumbSizes = (photo: Photograph) =>
-  memoryIds.has(photo.id) ? MEMORY_SIZES : plateIds.has(photo.id) ? PLATE_SIZES : THUMB_SIZES;
+  memoryNumbers.has(photo.id) ? MEMORY_SIZES : (plateSizes.get(photo.id) ?? THUMB_SIZES);
+
+/**
+ * Every plate number a photograph is shown under: its own, and its epilogue memory's
+ * when that differs (Gua Kajang: 02·1 in Perak, E·2 in the epilogue).
+ */
+const plateNumbers = (photo: Photograph) => [
+  ...new Set([photo.plate, memoryNumbers.get(photo.id) ?? photo.plate]),
+];
 
 /** A small arrow after an external link's text (decorative: the link says it opens a new tab). */
 function OutArrow() {
@@ -83,8 +106,10 @@ function Source({ source }: { source: ColophonSource }) {
 function Credit({ credit: { photo, shown } }: { credit: PhotoCredit }) {
   const frame = useRef<HTMLDivElement>(null);
   const near = useNearViewport(frame);
+  const numbers = plateNumbers(photo);
   return (
-    <li id={creditId(photo)} className="colophon__credit">
+    // A focus target for the plate numbers' links (DocumentaryPlate.tsx).
+    <li id={creditId(photo)} tabIndex={-1} className="colophon__credit">
       <div
         ref={frame}
         className="colophon__thumb"
@@ -104,6 +129,10 @@ function Credit({ credit: { photo, shown } }: { credit: PhotoCredit }) {
         ) : null}
       </div>
       <div className="colophon__credit-body">
+        <p className="colophon__plates">
+          {numbers.length > 1 ? 'Plates ' : 'Plate '}
+          {numbers.join(' and ')}
+        </p>
         <p className="colophon__shown">Shown in: {shown}</p>
         <p className="colophon__credit-title">
           <ExternalLink href={photo.sourceUrl} after={<OutArrow />}>

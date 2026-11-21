@@ -598,7 +598,8 @@
     .epilogue__return,
     .colophon__head,
     .colophon__block,
-    .plate--memory .plate__caption
+    .plate:not(.plate--panel) .plate__head,
+    .plate:not(.plate--panel) .plate__caption
   ) {
     --scrim-color: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
     inline-size: fit-content;
@@ -1388,24 +1389,90 @@
   /* ------------------------------------------------------ documentary plates */
 
   /*
-   * Documentary plates (Phase 6): a photograph with its caption and credit, in the
-   * editorial column so the scene, thread and knots stay visible beside it. A restrained
-   * frame: hairline edges, the gold thread along the top, and the same palette-aware wash
-   * as the features for legibility over the stage. The frame's aspect ratio reserves
-   * the image's space before it loads.
+   * Exhibition plates (Phase 6G, DESIGN_SYSTEM.md §8): each documentary photograph is
+   * shown as an exhibit, not a card.
+   * - The photograph sits on the chapter's own ground in a thin mount: a hairline set a
+   *   short mat outside the image (an absolutely placed frame, so the reserved aspect
+   *   ratio is untouched). The mat is kept inside the plate's own box.
+   * - Above it, a short gold thread ends at a knot and the plate number ("Plate 01·1"),
+   *   which links to the photograph's credit.
+   * - The caption is a museum label hanging from a gold hairline: the title in display
+   *   italic, any historical context in body type, then the full credit, smaller and set
+   *   apart. Captions and numbers sit on the Stage, so they take the standard text scrim
+   *   (drawn beneath the story layer, as for the epilogue memories).
+   * Inside a discovery panel the plate keeps the mount and label but no thread (it is
+   * already on the panel's wash and gold edge).
    */
   .plate {
-    --plate-wash: color-mix(in oklab, var(--chapter-bg) 88%, transparent);
+    --plate-mat: var(--space-2);
+    --plate-mount: var(--hairline-color);
     max-inline-size: 34rem;
-    padding: var(--space-3);
-    border: var(--line-hairline) solid var(--hairline-color);
-    border-block-start: var(--line-thread) solid var(--thread-gold);
-    background-color: var(--plate-wash);
+  }
+
+  @media (width >= 40rem) {
+    .plate {
+      --plate-mat: var(--space-3);
+    }
+  }
+
+  .plate__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-1);
+  }
+
+  .plate__thread {
+    flex: none;
+    inline-size: var(--space-7);
+    block-size: var(--line-thread);
+    background-color: var(--thread-gold);
+    transform-origin: left center;
+  }
+
+  /* The plate number: a knot, then "Plate 01·1"; a 24px target, linked to its credit. */
+  .plate__number {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 1.5rem;
+    color: var(--thread-gold-bright);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-decoration-line: none;
+    text-transform: uppercase;
+  }
+
+  .plate__number::before {
+    content: '';
+    flex: none;
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+    border: var(--line-thread) solid var(--thread-gold);
+    rotate: 45deg;
+  }
+
+  .plate__number:hover {
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--line-thread);
+    text-underline-offset: 0.25em;
   }
 
   /* Holds the image's aspect ratio (set inline from its size) before it is created. */
   .plate__frame {
+    position: relative;
+    margin: var(--plate-mat);
     background-color: var(--hairline-color);
+  }
+
+  /* The mount: a hairline one mat outside the photograph. */
+  .plate__frame::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--plate-mat));
+    border: var(--line-hairline) solid var(--plate-mount);
+    pointer-events: none;
   }
 
   .plate__image {
@@ -1417,17 +1484,30 @@
   .plate__caption {
     display: grid;
     gap: var(--space-2);
-    margin-block-start: var(--space-3);
+    margin-block-start: var(--space-4);
+    padding-inline-start: var(--space-4);
+    border-inline-start: var(--line-hairline) solid var(--thread-gold);
   }
 
   .plate__text {
     font-family: var(--font-display);
     font-style: italic;
-    font-size: var(--step-0);
+    font-size: var(--step-1);
+    line-height: var(--leading-heading);
+    text-wrap: pretty;
+  }
+
+  .plate__context {
+    max-inline-size: var(--measure);
+    font-size: var(--step--1);
   }
 
   .plate__credit {
+    margin-block-start: var(--space-1);
+    padding-block-start: var(--space-2);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
     font-size: var(--step--1);
+    line-height: var(--leading-body);
     overflow-wrap: anywhere;
   }
 
@@ -1443,17 +1523,65 @@
     text-decoration-thickness: var(--line-thread);
   }
 
+  /*
+   * Unframed, the label sits directly on the Stage, so it takes the standard text scrim.
+   * It is drawn on a layer beneath all of the story (z-index -1 in the main layer, still
+   * above the Stage) rather than on the caption itself: a feather painted on the caption
+   * would dim the photograph above it (and, in the epilogue grids, a neighbour's label).
+   */
+  .plate:not(.plate--panel) .plate__caption {
+    position: relative;
+    inline-size: auto;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .plate:not(.plate--panel) .plate__caption::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--scrim-color);
+    box-shadow: 0 0 var(--space-5) var(--space-4) var(--scrim-color);
+    pointer-events: none;
+  }
+
   .plate--opening {
     margin-block-end: var(--space-section);
   }
 
-  /* Inside a discovery panel: already on the features wash, so no second frame. */
+  /*
+   * Chapter-opening plates: wider on large desktops, where the composition leaves the
+   * room. Below 80rem a 42rem plate would reach the chapter rail and cover most of the
+   * scene beside it, so it keeps the 34rem column.
+   */
+  @media (width >= 80rem) {
+    .plate--opening {
+      max-inline-size: 42rem;
+    }
+  }
+
+  /* Inside a discovery panel: already on the features wash and gold edge, so no thread. */
   .plate--panel {
+    --plate-mat: var(--space-1);
     max-inline-size: 20rem;
     margin-block-start: var(--space-5);
-    padding: 0;
-    border: 0;
-    background-color: transparent;
+  }
+
+  @media (width >= 40rem) {
+    .plate--panel {
+      --plate-mat: var(--space-2);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .plate--panel {
+      max-inline-size: 24rem;
+    }
+  }
+
+  .plate--panel .plate__text {
+    font-size: var(--step-0);
   }
 
   /* ----------------------------------------------------------- epilogue */
@@ -1664,54 +1792,36 @@
   }
 
   /*
-   * A memory plate: the photograph unframed and as wide as its column, with the gold
-   * thread along its top edge (drawn outside the frame, so the reserved aspect ratio is
-   * untouched); then the caption, and the credit set apart beneath a hairline.
+   * A memory plate: as wide as its column, with the gold thread along its top edge
+   * (drawn outside the frame, so the reserved aspect ratio is untouched) where the
+   * woven strand lands, and the mount on its other three sides. There is no mat margin,
+   * so the photograph keeps its place under the strand. The plate number opens the label.
    */
   .plate--memory {
+    --plate-mat: var(--space-2);
     max-inline-size: none;
     margin-block-start: var(--space-4);
-    padding: 0;
-    border: 0;
-    background-color: transparent;
   }
 
   .plate--memory .plate__frame {
+    margin: 0;
     box-shadow: 0 calc(-1 * var(--line-thread)) 0 var(--thread-gold);
   }
 
+  .plate--memory .plate__frame::after {
+    border-block-start: 0;
+  }
+
   .plate--memory .plate__caption {
-    gap: var(--space-3);
-    margin-block-start: var(--space-4);
+    margin-block-start: calc(var(--space-4) + var(--plate-mat));
   }
 
-  .plate--memory .plate__credit {
-    padding-block-start: var(--space-3);
-    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  .plate--memory .plate__text {
+    font-size: var(--step-0);
   }
 
-  /*
-   * Unframed, the caption and credit would sit directly on the Stage (the 3D thread runs
-   * behind the memories from 64rem), so they take the standard text scrim. It is drawn
-   * on a layer beneath all of the story (z-index -1 in the main layer, still above the
-   * Stage) rather than on the caption itself: in the grids a later block's feather would
-   * otherwise paint over the place label above it, the photograph and the gold rule.
-   */
-  .plate--memory .plate__caption {
-    position: relative;
-    inline-size: auto;
-    background-color: transparent;
-    box-shadow: none;
-  }
-
-  .plate--memory .plate__caption::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-color: var(--scrim-color);
-    box-shadow: 0 0 var(--space-5) var(--space-4) var(--scrim-color);
-    pointer-events: none;
+  .plate--memory .plate__head {
+    margin-block-end: 0;
   }
 
   /*
@@ -2088,6 +2198,15 @@
     gap: var(--space-2);
   }
 
+  /* The plate numbers it is shown under: the catalogue's cross-reference (Phase 6G). */
+  .colophon__plates {
+    color: var(--thread-gold-bright);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
   .colophon__shown {
     font-family: var(--font-mono);
     font-size: var(--step--1);
@@ -2302,6 +2421,44 @@
 
   [data-revealed='play'] .beat__heading {
     animation: reveal-rise var(--dur-slow) var(--ease-out-silk) 60ms backwards;
+  }
+
+  /*
+   * Exhibition plates (Phase 6G): the photograph is unveiled from the top, as a print
+   * lowered into its mount (900ms, --ease-out-silk, after 120ms), while the plate's gold
+   * thread draws towards its number (--dur-slow, --ease-weave). Only the image and the
+   * thread are hidden before it plays; the mount, plate number, caption and credit are
+   * always shown, and never animated. A photograph created after its entrance has ended
+   * simply appears. Before its entrance the image is hidden with opacity, not a clip:
+   * a fully clipped image never intersects the viewport, so the browser's lazy loading
+   * would not fetch it until the entrance had begun, and the wipe would show an empty
+   * mount.
+   */
+  @media screen {
+    :root[data-reveals='armed'] .plate[data-reveal]:not([data-revealed]) .plate__image {
+      opacity: 0;
+    }
+
+    :root[data-reveals='armed'] .plate[data-reveal]:not([data-revealed]) .plate__thread {
+      scale: 0 1;
+    }
+  }
+
+  [data-revealed='play'] .plate__image {
+    animation: plate-unveil 900ms var(--ease-out-silk) 120ms backwards;
+  }
+
+  [data-revealed='play'] .plate__thread {
+    animation: reveal-draw var(--dur-slow) var(--ease-weave) backwards;
+  }
+
+  @keyframes plate-unveil {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
   }
 
   /*

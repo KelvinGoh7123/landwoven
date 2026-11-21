@@ -252,3 +252,10 @@ export const epilogue = {
   tagline: 'Every Land Has a Story.',
   returnCta: 'Return to the Beginning',
 } as const;
+
+/**
+ * A memory's plate number: E·1 to E·3 in story order. A photograph shown only here has
+ * the same number as its own (photographs.ts); one shown again (Gua Kajang) keeps its
+ * chapter number on its credit, beside this one.
+ */
+export const memoryPlate = (index: number) => `E·${index + 1}`;

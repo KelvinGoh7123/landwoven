@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type { FeatureIntro, HeritageFeature } from '../../content/heritage.ts';
 import { featureStore } from '../../engine/featureStore.ts';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
+import { PANEL_PLATE_SIZES } from './photoSizes.ts';
 import { RichText } from './RichText.tsx';
 
 /**
@@ -161,7 +162,8 @@ export function HeritageFeatures({
                 {feature.photo ? (
                   <DocumentaryPlate
                     photo={feature.photo}
-                    sizes="(min-width: 24rem) 20rem, calc(100vw - 5rem)"
+                    sizes={PANEL_PLATE_SIZES}
+                    reveal={false}
                     className="plate--panel"
                   />
                 ) : null}

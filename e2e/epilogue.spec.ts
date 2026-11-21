@@ -83,7 +83,9 @@ test('memory photographs load only as the epilogue approaches', async ({ page })
 
   await toEpilogue(page);
   await expectMemories(page);
-  await expect(page.locator('#epilogue img')).toHaveCount(3);
+  // The three memories (the colophon, also inside the epilogue, loads its thumbnails as
+  // it nears in turn, which depends on how far the epilogue's height carries it).
+  await expect(page.locator('#epilogue .memories img')).toHaveCount(3);
   // Each memory loads one responsive width of its own file.
   for (const { file } of MEMORIES) {
     expect(requested.filter((url) => url.includes(file))).toHaveLength(1);

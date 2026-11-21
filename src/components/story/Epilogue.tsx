@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties } from 'react';
-import { chapterContent, epilogue } from '../../content/story.ts';
+import { chapterContent, epilogue, memoryPlate } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
 import { Colophon } from './Colophon.tsx';
@@ -57,7 +57,7 @@ export function Epilogue() {
       >
         <WovenMemory part="arrive" />
         <ol className="memories" aria-label="Three remembered places">
-          {memories.map(({ chapter, photo }) => (
+          {memories.map(({ chapter, photo }, index) => (
             <li key={chapter.id} className="memory">
               <h3 className="memory__label">
                 <span className="memory__numeral">
@@ -72,7 +72,10 @@ export function Epilogue() {
               <DocumentaryPlate
                 photo={photo}
                 id={`memory-${photo.id}`}
+                number={memoryPlate(index)}
                 caption={photo.memoryCaption ?? photo.caption}
+                context={photo.memoryCaption ? null : (photo.context ?? null)}
+                numberIn="caption"
                 sizes={MEMORY_SIZES}
                 className="plate--memory"
               />

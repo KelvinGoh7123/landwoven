@@ -44,8 +44,20 @@ export interface Photograph {
   height: number;
   /** Describes what the image shows; complements the caption rather than repeating it. */
   alt: string;
-  /** Visible caption. */
+  /**
+   * Its exhibition plate number (Phase 6G), shown beside the photograph and on its credit:
+   * the chapter number and the plate's order in it (`01·1`), or `E·n` for a photograph
+   * shown only in the epilogue. A photograph shown again as an epilogue memory keeps this
+   * number and is also numbered there by its place in the epilogue (Epilogue.tsx).
+   */
+  plate: string;
+  /** Visible caption: the photograph's title on its plate. */
   caption: string;
+  /**
+   * Optional historical context, shown beneath the caption on the chapter plate (not on
+   * an epilogue memory, which has its own `memoryCaption`).
+   */
+  context?: string;
   /**
    * Shorter, self-contained caption for the epilogue memory, where the chapter's context
    * (and any comparison the chapter caption draws) is absent. Defaults to `caption`.
@@ -80,6 +92,7 @@ const srcSet = (sources: Readonly<Record<number, string>>) =>
 /** P1: the Penang main plate. */
 export const penangShophouses: Photograph = {
   id: 'photo-penang-shophouses',
+  plate: '01·1',
   src: shophouses800,
   srcSet: srcSet({ 480: shophouses480, 800: shophouses800, 1200: shophouses1200 }),
   width: 800,
@@ -97,6 +110,7 @@ export const penangShophouses: Photograph = {
 /** P2: the photograph inside the Penang five-foot-way discovery. */
 export const penangFiveFootWay: Photograph = {
   id: 'photo-penang-five-foot-way',
+  plate: '01·2',
   src: fiveFootWay800,
   srcSet: srcSet({ 480: fiveFootWay480, 800: fiveFootWay800 }),
   width: 800,
@@ -121,13 +135,15 @@ export const penangFiveFootWay: Photograph = {
  */
 export const perakGuaKajang: Photograph = {
   id: 'photo-perak-gua-kajang',
+  plate: '02·1',
   src: guaKajang800,
   srcSet: srcSet({ 480: guaKajang480, 800: guaKajang800, 1200: guaKajang1200 }),
   width: 800,
   height: 600,
   alt: 'Pale, weathered columns of limestone frame a dark passage into the rock, with a glimpse of green forest through a gap.',
-  caption:
-    'Gua Kajang, Lenggong Valley, Perak: a limestone cave first excavated in 1917, where prehistoric burials have been found. Perak Man came from a different cave, Gua Gunung Runtuh.',
+  caption: 'Gua Kajang, Lenggong Valley, Perak.',
+  context:
+    'A limestone cave first excavated in 1917, where prehistoric burials have been found. Perak Man came from a different cave, Gua Gunung Runtuh.',
   memoryCaption: 'Gua Kajang, a prehistoric limestone cave site in the Lenggong Valley, Perak.',
   title: 'Gua kajang limestone rock shelter',
   credit: 'Alagappan Ramanathan (distributed via imaggeo.egu.eu)',
@@ -143,6 +159,7 @@ export const perakGuaKajang: Photograph = {
  */
 export const kualaLumpurKampungBaru: Photograph = {
   id: 'photo-kuala-lumpur-kampung-baru',
+  plate: '03·1',
   src: kualaLumpur800,
   srcSet: srcSet({ 480: kualaLumpur480, 800: kualaLumpur800, 1200: kualaLumpur1200 }),
   width: 800,
@@ -167,6 +184,7 @@ export const kualaLumpurKampungBaru: Photograph = {
  */
 export const penangStreetJunction: Photograph = {
   id: 'photo-penang-street-junction',
+  plate: 'E·1',
   src: streetJunction800,
   srcSet: srcSet({ 480: streetJunction480, 800: streetJunction800, 1200: streetJunction1200 }),
   width: 800,
@@ -192,6 +210,7 @@ export const penangStreetJunction: Photograph = {
  */
 export const kualaLumpurSkyline2023: Photograph = {
   id: 'photo-kuala-lumpur-skyline-2023',
+  plate: 'E·3',
   src: klSkyline800,
   srcSet: srcSet({ 480: klSkyline480, 800: klSkyline800, 1200: klSkyline1200 }),
   width: 800,
