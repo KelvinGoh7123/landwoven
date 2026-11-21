@@ -167,6 +167,11 @@ test('Kuala Lumpur → epilogue: header and page background change in step', asy
   const mismatches = await page.evaluate(async () => {
     const root = document.documentElement;
     const header = document.querySelector('header')!;
+    // While the web fonts are still loading, the page keeps its #kuala-lumpur fragment
+    // target in place and realigns it once they settle (useInitialHashScroll). A scroll
+    // made by script is not a reader's input, so it would not cancel that realignment.
+    // Scroll only once the fonts have settled, as a reader's own scroll would cancel it.
+    await document.fonts.ready;
     document.getElementById('epilogue')!.scrollIntoView({ behavior: 'instant' });
     const found: string[] = [];
     const end = performance.now() + 1200; // > --dur-slow
