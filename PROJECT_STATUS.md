@@ -2,19 +2,19 @@
 
 _Last updated: 2026-11-21_
 
-## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction, the signature opening and epilogue, and the cultural sources and colophon merged locally into `main`)
+## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction, the signature opening and epilogue, the cultural sources and colophon, and the Perak landscape enhancement merged locally into `main`)
 
-Nothing has been pushed or deployed, and there is no remote. The Phase 6 E2E timing correction was fast-forward merged locally into `main` at `20941e8a9fac2a9d0ea6c93e54f223341d4e7b69`. The Phase 6 cultural-source corrections and editorial colophon were fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483` (on top of the thread-handoff fix `e4812d1` and the font-swap fix `8484c2a`). The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. The Phase 6 Perak landscape enhancement (lighting and atmosphere, then limestone sculpting and composition) was fast-forward merged locally into `main` at `47e9039e6a905ebd08d59e48121e998fe91bc5a9`. The Phase 6 E2E timing correction was fast-forward merged locally into `main` at `20941e8a9fac2a9d0ea6c93e54f223341d4e7b69`. The Phase 6 cultural-source corrections and editorial colophon were fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483` (on top of the thread-handoff fix `e4812d1` and the font-swap fix `8484c2a`). The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
-| #   | Phase                             | Branch                       | Status                                                                                                                    |
-| --- | --------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                                             |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                                                  |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                                                          |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                                                          |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                                                          |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                                                          |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling, signature experience, colophon `4cebbdd` and E2E fix `20941e8` merged locally) |
+| #   | Phase                             | Branch                       | Status                                                                                                                                               |
+| --- | --------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                                                                        |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                                                                             |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                                                                                     |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                                                                                     |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                                                                                     |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                                                                                     |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling, signature experience, colophon `4cebbdd`, E2E fix `20941e8` and Perak landscape `47e9039` merged locally) |
 
 ## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11 to 2026-11-21)
 
@@ -85,6 +85,28 @@ Phase 6 is **in progress**, not complete. Completed so far:
   - Branch `fix/phase-6-e2e-timing`, fast-forward merged locally into `main` at `20941e8a9fac2a9d0ea6c93e54f223341d4e7b69`.
   - Other tests that open a `#hash` and then scroll by script could in principle share the assumption. None has failed, so they are unchanged; apply the same wait if one does.
 
+- **Perak landscape enhancement (completed, `4e7a828` and `47e9039`, 2026-11-21):** Perak read as flat and dim beside Penang and Kuala Lumpur. A read-only assessment led to two approved passes, Perak only.
+  - _Enhancement A, lighting and atmosphere (`4e7a828`, `feat(scene): refine Perak lighting and atmosphere`):_ values in `src/content/perak.ts` only.
+    - The limestone is much less darkened towards the background (0.5 → 0.2).
+    - A low key light now rakes across the valley from the right, so each tower shows a warm lit wall and a cool shaded wall. Before, the key came from the far end, so the camera saw only shaded faces.
+    - The haze is a misty grey-jade (`pk-pond`), so the ranges step back in paler layers: dark near, jade middle, misty far.
+    - The river centre is a pale sheen between darker banks.
+    - The landscape's opacity rose from 0.55 to 0.68.
+    - The scene's brightness spread rose from 8.2 to 23.5 (1440px) and from 6.5 to 20.0 (390px), while the gold thread stays the brightest element. Geometry, shader logic, camera paths and the other chapters were unchanged.
+  - _Enhancements B and B.1, limestone sculpting and composition (`47e9039`, `feat(scene): sculpt and compose Perak limestone landscape`):_ the towers become irregular karst forms rather than stumps.
+    - Each tower has a broad, sloping forested foot, steep walls that taper and bulge into ledges, and an uneven, domed, forested crown with an off-centre summit. The forest and rock meet along ragged treelines.
+    - This uses optional per-tower parameters (`wallTop`, `taper`, `flare`, `ledges`, `crown`, `peak`) with restrained defaults, built from the same rings and sides as before.
+    - Five towers were added in the middle distance (nine in all). One of them stands forward at z −19.5 to give the desktop opening of the chapter a second tower. The four original towers keep their places.
+    - There are no new shaders, assets, valley-floor geometry or dependencies, and the draw calls are unchanged (2).
+    - The landscape is now 1,656 / 3,375 / 6,709 vertices and 2,632 / 5,712 / 11,920 triangles (low / standard / high), up from 1,341 / 2,715 / 5,584 vertices.
+  - _Hardware-GPU performance (Chromium via ANGLE Direct3D 11, renderer verified from the stage's own WebGL context; GPU time from `EXT_disjoint_timer_query_webgl2`):_
+    - On the Intel UHD Graphics integrated GPU, a Perak frame costs 0.3 to 1.2 ms more GPU time than before Enhancement B. It measured 7.3 ms at Standard (1800×1125) and 11.2 ms at High (2160×1350), against 7.0 and 10.1 ms for Enhancement A. The cause is the larger on-screen limestone area.
+    - Dropped frames and keyboard responsiveness were unchanged: about 60 fps, with keydown to next paint in 24 to 32 ms.
+    - On an NVIDIA RTX 5060 Laptop GPU, a frame took 0.5 to 1.6 ms.
+    - The tower surface detail costs about 1.6 ms at High on the Intel GPU. A shader change that skips hidden layers, with identical output, gained less than the run-to-run noise, so it was not kept.
+  - _Verification:_ `npm run check` passed (201 unit tests), `npm run test:e2e` passed 47/47 (Chromium), the WebKit checks passed 6/6 and `git diff --check` was clean. Before-and-after screenshots at 1440 and 390px were reviewed and approved, at 0, 33, 66 and 95% through the chapter, scene-only and with the page. They covered all three quality tiers, reduced motion and no WebGL.
+  - Branch `feat/phase-6-perak-landscape`, fast-forward merged locally into `main` at `47e9039e6a905ebd08d59e48121e998fe91bc5a9`.
+
 Nothing has been pushed or deployed, and there is no remote.
 
 **Still open in Phase 6**
@@ -95,6 +117,10 @@ Nothing has been pushed or deployed, and there is no remote.
 - Publication author, portfolio, contact and code-licence information: not set (the site no longer shows placeholders for them).
 - Real Safari verification on macOS and iOS, including iOS Dynamic Type.
 - Performance testing on real mobile devices and GPUs.
+- **Limited GPU headroom at High quality on integrated GPUs (Perak):** on Intel UHD Graphics at High (canvas 2160×1350, DPR 1.5), Perak's 95th-percentile GPU frame time is about 16.3 ms against a 16.7 ms budget at 60 Hz. No frames were dropped in testing, but the margin is thin.
+  - This matters because an 8-core, 8 GB laptop on its integrated GPU is assigned High automatically.
+  - Revalidate in the final performance review, and consider tier selection or the High DPR cap for integrated GPUs if real devices drop frames.
+- **Physical-phone performance is untested:** the mobile figures for Perak (about 1 ms GPU time at Low, 390×844) were measured on a laptop GPU, not a phone. Test on real mid-range Android and iOS devices before launch.
 - Manual screen-reader validation (NVDA and VoiceOver).
 - Hosting, metadata (Open Graph and social-sharing metadata, description and a real favicon; the favicon is currently empty) and deployment preparation.
 - Final device-performance checks and deployment readiness.
@@ -332,6 +358,7 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 | 2026-11-12 | Phase 6: the epilogue remembers Penang and Kuala Lumpur through two further licensed photographs; Perak keeps Gua Kajang (approved)                                       |
 | 2026-11-21 | Phase 6: the colophon is an editorial research archive (chapter-grouped sources, thumbnail photo credits); the desktop rail recedes at the colophon, CSS only (approved)  |
 | 2026-11-21 | Phase 6: E2E tests that scroll by script after opening a `#hash` wait for `document.fonts.ready` first; application behaviour is unchanged (approved)                     |
+| 2026-11-21 | Phase 6: Perak lighting and atmosphere (A) and limestone sculpting and composition (B, B.1) approved; nine karst towers, two draw calls; Perak only                       |
 
 ## Open questions
 

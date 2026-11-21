@@ -245,15 +245,21 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 
 ## 9. 3D art direction
 
-|                  | Penang                              | Perak                                           | Kuala Lumpur                             |
-| ---------------- | ----------------------------------- | ----------------------------------------------- | ---------------------------------------- |
-| Time of day      | Dusk                                | Misty morning → afternoon                       | Warm late afternoon, cooler city behind  |
-| Key light        | Warm low sun + lantern points       | Soft overcast over the valley                   | Restrained urban light (Step 5.3)        |
-| Fog              | Light, `--pg-indigo`                | Shader distance haze, `--pk-jade` (all tiers)   | Light haze, `--kl-night`                 |
-| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water | Timber, clay roofs, plaster; tower glass |
-| Signature motion | Lantern sway, water ripples         | Drifting valley mist                            | Not yet decided (no river)               |
+|                  | Penang                              | Perak                                                                                                | Kuala Lumpur                             |
+| ---------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Time of day      | Dusk                                | Misty morning → afternoon                                                                            | Warm late afternoon, cooler city behind  |
+| Key light        | Warm low sun + lantern points       | Low key raking across the valley from the right (warm lit walls, cool shaded walls)                  | Restrained urban light (Step 5.3)        |
+| Fog              | Light, `--pg-indigo`                | Shader distance haze, misty grey-jade from `--pk-pond` (all tiers); ranges step back in paler layers | Light haze, `--kl-night`                 |
+| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass |
+| Signature motion | Lantern sway, water ripples         | Drifting valley mist                                                                                 | Not yet decided (no river)               |
 
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
+- **Perak limestone (Phase 6):** the limestone towers are the defining feature of the valley.
+  - Nine irregular karst forms: a broad, sloping forested foot, steep walls that taper and bulge into ledges, and an uneven, domed, forested crown with an off-centre summit. Forest and bare rock meet along ragged treelines.
+  - They vary in height (1.15 to 2.7 units) and width. Most stand in a middle-distance group between the thread and the foothills, with one forward tower framing the desktop opening of the chapter.
+  - They stay clear of the knot and the headings, and the gold thread stays brighter than any limestone.
+  - The river centre is a pale sheen between darker banks.
+  - Geometry budget: one merged mesh, two draw calls, 1,656 / 3,375 / 6,709 vertices (low / standard / high).
 - **Thread in 3D:** an emissive gold tube with a soft additive glow (a sprite halo, not bloom on low), which is always the brightest element on screen.
 - **Colour management:** sRGB output with ACES Filmic tone mapping, exposure tuned per chapter, and palette tokens converted from sRGB to linear in `tokens.ts`.
 
