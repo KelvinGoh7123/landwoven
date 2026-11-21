@@ -279,7 +279,7 @@ The journey opens and closes on the same dark ink ground, so the gold thread rea
 
 ### 10.3 The epilogue: "The Woven Memory"
 
-- **Composition, top to bottom:** the "Epilogue" eyebrow; the headline; a knot rule (a 16rem gold line fading at both ends, with a diamond knot); a short reflection (`--step-1`, at most 40ch); the three memories under the `WovenMemory` arrival; the closing knot; the tagline; "Return to the Beginning"; and the Sources, Assets and Built with colophon (`--step--1`, above a hairline).
+- **Composition, top to bottom:** the "Epilogue" eyebrow; the headline; a knot rule (a 16rem gold line fading at both ends, with a diamond knot); a short reflection (`--step-1`, at most 40ch); the three memories under the `WovenMemory` arrival; the closing knot; the tagline; "Return to the Beginning"; and the colophon, "Sources and Image Credits" (§10.9).
 - **Headline:** "Three places. One woven story.", one sentence to a line with the second in italic, at `clamp(--step-5, 8vw, --step-6)` with display leading. It is the largest type after the wordmark.
 - **Memory labels:** the chapter numeral (Fraunces italic, `--step-4`), the place (mono caps) and the chapter title (Fraunces italic, `--step-1`). Each label is an `<h3>`, and each memory has an open knot on the thread (an ink-filled diamond outlined in `--thread-gold-bright`).
 - **Tagline:** _Every Land Has a Story._, Fraunces italic at `--step-4`. **Return to the Beginning** shares the call-to-action style and is a plain link to `#hero`.
@@ -309,9 +309,14 @@ The journey opens and closes on the same dark ink ground, so the gold thread rea
 
 ### 10.7 Stage visibility, reduced motion and no WebGL
 
-- **Tablets and phones (below 64rem):** while `data-palette` is set (the opening or the epilogue), the 3D canvas and the static fallback are hidden (opacity 0), because there the camera's views would run the thread straight through the artwork and the memories. They return over `--dur-cinematic` with `--ease-weave` as a chapter begins. Only visibility changes; the scene, camera and renderer carry on. From 64rem the 3D thread runs beside both compositions and stays visible.
-- **Reduced motion:** transitions shorten to 0.01ms, so palette swaps and the Stage's return are effectively instant. The SVG motifs are static, so nothing else changes.
-- **No WebGL:** the opening, the epilogue, their SVG motifs and the photographs are all HTML and SVG, so both sections are complete without WebGL. The Stage shows its static woven-thread fallback, which follows the same visibility rule.
+- **Tablets and phones (below 64rem):** while `data-palette` is set (the opening or the epilogue), the 3D canvas and the static fallback are hidden (opacity 0), because there the camera's views would run the thread straight through the artwork and the memories. They return over `--dur-cinematic` with `--ease-weave` as a chapter begins. Only visibility changes; the scene, camera and renderer carry on.
+- **Wider screens (from 64rem), where scroll-driven animations are supported:** the gold thread is handed over with the scroll, so the handover scrubs and reverses with it, and only the canvas's opacity changes.
+  - _Opening:_ the hero's woven `FirstThread` is the only thread on the first screen. The 3D canvas emerges as the hero scrolls away, over the first 35% of its exit (`stage-emerge` on the `--opening` view timeline, `exit 0%` to `exit 35%`).
+  - _Epilogue:_ the 3D thread stays through the epilogue's title and fades as the memories rise into view (`stage-yield` on the `--memories` view timeline, `cover 10vh` to `cover 40vh`), so it is gone before it could cross the `WovenMemory` motif. It stays hidden beside the closing knot, the colophon and the footer, and returns the same way on scrolling back into Kuala Lumpur.
+  - Both handovers are complete at their section's edge, so nothing jumps when the palette changes.
+- **Wider screens without support (currently Firefox):** the canvas stays visible in the opening, so the 3D thread appears beside the woven thread on the first screen. In the epilogue it fades out over `--dur-cinematic` with `--ease-weave` once the epilogue becomes the current section. This fallback was accepted.
+- **Reduced motion:** transitions shorten to 0.01ms, so palette swaps and the Stage's return are effectively instant. The opening's scroll-linked handover still applies, because it changes opacity only and follows the reader's own scrolling. The epilogue's does not: the camera jumps straight to its overview, so the canvas is hidden as soon as the epilogue becomes the current section. The SVG motifs are static, so nothing else changes.
+- **No WebGL:** the opening, the epilogue, their SVG motifs and the photographs are all HTML and SVG, so both sections are complete without WebGL. The Stage shows its static woven-thread fallback, which is hidden at every width while the opening or the epilogue is current (it would cross the woven thread, and there is no 3D thread to hand over to), and returns as a chapter begins.
 
 ### 10.8 Responsive and enlarged-text requirements
 
@@ -319,3 +324,49 @@ The journey opens and closes on the same dark ink ground, so the gold thread rea
 - The opening and its call to action fit the first screen at 390 × 844.
 - All targets are at least 44px tall, and the keyboard focus indicator (§8) is unchanged.
 - Known trade-off: the wordmark's 12.5vw width cap does not grow with enlarged text.
+
+### 10.9 The colophon: "Sources and Image Credits"
+
+The colophon closes the epilogue as a quiet editorial research archive: quieter than the opening and the epilogue, on the same ink ground. It is implemented in `src/components/story/Colophon.tsx`, `src/content/colophon.ts` and `src/styles/layout.css`. It uses only the existing tokens and adds no animation, imagery or WebGL.
+
+- **Structure and headings:** a `<section id="colophon">` inside the epilogue, named by its `<h3>` "Sources and Image Credits". Five `<h4>` sections follow: Cultural sources, Documentary photography, Original digital artwork, Design and development, and Project information. Each chapter group in the sources is an `<h5>` that reads "Chapter 01: Penang" and so on. The section is a focus target (`tabIndex=-1`) for the footer's "Sources and image credits" link and for `#colophon` deep links, and it lands below the sticky header.
+- **Introduction (centred, like the epilogue):** the "Colophon" mono eyebrow; the heading in Fraunces at `--step-4`; the line _Behind every thread, a story._ (Fraunces italic `--step-1`, bone), which is a paragraph, not a heading; one short note in bone (at most 44ch) on the sources, the documentary photographs and the original artwork; and a static 8rem gold thread rule fading at both ends. Unlike the epilogue's knot rule, it has no knot, and no hero motif is reused.
+- **Editorial hierarchy:**
+  - The records below the introduction are set left-aligned for reading.
+  - Section labels are mono caps at `--step--1`, followed by a hairline running to the edge.
+  - Primary text (source and photograph titles, and the main statements) is paper at `--step-0`. Supporting text (notes, authors, licences and secondary sentences) is bone at `--step--1`.
+  - Gold is limited to the short rule, the large chapter numerals, the middle-dot separators, the external-link arrows and the link underlines.
+  - There are no cards, panels, glows or textures. Sections are separated by space, with hairlines only between chapter groups.
+- **Cultural sources, a chapter index:**
+  - The three groups (01 Penang, 02 Perak, 03 Kuala Lumpur) are stacked vertically and separated by hairlines.
+  - Each group shows the chapter numeral (Fraunces italic `--step-3`, gold), the place (mono caps) and the chapter title (Fraunces italic, bone).
+  - From a colophon width of 44rem the chapter sits in an 11rem column beside its sources. Below that it sits above them.
+  - The sources fill columns at least 22rem wide, so there are two columns at 1440px and one on narrower screens.
+- **Source entries:**
+  - The title is the link (paper, gold hairline underline, a small gold arrow).
+  - Beneath it is one bone line with the author or publishing body, the journal in italic `<cite>` and the date in mono.
+  - The parts are separated by a gold middle dot that is hidden from screen readers, which hear a comma instead.
+  - Each source keeps its complete citation: `citation()` in `colophon.ts` joins the parts back into the original wording, and a unit test checks every one.
+- **Documentary photography:**
+  - Six credit entries, in story order and then the epilogue's own. Each has a small copy of the photograph (6rem wide, at the approved crop and its own aspect ratio, decorative with `alt=""`).
+  - Each entry also shows, in full and always visible: the "Shown in" note (mono caps), the title linked to its source, the photographer and source, the licence linked to its deed, the changes made and, for the two ShareAlike photographs, the adapted image's licence on its own line.
+  - Nothing is hidden behind hover.
+  - The entries fill columns at least 28rem wide, so there are two columns at 1440px. Below a colophon width of 22rem (narrow phones, or enlarged text) the photograph sits above its credit at 7rem wide.
+  - Each photograph's complete credit also stays beside it wherever it appears. The colophon is an additional, consolidated record.
+- **Thumbnail loading:**
+  - A thumbnail is only created when it comes within 75% of a screen of the viewport (`useNearViewport.ts`, shared with the documentary plates), then loads lazily with async decoding. Its frame reserves the ratio first, on an ink-soft ground.
+  - Its `sizes` attribute matches the photograph's previous appearance (the epilogue memory, otherwise the chapter plate; `photoSizes.ts`), so on a full journey the browser reuses files it already has. Only the five-foot-way photograph, which is otherwise shown only inside a discovery, may add a request: its 480px file, about 54 KB.
+  - Nothing is requested at the hero.
+- **Closing information:**
+  - "Original digital artwork" and "Design and development" sit side by side when there is room (columns at least 24rem wide), each leading with its main statement and setting the secondary sentence smaller in bone.
+  - "Project information" follows as a centred closing statement: its label between two hairlines, the first paragraph in Fraunces italic `--step-1` and the disclaimer smaller in bone.
+- **Links:** every colophon link is external. It opens a new tab, says so to screen readers, keeps the standard focus indicator (§8) and thickens its gold underline on hover.
+- **Responsive behaviour:**
+  - The colophon is a size container, so its layouts follow its own width (after the desktop rail's reserve) in rem, and therefore the reader's text size.
+  - Long titles and URLs wrap (`overflow-wrap: anywhere`).
+  - Verified with no horizontal overflow or clipped text at 1440, 1024, 768, 390 and 320px, at 200% text (Chromium and Firefox), with reduced motion and without WebGL.
+- **Desktop chapter rail (from 64rem, where scroll-driven animations are supported):**
+  - The rail recedes as the colophon rises into view (a `--colophon` view timeline, `cover 20vh` to `cover 50vh`), and returns on scrolling back up. It is CSS only, with no scroll listeners.
+  - Once faded it is also `visibility: hidden`, so it leaves the Tab order. The header's chapter links remain, and a rail that already holds focus stays as it is.
+  - It changes opacity only, so it also applies under reduced motion. The rail is unchanged in every story section, and the bottom chapter bar below 64rem is unaffected.
+  - Without support (currently Firefox), the rail stays visible.

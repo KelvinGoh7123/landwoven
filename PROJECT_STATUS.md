@@ -1,22 +1,22 @@
 # LANDWOVEN — Project Status
 
-_Last updated: 2026-11-12_
+_Last updated: 2026-11-21_
 
-## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction and the signature opening and epilogue merged locally into `main`)
+## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction, the signature opening and epilogue, and the cultural sources and colophon merged locally into `main`)
 
-Nothing has been pushed or deployed, and there is no remote. The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. The Phase 6 cultural-source corrections and editorial colophon were fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483` (on top of the thread-handoff fix `e4812d1` and the font-swap fix `8484c2a`). The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
-| #   | Phase                             | Branch                       | Status                                                                                       |
-| --- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------- |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                     |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                             |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                             |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                             |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                             |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling and signature experience `2e8ac3f` merged locally) |
+| #   | Phase                             | Branch                       | Status                                                                                                 |
+| --- | --------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                          |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                               |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                                       |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                                       |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                                       |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                                       |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling, signature experience and colophon `4cebbdd` merged locally) |
 
-## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11 to 2026-11-12)
+## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11 to 2026-11-21)
 
 Phase 6 is **in progress**, not complete. Completed so far:
 
@@ -60,15 +60,33 @@ Phase 6 is **in progress**, not complete. Completed so far:
   - _Latest verification (on the photography variation branch, before the merge; the suites were not rerun after the merge):_ `npm run check` passed (177 unit tests), `npm run test:e2e` passed 39/39 (Chromium) and `npm run test:e2e:webkit` passed 6/6. Real Chromium visual reviews were completed for every step, including responsive widths from 320px to 1440px, 200% text, reduced motion and no WebGL. There were zero unintended idle WebGL draws, no photograph requests at the hero and no photograph-related layout shift.
   - The "Volume 02 is in preparation" wording (Phase 1 issue D) was removed from the epilogue, and a unit test guards against claiming a second volume.
 
+- **Gold-thread visual handoffs (`e4812d1`, 2026-11-12, merged locally):** on desktop, where scroll-driven animations are supported, the 3D thread emerges as the hero scrolls away and yields as the epilogue memories rise, following the scroll; without support (Firefox) timed fades remain.
+- **Font swap and chapter deep links (`8484c2a`, 2026-11-12, merged locally):** metric-matched local fallback fonts reduce the layout shift when the web fonts arrive, and a `#hash` deep link is realigned once below the header after the fonts finish loading.
+- **Cultural-source corrections (completed, `4cebbdd`, 2026-11-21):** the researched historical claims were reviewed against their sources and reworded where the sources did not support them:
+  - _Perak:_ the Kota Tampan abandonment after the Toba eruption is attributed to UNESCO, with the date of about 70,000 years and the note that researchers still debate the site's chronology (citing H. M. Goh et al., _Antiquity_ 2020). Perak Man's condition is described in plain words and attributed to the Department of National Heritage. Gua Kajang is called a limestone cave first excavated in 1917, kept distinct from Gua Gunung Runtuh (where Perak Man was found), with a shorter self-contained epilogue caption.
+  - _Kuala Lumpur:_ Kampung Baru is described as gazetted in 1900 as a Malay Agricultural Settlement; no contested founding year is stated, and the houses are no longer dated "to the 1900s".
+  - _Penang:_ George Town's trading communities (Sumatra, the Malay Peninsula, India and China) are sourced to GTWHI, and the louvred-window conservation sentence is simplified.
+  - _Opening and epilogue copy:_ the "scroll-driven journey" description and the epilogue reflection were rewritten around the chapters' own sourced facts.
+  - `ASSETS_LICENSES.md` records the Gua Kajang photograph's date and its epilogue appearance.
+- **Editorial colophon and footer (completed and visually approved, `4cebbdd`, 2026-11-21):** the placeholder Sources, Assets and Built with entries were replaced by "Sources and Image Credits", a colophon at the end of the epilogue (`Colophon.tsx`, `colophon.ts`; the design is recorded in `DESIGN_SYSTEM.md` §10.9):
+  - A centred introduction ("Behind every thread, a story."), then the cultural sources as a chapter index (15 sources, each title linked, with author or body, journal and date set apart, and the complete citation preserved and tested).
+  - The six documentary photographs, each with a small reused thumbnail and its complete credit (source, photographer, licence, changes, ShareAlike notice and where it is shown). The full credits beside each photograph are unchanged.
+  - The original digital artwork, how the site was built, and an independence statement. No owner details are invented.
+  - The footer's author and portfolio placeholders were removed. It now carries a neutral project line and a "Sources and image credits" link to the colophon (hash, focus and history).
+  - On desktop, the chapter rail recedes and hides while the colophon and footer are in view (CSS only; Firefox keeps it visible). The header's chapter links remain.
+  - Thumbnails load only near the viewport and reuse cached files. A full journey adds at most one request (the five-foot-way photograph, about 54 KB), and nothing is requested at the hero.
+  - _Verification (on the feature branch, before the commit; not rerun after the fast-forward):_ `npm run check` passed (201 unit tests), and `npm run test:e2e` passed 47/47 (Chromium). Real browser checks at 1440, 1024, 768, 390 and 320px, at 200% text (Chromium and Firefox), with reduced motion and without WebGL: no horizontal overflow or clipped text, correct heading order, all 29 colophon links reachable by keyboard with a visible focus ring, and `#colophon` deep links landing below the header. Before-and-after screenshots were reviewed and approved.
+  - Branch `feat/phase-6-cultural-sources-colophon`, fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483`.
+
 Nothing has been pushed or deployed, and there is no remote.
 
 **Still open in Phase 6**
 
-- A font-related hero layout shift: about 0.0127 at 1440px, about 0.0571 at 1024px and about 0.021 at 1440px with 200% text. It is observed near the completion of web-font loading (the shifted elements are the hero title, tagline and volume). The precise mechanism is not yet established, and it is not attributed to the photography. (Earlier measurement: 0.0246 on desktop, about 342 ms after load.)
-- An intermittent accessibility observation: one axe run once reported a contrast failure on a colophon term in the Perak palette. It did not reproduce in five later runs and is not a confirmed defect; recheck during the final accessibility review.
+- A font-related hero layout shift (mitigated by `8484c2a`; re-measure in the final performance review). Before that fix it was about 0.0127 at 1440px, about 0.0571 at 1024px and about 0.021 at 1440px with 200% text. It is observed near the completion of web-font loading (the shifted elements are the hero title, tagline and volume). The precise mechanism is not yet established, and it is not attributed to the photography. (Earlier measurement: 0.0246 on desktop, about 342 ms after load.)
+- An intermittent accessibility observation: one axe run once reported a contrast failure on a colophon term in the Perak palette. It did not reproduce in five later runs and is not a confirmed defect. The colophon has since been rebuilt (it no longer uses those terms); recheck during the final accessibility review.
+- **Known E2E timing issue (unresolved):** the Kuala Lumpur-to-epilogue navigation test can fail when the Chromium suite runs in parallel. The diagnosis is a baseline test timing assumption: web fonts can still be loading when the test scrolls programmatically. It did not occur in the latest 47/47 run. It is to be fixed separately in the test harness, without changing `useActiveChapter.ts`, weakening assertions or adding retries.
 - Accepted minor mobile layout trade-offs: at 200% text on narrow phones the bottom chapter bar grows to about 128px tall, and the hero wordmark's width cap (12.5vw) does not grow with enlarged text. Neither is currently a blocker.
-- The footer and the final Sources and Assets colophon (the epilogue's Sources and Assets entries are still placeholders).
-- Publication author and portfolio information (still placeholders).
+- Publication author, portfolio, contact and code-licence information: not set (the site no longer shows placeholders for them).
 - Real Safari verification on macOS and iOS, including iOS Dynamic Type.
 - Performance testing on real mobile devices and GPUs.
 - Manual screen-reader validation (NVDA and VoiceOver).
@@ -121,7 +139,7 @@ Full hashes: 5.1 `fcb5216e0882767a055a04de8eb101672b80ed04`; editorial story `2e
 - The existing Vite large-chunk warning, and a bundle review.
 - The existing `THREE.Clock` deprecation warning (a warning, not an error).
 - Accepted visuals: the desktop Kuala Lumpur skyline crop (pitch 0.46), subtle architectural material patterns, and a minor overlap between the thread or chapter rail and the mobile chapter title.
-- The epilogue's Sources colophon is a placeholder and must be completed before public release.
+- The epilogue's Sources colophon is a placeholder and must be completed before public release. _(Completed in Phase 6, `4cebbdd`.)_
 - Final accessibility testing: automated axe results alone do not establish WCAG conformance (see issue B).
 
 ## Phase 4 log: Perak (2026-11-11)
@@ -306,6 +324,7 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 | 2026-11-12 | Phase 6: the opening and epilogue use a dark ink palette (`data-palette`), and all palette swaps blend through the registered `--chapter-bg` colour (approved)            |
 | 2026-11-12 | Phase 6: scroll tracking refreshes only its own ScrollTrigger, never the global `ScrollTrigger.refresh()`, which interrupted smooth navigation                            |
 | 2026-11-12 | Phase 6: the epilogue remembers Penang and Kuala Lumpur through two further licensed photographs; Perak keeps Gua Kajang (approved)                                       |
+| 2026-11-21 | Phase 6: the colophon is an editorial research archive (chapter-grouped sources, thumbnail photo credits); the desktop rail recedes at the colophon, CSS only (approved)  |
 
 ## Open questions
 
@@ -325,7 +344,7 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 
 - **A. Dependency advisory GHSA-g3hv-75wg-m249 (moderate, development-only).** It affects `minimatch` versions ≥7.0.0 and <11.0.1 (patched in 11.0.1), pulled in through `typescript-eslint` → `@typescript-eslint/typescript-estree` (`minimatch@10.2.6`). The production audit is clean. _Reviewed 2026-11-10:_ even the newest `typescript-eslint` (8.72.2) requires `minimatch ^10.2.2`, so no compatible fix exists. There's no forced fix or override, and CI doesn't fail on it. Re-check when typescript-eslint updates.
 - **B. Accessibility.** Automated axe scans found no violations in the tested states (the light hero and dark chapters, at desktop and 360px). That does **not** establish full WCAG 2.2 AA compliance. Real screen-reader testing (NVDA/VoiceOver) and a broader manual review are future tasks, by Phase 6 at the latest.
-- **C. Historical content** is no longer provisional for any chapter. Perak's was finalised in Phase 4 (sourced from UNESCO, the nomination dossier and the Department of National Heritage Malaysia, as noted in `story.ts` and `perakHeritage.ts`), and Kuala Lumpur's in Phase 5 (sourced in `story.ts` and `kualaLumpurHeritage.ts`). Penang's hotspots cite their sources, and its beats are checked against GTWHI and the Special Area Plan (noted in `story.ts`). The colophon's source list is a placeholder and must be completed before publication.
+- **C. Historical content** is no longer provisional for any chapter. Perak's was finalised in Phase 4 (sourced from UNESCO, the nomination dossier and the Department of National Heritage Malaysia, as noted in `story.ts` and `perakHeritage.ts`), and Kuala Lumpur's in Phase 5 (sourced in `story.ts` and `kualaLumpurHeritage.ts`). Penang's hotspots cite their sources, and its beats are checked against GTWHI and the Special Area Plan (noted in `story.ts`). The colophon's source list was completed in Phase 6 (`4cebbdd`), after the cultural-source review.
 - **D. "Volume 02 is in preparation"** may imply a second volume is actively being developed. Correct the wording before public launch unless it becomes accurate.
 - **E. Chapter boundaries.** The palette follows the chapter crossing the viewport's centre, so the next chapter's opening can briefly show in the previous palette. Review this together with Phase 2 scroll and camera synchronisation.
 - **F. CI** has been validated locally only (YAML structure, action versions, and the same commands run locally). Confirm it on the first GitHub-hosted run once a remote exists (approval required).
