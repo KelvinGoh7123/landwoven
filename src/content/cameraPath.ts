@@ -14,6 +14,23 @@ export type Vec3 = readonly [number, number, number];
 /** Depth-fade window, in world units from the camera: [near-in start, near-in end, far-out start, far-out end]. */
 export type FadeWindow = readonly [number, number, number, number];
 
+/** A fade over camera progress: [start, end]. */
+export type ProgressWindow = readonly [number, number];
+
+/**
+ * A fade keyed to a palette change instead of camera progress: the top of section
+ * `boundary`, where the page's palette changes (Phase 6H, HANDOVER).
+ */
+export interface BoundaryFade {
+  boundary: number;
+}
+
+/** When a chapter environment fades in and out. */
+export interface SceneWindow {
+  in: ProgressWindow | BoundaryFade;
+  out: ProgressWindow | BoundaryFade;
+}
+
 export interface CameraWaypoint {
   position: Vec3;
   target: Vec3;
@@ -63,8 +80,13 @@ export const THRESHOLD = {
    * Scroll progress over which the arcade fades in and out again. It exists only for the
    * hero → Penang journey (held hero pose at 0.5, Penang at 1.5), so it never lingers at
    * either held pose.
+   *
+   * On portrait screens (Phase 6H) it is gone by 1.1 (`portraitOut`, blended in by the
+   * portrait factor). There the Stage is hidden until the Penang palette, so only the
+   * arcade's exit would ever be seen, crossing the Penang numeral and title; now the
+   * street is clear when the Stage fades in. The desktop entrance is unchanged.
    */
-  visible: { in: [0.55, 0.85], out: [1.15, 1.42] },
+  visible: { in: [0.55, 0.85], out: [1.15, 1.42], portraitOut: [0.95, 1.1] },
 } as const;
 
 /**
@@ -77,6 +99,42 @@ const THRESHOLD_ENTRANCE: CameraWaypoint = {
   target: [threadPoint(-7)[0], threadPoint(-7)[1] + 0.15, -7],
   fade: [1.8, 3.2, 8, 12],
 };
+
+/**
+ * Kuala Lumpur → epilogue (Phase 6H): the camera draws back and up over the city before
+ * it turns down to the epilogue's overview, passing here at the section boundary. Rising
+ * straight from the close Kuala Lumpur view swung the view fastest (about 7°/100px at
+ * 1440px) while the discoveries were being read; this keeps the village and skyline
+ * composed through them and turns once the camera is far enough away to turn gently
+ * (about 2.7°/100px).
+ */
+const KL_DEPARTURE: CameraWaypoint = {
+  position: [10, 24, -20],
+  target: threadPoint(-32),
+};
+
+/**
+ * Chapter-to-chapter handover (Phase 6H): the outgoing world, then the gold thread alone,
+ * then the palette change, then the incoming world. The thread is never faded here (only
+ * by distance), so it carries the reader between places.
+ *
+ * Both fades are measured in screens from the palette change (the top of the incoming
+ * chapter, where the middle of the screen crosses into it), so they hold at every
+ * screen size and text size:
+ * - `out`: the outgoing world dissolves from the first to the second distance before
+ *   the change (desktop, portrait; blended by the portrait factor). It is gone before
+ *   the camera passes close to it and before the palette changes.
+ * - `rise`: the incoming world rises over this distance after the change on desktop. On
+ *   portrait screens it completes exactly at the chapter's arrival (its top under the
+ *   header, where a chapter link lands), so each establishing view is whole from the
+ *   start of its hold.
+ * - `fallback`: the same as fractions of a section, before the layout has been measured.
+ */
+export const HANDOVER = {
+  out: { desktop: [0.9, 0.2], portrait: [1.05, 0.4] },
+  rise: 0.65,
+  fallback: { out: [0.28, 0.06], rise: 0.2 },
+} as const;
 
 /** The three plies twisted around the centre line (world units, radians per unit of z). */
 export const BRAID = {
@@ -122,11 +180,14 @@ export const cameraPoses: readonly CameraPose[] = [
   },
   orbit('penang', threadPoint(KNOT_DEPTHS.penang), { distance: 5.5, pitch: 0.42, yaw: 0.85 }),
   orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 5.5, pitch: 0.5, yaw: 1.05 }),
-  orbit('kuala-lumpur', threadPoint(KNOT_DEPTHS['kuala-lumpur']), {
-    distance: 5.5,
-    pitch: 0.46,
-    yaw: 0.9,
-  }),
+  {
+    ...orbit('kuala-lumpur', threadPoint(KNOT_DEPTHS['kuala-lumpur']), {
+      distance: 5.5,
+      pitch: 0.46,
+      yaw: 0.9,
+    }),
+    via: KL_DEPARTURE,
+  },
   orbit('epilogue', threadPoint(-22), { distance: 56, pitch: 1.35, yaw: -0.15 }),
 ];
 

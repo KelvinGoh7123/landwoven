@@ -255,21 +255,37 @@ function CameraRig({
     const apply = () => {
       // Reduced motion follows the section (no flights); otherwise the camera timeline,
       // which on portrait screens reaches each chapter as it opens (cameraTimeline.ts).
-      const progress = reducedMotion ? scrollStore.getProgress() : scrollStore.getCameraProgress();
+      const section = scrollStore.getProgress();
+      const progress = reducedMotion ? section : scrollStore.getCameraProgress();
       const composition = viewportComposition();
       const pose = sampleCamera(progress, posesForComposition(composition), {
         discrete: reducedMotion,
       });
-      const key = `${pose.key}@${composition}`;
+      // The worlds hand over around each palette change (Phase 6H), timed by the reading
+      // line, so they can change while the camera holds still.
+      const state = {
+        camera: progress,
+        section,
+        line: scrollStore.getLine(),
+        layout: scrollStore.getLayout(),
+        composition,
+      };
+      const visibility = [
+        thresholdVisibility(progress, reducedMotion, composition),
+        penangVisibility(state, reducedMotion),
+        perakVisibility(state, reducedMotion),
+        klVisibility(state, reducedMotion),
+      ] as const;
+      const key = `${pose.key}@${composition}|${visibility.map((v) => v.toFixed(4)).join()}`;
       if (key === lastKey) return;
       lastKey = key;
       camera.position.set(...pose.position);
       camera.lookAt(...pose.target);
       fade.value.set(...pose.fade);
-      threshold.set(thresholdVisibility(progress, reducedMotion));
-      penang.set(penangVisibility(progress, reducedMotion));
-      perak.set(perakVisibility(progress, reducedMotion));
-      kl.set(klVisibility(progress, reducedMotion));
+      threshold.set(visibility[0]);
+      penang.set(visibility[1]);
+      perak.set(visibility[2]);
+      kl.set(visibility[3]);
       invalidate();
     };
     apply();

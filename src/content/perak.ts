@@ -25,6 +25,7 @@
  * edges, so nothing rises between the camera and the knot or behind the headings.
  */
 import type { ColorToken } from '../styles/tokens.ts';
+import type { SceneWindow } from './cameraPath.ts';
 
 /** A colour mixed from two tokens: `base` moved towards `toward` by `amount` (0 to 1). */
 export interface ToneMix {
@@ -353,9 +354,8 @@ export const PERAK_LANDSCAPE = {
     deep: { base: 'pk-pond', toward: 'pk-limestone', amount: 0.28 } as ToneMix,
   },
   /**
-   * Scroll progress over which the landscape fades in (as the camera leaves the Penang
-   * street, which is gone by 2.05; the Perak pose is held at 2.5) and out again before the
-   * Kuala Lumpur pose (held at 3.5).
+   * The landscape rises after the palette changes to Perak's (the top of section 2) and
+   * dissolves before it changes to Kuala Lumpur's (section 3; cameraPath.ts, HANDOVER).
    */
-  visible: { in: [1.85, 2.3], out: [2.7, 3.05] },
-} as const;
+  visible: { in: { boundary: 2 }, out: { boundary: 3 } },
+} as const satisfies { visible: SceneWindow } & Record<string, unknown>;

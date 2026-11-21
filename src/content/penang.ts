@@ -28,6 +28,7 @@
  * - The chapter rail overlaps the street on wide screens; its readability wash stays.
  */
 import type { ColorToken } from '../styles/tokens.ts';
+import type { SceneWindow } from './cameraPath.ts';
 
 export interface ShophouseUnit {
   /** Frontage along the street, world units (≈ 3.5 m each). */
@@ -181,10 +182,10 @@ export const PENANG_STREET = {
     },
   ] as const satisfies readonly ShophouseRow[],
   /**
-   * Scroll progress over which the street fades in (crossing the threshold, before the
-   * Penang pose held at 1.5) and out again. The camera leaves for Perak (held at 2.5)
-   * along the street, so it dissolves through the late Penang beats and is gone as the
-   * Perak section begins.
+   * When the street fades in: over the camera's crossing of the threshold, before the
+   * Penang pose held at 1.5. It fades out before the palette changes to Perak's (the top
+   * of section 2; cameraPath.ts, HANDOVER), so the camera never flies past a half-faded
+   * street and the thread alone leads on to Perak.
    */
-  visible: { in: [0.6, 1.0], out: [1.7, 2.05] },
-} as const;
+  visible: { in: [0.6, 1.0], out: { boundary: 2 } },
+} as const satisfies { visible: SceneWindow } & Record<string, unknown>;

@@ -77,35 +77,139 @@ describe('sampleCamera', () => {
     expect(thresholdVisibility(1, true)).toBe(0); // reduced motion: poses only
   });
 
+  it('passes through the Kuala Lumpur departure waypoint at the epilogue boundary', () => {
+    const via = cameraPoses[3]?.via;
+    expect(via).toBeDefined();
+    const sample = sampleCamera(4, cameraPoses);
+    expect(distance(sample.position, via?.position ?? [])).toBeLessThan(1e-9);
+    expect(distance(sample.target, via?.target ?? [])).toBeLessThan(1e-9);
+  });
+
+  it('turns gently as it leaves Kuala Lumpur for the epilogue', () => {
+    // Degrees the view turns per 0.01 of progress, between the two held poses.
+    const direction = (p: number) => {
+      const { position, target } = sampleCamera(p, cameraPoses);
+      const d = target.map((value, index) => value - (position[index] ?? 0));
+      const length = Math.hypot(...d);
+      return d.map((value) => value / length);
+    };
+    let steepest = 0;
+    for (let p = 3.5; p < 4.5; p += 0.01) {
+      const [a, b] = [direction(p), direction(p + 0.01)];
+      const dot = a.reduce((sum, value, index) => sum + value * (b[index] ?? 0), 0);
+      steepest = Math.max(steepest, (Math.acos(Math.min(1, dot)) * 180) / Math.PI);
+    }
+    // Without the waypoint it reached about 2.2° per 0.01 just after the held pose.
+    expect(steepest).toBeLessThan(1);
+  });
+});
+
+/** Section and camera progress together, as on desktop before the layout is measured. */
+const at = (p: number) => ({ camera: p, section: p });
+
+describe('scene visibility', () => {
+  it('keeps the desktop threshold entrance, and ends it early on portrait screens', () => {
+    expect(thresholdVisibility(1.1, false, 0)).toBe(1);
+    expect(thresholdVisibility(1.1, false, 1)).toBe(0);
+    expect(thresholdVisibility(0.85, false, 1)).toBe(1);
+  });
+
   it('shows the Penang street from the threshold crossing until the way to Perak', () => {
-    expect(penangVisibility(0.5)).toBe(0); // held hero pose
-    expect(penangVisibility(1)).toBe(1); // crossing the threshold
-    expect(penangVisibility(1.5)).toBe(1); // held Penang pose
-    expect(penangVisibility(2.5)).toBe(0); // held Perak pose
+    expect(penangVisibility(at(0.5))).toBe(0); // held hero pose
+    expect(penangVisibility(at(1))).toBe(1); // crossing the threshold
+    expect(penangVisibility(at(1.5))).toBe(1); // held Penang pose
+    expect(penangVisibility(at(2))).toBe(0); // gone by the Perak palette
     // Reduced motion: shown for the whole Penang section only.
-    expect([0.9, 1, 1.99, 2].map((p) => penangVisibility(p, true))).toEqual([0, 1, 1, 0]);
+    expect([0.9, 1, 1.99, 2].map((p) => penangVisibility(at(p), true))).toEqual([0, 1, 1, 0]);
   });
 
-  it('shows the Perak valley after the Penang street and gone before Kuala Lumpur', () => {
-    expect(perakVisibility(1.5)).toBe(0); // held Penang pose
-    expect(perakVisibility(2.5)).toBe(1); // held Perak pose
-    expect(perakVisibility(3.5)).toBe(0); // held Kuala Lumpur pose
-    // Never both at full strength: Penang is gone before Perak is fully in.
-    for (let p = 1.5; p <= 2.5; p += 0.05) {
-      expect(Math.min(penangVisibility(p), perakVisibility(p))).toBeLessThan(0.5);
-    }
-    expect([1.99, 2, 2.99, 3].map((p) => perakVisibility(p, true))).toEqual([0, 1, 1, 0]);
+  it('shows the Perak valley from its palette until the way to Kuala Lumpur', () => {
+    expect(perakVisibility(at(1.99))).toBe(0); // not before the Perak palette
+    expect(perakVisibility(at(2.5))).toBe(1); // held Perak pose
+    expect(perakVisibility(at(3))).toBe(0); // gone by the Kuala Lumpur palette
+    expect([1.99, 2, 2.99, 3].map((p) => perakVisibility(at(p), true))).toEqual([0, 1, 1, 0]);
   });
 
-  it('shows the Kuala Lumpur city after the Perak valley and gone by the epilogue', () => {
-    expect(klVisibility(2.5)).toBe(0); // held Perak pose
-    expect(klVisibility(3.5)).toBe(1); // held Kuala Lumpur pose
-    expect(klVisibility(4.5)).toBe(0); // held epilogue pose
-    // Never both at full strength: Perak is mostly gone before the city is fully in.
-    for (let p = 2.5; p <= 3.5; p += 0.05) {
-      expect(Math.min(perakVisibility(p), klVisibility(p))).toBeLessThan(0.5);
+  it('shows the Kuala Lumpur city from its palette until the epilogue', () => {
+    expect(klVisibility(at(2.99))).toBe(0); // not before the Kuala Lumpur palette
+    expect(klVisibility(at(3.5))).toBe(1); // held Kuala Lumpur pose
+    expect(klVisibility(at(4.5))).toBe(0); // held epilogue pose
+    expect([2.99, 3, 3.99, 4].map((p) => klVisibility(at(p), true))).toEqual([0, 1, 1, 0]);
+  });
+
+  it('never shows two chapter worlds at once', () => {
+    for (let p = 1; p <= 4; p += 0.005) {
+      expect(Math.min(penangVisibility(at(p)), perakVisibility(at(p)))).toBe(0);
+      expect(Math.min(perakVisibility(at(p)), klVisibility(at(p)))).toBe(0);
     }
-    expect([2.99, 3, 3.99, 4].map((p) => klVisibility(p, true))).toEqual([0, 1, 1, 0]);
+  });
+});
+
+describe('chapter handover (measured layout)', () => {
+  // Sections: hero, Penang, Perak, Kuala Lumpur, epilogue; a 844px screen under a 65px
+  // header, so each chapter arrives 357px after its palette changes.
+  const viewport = 844;
+  const tops = [0, 1000, 4000, 7000, 10000];
+  const layout = {
+    tops,
+    arrivals: tops.map((top, index) =>
+      index > 0 && index < 4 ? top - 65 + viewport / 2 : Number.NaN,
+    ),
+    viewport,
+  };
+  const state = (line: number, composition: number) => ({
+    // Camera progress mid-flight; the handovers follow the reading line.
+    camera: 2,
+    section: 2,
+    line,
+    layout,
+    composition,
+  });
+
+  for (const composition of [0, 0.5, 1]) {
+    it(`hands Penang over to Perak through the thread alone (composition ${composition})`, () => {
+      // Penang has gone, and Perak not yet begun, just before the palette changes.
+      expect(penangVisibility(state(3999, composition))).toBe(0);
+      expect(perakVisibility(state(3999, composition))).toBe(0);
+      // Penang is whole a screen and a bit before the change.
+      expect(penangVisibility(state(4000 - 1.1 * viewport, composition))).toBe(1);
+      for (let line = 2500; line <= 5500; line += 1) {
+        const [pg, pk] = [
+          penangVisibility(state(line, composition)),
+          perakVisibility(state(line, composition)),
+        ];
+        expect(Math.min(pg, pk)).toBe(0);
+        // Continuous: no step larger than a smooth fade over a few hundred pixels.
+        expect(Math.abs(perakVisibility(state(line + 1, composition)) - pk)).toBeLessThan(0.01);
+        expect(Math.abs(penangVisibility(state(line + 1, composition)) - pg)).toBeLessThan(0.01);
+      }
+    });
+  }
+
+  it('brings each world in whole by its arrival on portrait screens', () => {
+    expect(perakVisibility(state(4000 + 357, 1))).toBe(1);
+    expect(perakVisibility(state(4000 + 200, 1))).toBeGreaterThan(0);
+    expect(perakVisibility(state(4000 + 200, 1))).toBeLessThan(1);
+  });
+
+  it('brings each world in over part of a screen on desktop', () => {
+    expect(perakVisibility(state(4000 + 0.65 * viewport, 0))).toBe(1);
+    expect(perakVisibility(state(4000 + 357, 0))).toBeGreaterThan(0.5);
+  });
+
+  it('keeps a short thread-only moment, longer on portrait screens', () => {
+    const empty = (composition: number) => {
+      let pixels = 0;
+      for (let line = 3000; line <= 5000; line += 1) {
+        const s = state(line, composition);
+        if (Math.max(penangVisibility(s), perakVisibility(s)) < 0.05) pixels += 1;
+      }
+      return pixels / viewport;
+    };
+    expect(empty(0)).toBeGreaterThan(0.2);
+    expect(empty(0)).toBeLessThan(0.4);
+    expect(empty(1)).toBeGreaterThan(empty(0));
+    expect(empty(1)).toBeLessThan(0.6);
   });
 });
 

@@ -39,28 +39,49 @@ interface SectionBox {
   height: number;
 }
 
+/** The scroll padding under the fixed header, where a chapter link lands a chapter. */
+const scrollPadding = () =>
+  parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+
+/**
+ * A chapter (a `.chapter-section`) arrives when its top meets the scroll padding under
+ * the header, where a chapter link lands it: the reading line at that moment. NaN for
+ * the other sections.
+ */
+function measureArrivals(boxes: readonly SectionBox[], padding: number): number[] {
+  return boxes.map(({ id, top }) =>
+    document.getElementById(id)?.classList.contains('chapter-section')
+      ? top - padding + window.innerHeight / 2
+      : Number.NaN,
+  );
+}
+
 /**
  * The portrait camera timeline for the measured sections (cameraTimeline.ts). A chapter
- * (a `.chapter-section`) arrives when its top meets the scroll padding under the header,
- * where a chapter link lands it, and holds at least until the end of its discoveries
- * (`.features`) reaches the reading line. Opening a discovery resizes the section, which
- * re-measures this through the trigger's refresh.
+ * arrives as above and holds at least until the end of its discoveries (`.features`)
+ * reaches the reading line. Opening a discovery resizes the section, which re-measures
+ * this through the trigger's refresh.
  */
-function measureTimeline(boxes: readonly SectionBox[]): TimelineKnot[] {
+function measureTimeline(
+  boxes: readonly SectionBox[],
+  arrivals: readonly number[],
+): TimelineKnot[] {
   const factor = viewportComposition();
   if (factor === 0) return [];
-  const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
   const sections: TimelineSection[] = boxes.map(({ id, top, height }, index) => {
     // Below 64rem the Stage is hidden behind the opening, so the flight to the first
     // chapter can begin with the page itself.
     if (index === 0) return { top, height, arrival: window.innerHeight / 2 };
-    const element = document.getElementById(id);
-    if (!element?.classList.contains('chapter-section')) return { top, height };
-    const features = element.querySelector('.features')?.getBoundingClientRect();
+    const arrival = arrivals[index] ?? Number.NaN;
+    if (Number.isNaN(arrival)) return { top, height };
+    const features = document
+      .getElementById(id)
+      ?.querySelector('.features')
+      ?.getBoundingClientRect();
     return {
       top,
       height,
-      arrival: top - padding + window.innerHeight / 2,
+      arrival,
       ...(features ? { holdThrough: features.bottom + window.scrollY } : {}),
     };
   });
@@ -102,7 +123,14 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
         const rect = el.getBoundingClientRect();
         return [{ id, top: rect.top + window.scrollY, height: rect.height }];
       });
-      timeline = measureTimeline(boxes);
+      const arrivals = measureArrivals(boxes, scrollPadding());
+      timeline = measureTimeline(boxes, arrivals);
+      // The scene handovers are timed from these (Phase 6H); nothing without layout.
+      scrollStore.setLayout(
+        boxes.some((box) => box.height > 0)
+          ? { tops: boxes.map((box) => box.top), arrivals, viewport: window.innerHeight }
+          : null,
+      );
     };
 
     const update = () => {
@@ -110,7 +138,7 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
       if (!boxes.some((box) => box.height > 0)) return;
       const line = window.scrollY + window.innerHeight / 2;
       const { progress, sectionId } = sectionProgress(line, boxes);
-      scrollStore.publish(progress, sectionId, cameraProgressAt(line, progress, timeline));
+      scrollStore.publish(progress, sectionId, cameraProgressAt(line, progress, timeline), line);
     };
 
     let trigger: ScrollTrigger | undefined;

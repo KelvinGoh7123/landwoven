@@ -20,17 +20,22 @@ import {
   cameraPoses,
   FADE,
   FRAMING,
+  HANDOVER,
   PORTRAIT_COMPOSITION,
   portraitCameraPoses,
   THRESHOLD,
+  type BoundaryFade,
   type CameraPose,
   type CameraWaypoint,
   type FadeWindow,
+  type ProgressWindow,
+  type SceneWindow,
   type Vec3,
 } from '../content/cameraPath.ts';
 import { KL_CITY } from '../content/kualaLumpur.ts';
 import { PENANG_STREET } from '../content/penang.ts';
 import { PERAK_LANDSCAPE } from '../content/perak.ts';
+import type { ScrollLayout } from './scrollStore.ts';
 
 export interface SampledPose {
   position: Vec3;
@@ -114,56 +119,130 @@ export function sampleCamera(
   };
 }
 
-type VisibleWindow = { in: readonly [number, number]; out: readonly [number, number] };
+/** Smooth 0 → 1 ramp of `value` over [edge0, edge1] (either order of edges is fine). */
+function ramp(value: number, edge0: number, edge1: number): number {
+  return smoothstep(Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0))));
+}
 
-/** Smooth 0 → 1 → 0 ramp over a progress window. */
-function rangeVisibility(progress: number, { in: fadeIn, out: fadeOut }: VisibleWindow) {
-  const ramp = (edge0: number, edge1: number) =>
-    smoothstep(Math.min(1, Math.max(0, (progress - edge0) / (edge1 - edge0))));
-  return ramp(fadeIn[0], fadeIn[1]) * (1 - ramp(fadeOut[0], fadeOut[1]));
+/** Where a scene is on the journey: everything its visibility depends on. */
+export interface SceneState {
+  /** Camera progress (scrollStore, cameraTimeline.ts). */
+  camera: number;
+  /** Section progress (scrollStore). */
+  section: number;
+  /** The reading line (document px), with the measured layout it is timed against. */
+  line?: number;
+  layout?: ScrollLayout | null;
+  /** The portrait composition factor (viewportComposition); 0 on desktop. */
+  composition?: number;
+}
+
+const isBoundary = (fade: ProgressWindow | BoundaryFade): fade is BoundaryFade =>
+  'boundary' in fade;
+
+/** The measured layout, when it is usable for this boundary. */
+function measured(state: SceneState, boundary: number) {
+  const { line, layout } = state;
+  const top = layout?.tops[boundary];
+  if (!layout || top === undefined || !Number.isFinite(line) || !(layout.viewport > 0)) {
+    return null;
+  }
+  return { line: line as number, top, viewport: layout.viewport, layout };
 }
 
 /**
- * Opacity of the hero → Penang threshold arcade at a scroll position (0 to 1). Always 0
+ * The outgoing world before a palette change (HANDOVER.out): fully shown until the first
+ * distance before the change, gone by the second, in screens.
+ */
+function handOut(boundary: number, state: SceneState): number {
+  const c = state.composition ?? 0;
+  const at = measured(state, boundary);
+  if (!at) {
+    const [start, end] = HANDOVER.fallback.out;
+    return 1 - ramp(state.section, boundary - start, boundary - end);
+  }
+  const { desktop, portrait } = HANDOVER.out;
+  const start = lerp(desktop[0], portrait[0], c) * at.viewport;
+  const end = lerp(desktop[1], portrait[1], c) * at.viewport;
+  return 1 - ramp(at.line, at.top - start, at.top - end);
+}
+
+/**
+ * The incoming world after a palette change: it rises over HANDOVER.rise screens on
+ * desktop and, on portrait screens, completes exactly at the chapter's arrival.
+ */
+function handIn(boundary: number, state: SceneState): number {
+  const c = state.composition ?? 0;
+  const at = measured(state, boundary);
+  if (!at) return ramp(state.section, boundary, boundary + HANDOVER.fallback.rise);
+  const desktop = HANDOVER.rise * at.viewport;
+  const arrival = at.layout.arrivals[boundary] ?? Number.NaN;
+  const portrait = Number.isFinite(arrival) ? Math.max(1, arrival - at.top) : desktop;
+  return ramp(at.line, at.top, at.top + lerp(desktop, portrait, c));
+}
+
+/**
+ * Opacity of a chapter environment (0 to 1) from its SceneWindow: each fade over camera
+ * progress, or around a palette change (HANDOVER), so a world never shares the screen
+ * with its neighbour and never appears before its own palette.
+ */
+export function sceneVisibility(scene: SceneWindow, state: SceneState): number {
+  if (!Number.isFinite(state.camera) || !Number.isFinite(state.section)) return 0;
+  const fadeIn = isBoundary(scene.in)
+    ? handIn(scene.in.boundary, state)
+    : ramp(state.camera, scene.in[0], scene.in[1]);
+  const fadeOut = isBoundary(scene.out)
+    ? handOut(scene.out.boundary, state)
+    : 1 - ramp(state.camera, scene.out[0], scene.out[1]);
+  return fadeIn * fadeOut;
+}
+
+/**
+ * Opacity of the hero → Penang threshold arcade at a camera progress (0 to 1). On
+ * portrait screens (`composition`) it is gone before the Stage appears there. Always 0
  * in discrete (reduced-motion) mode, where the camera only holds section poses.
  */
-export function thresholdVisibility(progress: number, discrete = false): number {
+export function thresholdVisibility(progress: number, discrete = false, composition = 0): number {
   if (discrete || !Number.isFinite(progress)) return 0;
-  return rangeVisibility(progress, THRESHOLD.visible);
+  const { in: fadeIn, out, portraitOut } = THRESHOLD.visible;
+  return (
+    ramp(progress, fadeIn[0], fadeIn[1]) *
+    (1 -
+      ramp(
+        progress,
+        lerp(out[0], portraitOut[0], composition),
+        lerp(out[1], portraitOut[1], composition),
+      ))
+  );
 }
+
+/** Discrete (reduced-motion) mode: a world is shown for its own section only. */
+const discreteVisibility = (state: SceneState, section: number) =>
+  Number.isFinite(state.section) && Math.floor(state.section) === section ? 1 : 0;
 
 /**
  * Opacity of the Penang street (0 to 1): it rises while the camera crosses the threshold,
- * holds through the chapter and dissolves on the way to Perak. In discrete
- * (reduced-motion) mode it is simply shown for the Penang section and hidden otherwise.
+ * holds through the chapter and has dissolved before the palette changes to Perak's.
  */
-export function penangVisibility(progress: number, discrete = false): number {
-  if (!Number.isFinite(progress)) return 0;
-  if (discrete) return Math.floor(progress) === 1 ? 1 : 0;
-  return rangeVisibility(progress, PENANG_STREET.visible);
+export function penangVisibility(state: SceneState, discrete = false): number {
+  return discrete ? discreteVisibility(state, 1) : sceneVisibility(PENANG_STREET.visible, state);
 }
 
 /**
- * Opacity of the Perak valley (0 to 1): it rises as the camera leaves the Penang street,
- * holds through the chapter and dissolves on the way to Kuala Lumpur. In discrete
- * (reduced-motion) mode it is shown for the Perak section and hidden otherwise.
+ * Opacity of the Perak valley (0 to 1): it rises after the palette changes to Perak's,
+ * holds through the chapter and has dissolved before the change to Kuala Lumpur's.
  */
-export function perakVisibility(progress: number, discrete = false): number {
-  if (!Number.isFinite(progress)) return 0;
-  if (discrete) return Math.floor(progress) === 2 ? 1 : 0;
-  return rangeVisibility(progress, PERAK_LANDSCAPE.visible);
+export function perakVisibility(state: SceneState, discrete = false): number {
+  return discrete ? discreteVisibility(state, 2) : sceneVisibility(PERAK_LANDSCAPE.visible, state);
 }
 
 /**
- * Opacity of the Kuala Lumpur village and skyline (0 to 1): it rises as the camera
- * leaves the Perak valley, holds through the chapter and dissolves as the camera rises
- * towards the epilogue. In discrete (reduced-motion) mode it is shown for the Kuala
- * Lumpur section and hidden otherwise.
+ * Opacity of the Kuala Lumpur village and skyline (0 to 1): it rises after the palette
+ * changes to Kuala Lumpur's, holds through the chapter and dissolves as the camera rises
+ * towards the epilogue.
  */
-export function klVisibility(progress: number, discrete = false): number {
-  if (!Number.isFinite(progress)) return 0;
-  if (discrete) return Math.floor(progress) === 3 ? 1 : 0;
-  return rangeVisibility(progress, KL_CITY.visible);
+export function klVisibility(state: SceneState, discrete = false): number {
+  return discrete ? discreteVisibility(state, 3) : sceneVisibility(KL_CITY.visible, state);
 }
 
 export interface Framing {

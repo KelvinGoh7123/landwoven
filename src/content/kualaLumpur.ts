@@ -30,6 +30,7 @@
  * two loose layers further back, so the houses stay readable in front of them. Nothing
  * stands between the camera and the knot.
  */
+import type { SceneWindow } from './cameraPath.ts';
 import type { ToneMix } from './perak.ts';
 
 /** A house's roof form: the long gable roof, or the hipped roof. */
@@ -508,9 +509,9 @@ export const KL_CITY = {
     hazeAmount: 0.5,
   },
   /**
-   * Scroll progress over which the city fades in (as the camera leaves the Perak valley,
-   * which is gone by 3.05; the Kuala Lumpur pose is held at 3.5) and out again as the
-   * camera rises towards the epilogue (held at 4.5).
+   * The city rises after the palette changes to Kuala Lumpur's (the top of section 3;
+   * cameraPath.ts, HANDOVER) and dissolves over camera progress 3.75 to 4.2, as the camera
+   * rises towards the epilogue (held at 4.5).
    */
-  visible: { in: [2.85, 3.3], out: [3.75, 4.2] },
-} as const;
+  visible: { in: { boundary: 3 }, out: [3.75, 4.2] },
+} as const satisfies { visible: SceneWindow } & Record<string, unknown>;
