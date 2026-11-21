@@ -2171,6 +2171,139 @@
     margin-block-start: var(--space-6);
   }
 
+  /* ----------------------------------------------------- editorial reveals */
+
+  /*
+   * Editorial reveals (Phase 6E, DESIGN_SYSTEM.md §6): a once-only entrance for each
+   * chapter title and story-beat heading, the first time the visitor sees it. When is
+   * decided by src/app/reveals.ts; how is here. Body copy, plates, discoveries, the hero
+   * and the epilogue are never animated by it.
+   *
+   * Chapter title (one trigger):         Story beat (one trigger per beat):
+   *   0ms   numeral rises in its mask      0ms   eyebrow fades and rises 8px (600ms)
+   *   160ms place fades, rises 8px         60ms  heading fades and rises 12px (800ms)
+   *   240ms + 60ms per word: each title word rises in its own mask
+   *   480ms the gold rule draws left to right
+   * Masked and drawn parts take --dur-slow; the place label 600ms; all with
+   * --ease-out-silk, the rule with --ease-weave. A title completes in about 1.3s.
+   *
+   * Hidden states apply only while <html data-reveals="armed"> (set once the observer is
+   * running) and only on screen, so without JavaScript, without IntersectionObserver, in
+   * print or with reduced motion, everything is simply shown. Every keyframe animates
+   * from the hidden or offset state to the natural style (fill-mode backwards), and the
+   * masks (clip-path) apply only while an entrance plays, so at rest nothing differs.
+   * Opacity, transform and clip-path only: no layout change.
+   */
+  .chapter-title__numeral-glyphs,
+  .chapter-title__word,
+  .chapter-title__word-inner {
+    display: inline-block;
+  }
+
+  @media screen {
+    :root[data-reveals='armed']
+      [data-reveal]:not([data-revealed])
+      :is(
+        .chapter-title__numeral-glyphs,
+        .chapter-title__place,
+        .chapter-title__word-inner,
+        .chapter-title__rule,
+        .beat__eyebrow,
+        .beat__heading
+      ) {
+      opacity: 0;
+    }
+  }
+
+  /* Masks: extended beyond each box, so italic overhangs, ascenders and descenders show. */
+  [data-revealed='play'] .chapter-title__numeral {
+    clip-path: inset(-0.3em -0.4em -0.12em -0.4em);
+  }
+
+  [data-revealed='play'] .chapter-title__word {
+    clip-path: inset(-0.35em -0.2em -0.15em -0.2em);
+  }
+
+  [data-revealed='play'] .chapter-title__numeral-glyphs {
+    animation: reveal-mask var(--dur-slow) var(--ease-out-silk) backwards;
+  }
+
+  [data-revealed='play'] .chapter-title__place {
+    animation: reveal-rise-small 600ms var(--ease-out-silk) 160ms backwards;
+  }
+
+  [data-revealed='play'] .chapter-title__word-inner {
+    animation: reveal-mask var(--dur-slow) var(--ease-out-silk) backwards;
+    animation-delay: calc(240ms + 60ms * var(--word, 0));
+  }
+
+  [data-revealed='play'] .chapter-title__rule {
+    transform-origin: left center;
+    animation: reveal-draw var(--dur-slow) var(--ease-weave) 480ms backwards;
+  }
+
+  [data-revealed='play'] .beat__eyebrow {
+    animation: reveal-rise-small 600ms var(--ease-out-silk) backwards;
+  }
+
+  [data-revealed='play'] .beat__heading {
+    animation: reveal-rise var(--dur-slow) var(--ease-out-silk) 60ms backwards;
+  }
+
+  /*
+   * Reduced motion chosen during an entrance: it completes at once (reveals.ts also
+   * disarms and marks it done, so it never replays).
+   */
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) [data-revealed] * {
+      animation: none !important;
+    }
+  }
+
+  :root[data-motion='reduced'] [data-revealed] * {
+    animation: none !important;
+  }
+
+  @keyframes reveal-mask {
+    from {
+      opacity: 0;
+      translate: 0 calc(100% + 0.2em);
+    }
+    40% {
+      opacity: 1;
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+
+  @keyframes reveal-rise-small {
+    from {
+      opacity: 0;
+      translate: 0 var(--space-2);
+    }
+  }
+
+  @keyframes reveal-rise {
+    from {
+      opacity: 0;
+      translate: 0 var(--space-3);
+    }
+  }
+
+  @keyframes reveal-draw {
+    from {
+      opacity: 0;
+      scale: 0 1;
+    }
+    20% {
+      opacity: 1;
+    }
+    to {
+      scale: 1 1;
+    }
+  }
+
   /* ----------------------------------------------------------------- footer */
 
   .site-footer {

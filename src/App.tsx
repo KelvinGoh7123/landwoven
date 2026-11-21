@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { MotionPreferenceProvider } from './app/MotionPreference.tsx';
+import { useReveals } from './app/useReveals.ts';
 import {
   useActiveChapter,
   useInitialHashScroll,
@@ -40,6 +41,8 @@ export function App() {
 function Shell() {
   const activeChapter = useActiveChapter(chapterIds);
   const openingActive = useOpeningActive(TOP_ID, sectionIds);
+  // Before the initial hash scroll (layout effect), so a linked chapter can reveal on arrival.
+  useReveals();
   useInitialHashScroll();
   // Runs after the initial hash scroll (effect order), so the first measurement is in place.
   useScrollTracking(sectionIds);
