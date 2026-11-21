@@ -189,8 +189,8 @@ function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
 
 /**
  * The river: a thin flat ribbon just above the valley floor, three vertices across, so
- * the channel is deeper in tone at its centre than at its banks, with a slow change in
- * depth along its course.
+ * its centre (a pale sheen, `L.river.deep`) differs in tone from its darker banks, with a
+ * slow change along its course.
  */
 function river(builder: Builder, detail: Detail) {
   const { from, to, offset, meander, width } = L.river;

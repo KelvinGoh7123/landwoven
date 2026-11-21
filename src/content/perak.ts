@@ -68,9 +68,10 @@ export const PERAK_LANDSCAPE = {
   groundY: -2.3,
   /**
    * Like the Penang street, the landscape is a soft silhouette that dissolves into the
-   * Perak palette behind the canvas and stays quieter than the thread.
+   * Perak palette behind the canvas and stays quieter than the thread; it is a little more
+   * present than the Penang street (Phase 6), because its jade and limestone are darker.
    */
-  opacity: 0.55,
+  opacity: 0.68,
   /**
    * Its own distance window from the camera, wider than the thread's: [start, end] of the
    * near dissolve (so nothing fills the lens on the way in) and of the far horizon.
@@ -154,7 +155,7 @@ export const PERAK_LANDSCAPE = {
     { x: -5.6, z: -35.6, radius: 0.5, height: 1.2, lean: [-0.04, -0.05], seed: 4.7 },
   ] as const satisfies readonly TowerSpec[],
   /** Rock and forest tones of the towers (forest at the foot and on the rounded top). */
-  limestone: { base: 'pk-limestone', toward: 'pk-cave', amount: 0.5 } as ToneMix,
+  limestone: { base: 'pk-limestone', toward: 'pk-cave', amount: 0.2 } as ToneMix,
   forest: { base: 'pk-jade', toward: 'pk-cave', amount: 0.45 } as ToneMix,
   /**
    * Procedural surface detail (Step 4.2; see scenes/perak/landscapeMaterial.ts). Tints are
@@ -178,27 +179,29 @@ export const PERAK_LANDSCAPE = {
   },
   /**
    * Atmosphere (Step 4.3; see scenes/perak/landscapeMaterial.ts): a grade on the
-   * landscape's own lit colour, so the thread keeps the shared scene lights. A low, soft
-   * key from the far end of the valley warms the faces turned to it (pk-shaft) and
-   * leaves those turned away in cool forest shade (pk-jade); with distance, colour eases
-   * into a dark jade haze drawn from the Perak background, before the far alpha fade.
+   * landscape's own lit colour, so the thread keeps the shared scene lights. A low key
+   * raking across the valley from the right (Phase 6) warms the faces turned to it
+   * (pk-shaft) and leaves those turned away in cool forest shade (pk-jade), so each
+   * limestone tower shows a lit and a shaded wall. With distance, colour eases into a
+   * misty grey-jade haze (pk-pond), paler than the forested ranges, so the ranges step
+   * back in lighter layers before the far alpha fade.
    */
   lighting: {
     /** Direction towards the key light, world space (normalised in the shader). */
-    key: [0.35, 0.6, -0.72] as const,
+    key: [0.72, 0.5, 0.18] as const,
     /** Hue-only tint strengths, and the brightness of the lit and shaded sides. */
-    warmAmount: 0.35,
-    coolAmount: 0.4,
-    keyGain: 1.12,
-    shadeGain: 0.84,
+    warmAmount: 0.5,
+    coolAmount: 0.5,
+    keyGain: 1.3,
+    shadeGain: 0.72,
     /** Standard and High: cooler, darker low ground on the valley floor. */
     valleyShade: 0.86,
-    /** The haze colour (background pk-cave lifted towards pk-jade). */
-    haze: { base: 'pk-cave', toward: 'pk-jade', amount: 0.28 } as ToneMix,
+    /** The haze colour: muted pk-pond, deepened slightly towards the pk-cave background. */
+    haze: { base: 'pk-pond', toward: 'pk-cave', amount: 0.45 } as ToneMix,
     /** Distance from the camera over which the haze builds up, and its full strength. */
-    hazeRange: [5, 24] as const,
-    hazeAmount: 0.62,
-    /** The river keeps part of its darkness through the haze. */
+    hazeRange: [6, 26] as const,
+    hazeAmount: 0.5,
+    /** The river is only partly hazed, so its sheen stays readable along the valley. */
     riverHaze: 0.5,
   },
   /**
@@ -212,9 +215,12 @@ export const PERAK_LANDSCAPE = {
     offset: -1.1,
     meander: 0.4,
     width: 0.14,
-    /** Shallow banks, and the deeper centre of the channel. */
+    /**
+     * Darker banks, and the centre of the channel (`deep`), which catches the light as a
+     * pale sheen (Phase 6), so the river reads along the valley.
+     */
     tone: { base: 'pk-pond', toward: 'pk-cave', amount: 0.35 } as ToneMix,
-    deep: { base: 'pk-pond', toward: 'pk-cave', amount: 0.62 } as ToneMix,
+    deep: { base: 'pk-pond', toward: 'pk-limestone', amount: 0.28 } as ToneMix,
   },
   /**
    * Scroll progress over which the landscape fades in (as the camera leaves the Penang

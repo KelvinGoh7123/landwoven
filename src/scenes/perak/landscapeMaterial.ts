@@ -10,17 +10,17 @@
  *   pockets, a ragged line where the forest gives way to bare rock, and darker faces
  *   turned downwards; on Standard and High also vertical erosion runnels and fractures,
  *   on High a fine pitting;
- * - river: its deeper centre and shallower banks come from the vertex colours (see
+ * - river: its pale centre (a sheen) and darker banks come from the vertex colours (see
  *   landscape.ts); on Standard and High a slow tonal change along its course.
  *
  * Atmosphere (Step 4.3) is a grade on the landscape's own lit colour (the thread keeps the
  * shared scene lights), with no extra lights, passes or shadow maps:
- * - a low, soft key from the far end of the valley: faces turned to it warm slightly,
- *   faces turned away fall into cool forest shade, so limestone walls, runnels and ridge
- *   contours separate by orientation (all tiers);
- * - atmospheric perspective: colour eases into a dark jade haze from the Perak
- *   background with distance, ahead of the alpha fade, so far ridges soften rather than
- *   vanish; the river keeps part of its darkness (all tiers);
+ * - a low key raking across the valley: faces turned to it warm, faces turned away fall
+ *   into cool forest shade, so limestone walls, runnels and ridge contours separate by
+ *   orientation (all tiers);
+ * - atmospheric perspective: colour eases into a misty grey-jade haze with distance,
+ *   ahead of the alpha fade, so far ridges step back in paler layers rather than vanish;
+ *   the river is only partly hazed (all tiers);
  * - cooler, darker low ground on the valley floor (standard and high);
  * - haze that settles low in the valley and thins over high crests (high).
  *
