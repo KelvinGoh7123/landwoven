@@ -241,6 +241,15 @@ box-shadow: 0 0 0 var(--focus-offset) var(--focus-halo); /* ink band filling the
 - Components must not override or remove this style. If an element needs `box-shadow` for something else, keep the focus layers on top.
 - Focus behaviour is covered by the unit tests and the Playwright keyboard journey (Phase 1). Programmatic focus targets (`<main>` and story sections, `tabIndex={-1}`) intentionally show no ring; every interactive control keeps it.
 
+### Heritage discoveries: expandable exhibits (Phase 6, approved)
+
+Each chapter's discoveries (`HeritageFeatures`, styles in `layout.css`) are treated as expandable museum exhibits.
+
+- **Anatomy:** eyebrow, heading, note, then the instruction above the list. Each item is a button (italic numeral, title, gold plus/minus indicator) followed directly by its panel. The panel holds the "In the scene" / "Beyond the scene" label and note, the body (`--measure`), an optional documentary plate, the sources (set apart by a hairline, `--step--1`) and a Close button. The panel title is visually hidden; the button above shows it.
+- **States:** rest is a hairline frame with the plus at 80% opacity. Hover firms the frame and adds a faint wash mixed from `currentColor`. Keyboard focus uses the global focus ring. When open, the button and panel become one card with a `--line-thread` gold leading edge, and the plus turns into a minus. Gold is reserved for the indicator and the leading edge.
+- **Motion:** the indicator turns over `--dur-base` with `--ease-out-silk`. The panel fades and rises 8px (`--space-2`) over `--dur-base`. If the panel's first lines are out of sight, the page scrolls only as far as needed (`block: 'nearest'`, with a `--space-9` scroll margin below), following the page's scroll-behaviour. All of it is instant under reduced motion.
+- **Accessibility:** buttons with `aria-expanded` and `aria-controls`; panels are `role="group"`, labelled by their title, and use `hidden` when closed. Escape and Close return focus to the button. Opening a discovery closes any other on the page while keeping the activated button in place. There are no URL or history changes. Targets are at least 44px. Below 20rem the gaps and the indicator shrink so 200% text never overflows.
+
 ---
 
 ## 9. 3D art direction

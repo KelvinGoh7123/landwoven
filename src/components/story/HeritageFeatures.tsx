@@ -25,9 +25,9 @@ import { RichText } from './RichText.tsx';
  *   (engine/useScrollTracking.ts).
  * - Opening a feature that closes another panel above it (in this chapter or an earlier
  *   one) keeps the activated button in place, with or without native scroll anchoring.
- *   If the opened panel's title would still be out of sight (below the fold, or behind
- *   the bottom chapter bar on narrow screens), the page scrolls by only as much as
- *   reveals it; otherwise nothing moves (see below).
+ *   If the opened panel's first lines would still be out of sight (below the fold, or
+ *   behind the bottom chapter bar on narrow screens), the page scrolls by only as much
+ *   as reveals them; otherwise nothing moves (see below).
  */
 export function HeritageFeatures({
   idPrefix,
