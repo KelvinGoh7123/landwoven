@@ -61,6 +61,22 @@ export interface TowerSpec {
   /** Slight lean of the top, world units along x and z. */
   lean: readonly [number, number];
   seed: number;
+  /**
+   * Karst form (Phase 6), each optional with a restrained default:
+   * - wallTop: share of the height where the walls turn into the crown (default 0.74);
+   * - taper: how much narrower the walls are at the top than at the foot (default 0.06);
+   * - flare: how much broader the sloping, forested foot is than the walls (default 0.3);
+   * - ledges: amplitude of the bulges and ledges up the walls (default 0.05);
+   * - crown: how uneven the crown is, its summits and saddles (default 0.15);
+   * - peak: offset of the highest point from the centre, as a share of the radius along
+   *   x and z, for an asymmetric summit (default none).
+   */
+  wallTop?: number;
+  taper?: number;
+  flare?: number;
+  ledges?: number;
+  crown?: number;
+  peak?: readonly [number, number];
 }
 
 export const PERAK_LANDSCAPE = {
@@ -145,14 +161,128 @@ export const PERAK_LANDSCAPE = {
     },
   ] as const satisfies readonly RidgeSpec[],
   /**
-   * A few limestone towers on the valley floor, beyond the thread and clear of the knot.
-   * Their proportions are stylised: tall enough to read as towers against the ranges.
+   * Limestone towers on the valley floor, beyond the thread and clear of the knot. Their
+   * proportions are stylised: tall enough to read as towers against the ranges. Phase 6
+   * gives them irregular karst forms (steep, ledged walls and uneven crowns) and adds a
+   * group in the middle distance, between the thread and the foothills, where the
+   * Perak views on wide and narrow screens both see the valley floor (z -22 to -30): a
+   * tall spire, a broad twin-summited massif, the tallest tower further back and a small
+   * pinnacle, and one further forward (z -19.5) for the opening of the chapter.
+   * The first four keep their places.
    */
   towers: [
-    { x: -2.8, z: -26.2, radius: 0.62, height: 1.6, lean: [0.06, -0.04], seed: 0.4 },
-    { x: -4.4, z: -22.2, radius: 0.5, height: 1.15, lean: [-0.05, 0.03], seed: 1.9 },
-    { x: -3.6, z: -31.6, radius: 0.75, height: 1.9, lean: [0.04, 0.06], seed: 3.1 },
-    { x: -5.6, z: -35.6, radius: 0.5, height: 1.2, lean: [-0.04, -0.05], seed: 4.7 },
+    {
+      x: -2.8,
+      z: -26.2,
+      radius: 0.62,
+      height: 1.6,
+      lean: [0.06, -0.04],
+      seed: 0.4,
+      crown: 0.28,
+      peak: [0.3, -0.2],
+    },
+    {
+      x: -4.4,
+      z: -22.2,
+      radius: 0.5,
+      height: 1.15,
+      lean: [-0.05, 0.03],
+      seed: 1.9,
+      wallTop: 0.68,
+      taper: 0.14,
+      crown: 0.26,
+      peak: [0.2, 0.15],
+    },
+    {
+      x: -3.6,
+      z: -31.6,
+      radius: 0.75,
+      height: 1.9,
+      lean: [0.04, 0.06],
+      seed: 3.1,
+      ledges: 0.08,
+      crown: 0.3,
+    },
+    {
+      x: -5.6,
+      z: -35.6,
+      radius: 0.5,
+      height: 1.2,
+      lean: [-0.04, -0.05],
+      seed: 4.7,
+      taper: 0.12,
+      crown: 0.28,
+      peak: [-0.2, 0.2],
+    },
+    // The middle-distance group (Phase 6).
+    {
+      x: -3.4,
+      z: -23.8,
+      radius: 0.56,
+      height: 2.2,
+      lean: [-0.08, -0.05],
+      seed: 5.3,
+      wallTop: 0.74,
+      taper: 0.24,
+      flare: 0.4,
+      ledges: 0.12,
+      crown: 0.22,
+      peak: [-0.12, 0.1],
+    },
+    {
+      x: -5.5,
+      z: -25.4,
+      radius: 0.85,
+      height: 1.9,
+      lean: [0.05, -0.06],
+      seed: 6.8,
+      wallTop: 0.72,
+      taper: 0.16,
+      flare: 0.42,
+      ledges: 0.13,
+      crown: 0.45,
+      peak: [0.35, 0.25],
+    },
+    {
+      x: -6.8,
+      z: -27.8,
+      radius: 0.62,
+      height: 2.7,
+      lean: [0.07, 0.04],
+      seed: 8.2,
+      wallTop: 0.78,
+      taper: 0.14,
+      ledges: 0.12,
+      crown: 0.3,
+      peak: [0.2, -0.3],
+    },
+    {
+      // Moved forward (Phase 6 B.1) from the foothills behind the group, where it was
+      // mostly hidden, onto the valley floor at the foot of the foothills, to give the
+      // opening of the chapter a second tower.
+      x: -4.1,
+      z: -19.5,
+      radius: 0.6,
+      height: 1.9,
+      lean: [-0.03, 0.05],
+      seed: 9.6,
+      wallTop: 0.68,
+      taper: 0.16,
+      flare: 0.4,
+      crown: 0.32,
+      peak: [0.25, -0.15],
+    },
+    {
+      x: -2,
+      z: -29,
+      radius: 0.42,
+      height: 1.2,
+      lean: [0.05, 0.02],
+      seed: 11.1,
+      wallTop: 0.8,
+      taper: 0.25,
+      crown: 0.3,
+    },
   ] as const satisfies readonly TowerSpec[],
   /** Rock and forest tones of the towers (forest at the foot and on the rounded top). */
   limestone: { base: 'pk-limestone', toward: 'pk-cave', amount: 0.2 } as ToneMix,

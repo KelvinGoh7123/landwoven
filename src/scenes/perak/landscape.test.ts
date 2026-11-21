@@ -9,7 +9,7 @@ describe('buildLandscape', () => {
   it('builds the same landscape in every tier, more finely on higher tiers', () => {
     const triangles = built.map(({ geometry }) => (geometry.index?.count ?? 0) / 3);
     for (const { parts } of built) expect(parts).toEqual(built[0]?.parts);
-    expect(built[0]?.parts).toEqual({ ridges: 4, towers: 4, river: true });
+    expect(built[0]?.parts).toEqual({ ridges: 4, towers: 9, river: true });
     expect(triangles[0]).toBeLessThan(triangles[1] ?? 0);
     expect(triangles[1]).toBeLessThan(triangles[2] ?? 0);
   });

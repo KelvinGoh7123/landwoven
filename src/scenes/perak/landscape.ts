@@ -133,8 +133,10 @@ function ridge(builder: Builder, spec: RidgeSpec, detail: Detail) {
 }
 
 /**
- * A limestone tower: a slightly flared, forested foot, steep near-vertical walls with an
- * irregular plan, and a rounded, forested top.
+ * A limestone tower (a karst form): a broad, sloping, forested foot, steep walls with an
+ * irregular plan that taper and bulge into ledges, and an uneven, forested crown of
+ * summits and saddles, its highest point off-centre, with ragged treelines. Same rings and sides as before,
+ * so the karst form adds no vertices.
  */
 function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
   const { towerSides: sides, towerRings: rings } = detail;
@@ -142,42 +144,76 @@ function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
   const forest = tone(L.forest);
   const colour = new Color();
   const first = builder.positions.length / 3;
-  const wallTop = 0.74; // share of the height where the walls turn into the rounded top
+  // Share of the height where the walls turn into the crown.
+  const wallTop = spec.wallTop ?? 0.74;
+  const taper = spec.taper ?? 0.06;
+  const flare = spec.flare ?? 0.3;
+  const ledges = spec.ledges ?? 0.05;
+  const crown = spec.crown ?? 0.15;
+  const [peakX, peakZ] = spec.peak ?? [0, 0];
   for (let ring = 0; ring <= rings; ring += 1) {
     const v = ring / rings;
     let y: number;
     let radius: number;
+    // How far into the crown this ring is (0 on the walls, 1 at the summit).
+    let rise = 0;
     if (v <= 0.5) {
-      // Foot and walls: a small flare at the base, then almost vertical.
+      // Foot and walls: a broad, sloping foot (scree under forest) that steepens into the
+      // walls, which keep narrowing towards the top.
       const k = v / 0.5;
       y = spec.height * wallTop * k;
-      radius = spec.radius * (1.22 - 0.22 * Math.min(1, k * 4) - 0.06 * k);
+      radius = spec.radius * (1 + flare * (1 - k) ** 2.2 - taper * k ** 1.3);
     } else {
-      // Rounded top: a quarter ellipse, closing to a small crown.
-      const k = (v - 0.5) / 0.5;
-      const angle = (k * Math.PI) / 2;
+      // Crown: a broad dome that stays wide until near the summit, then closes.
+      rise = (v - 0.5) / 0.5;
+      const angle = (rise * Math.PI) / 2;
       y = spec.height * (wallTop + (1 - wallTop) * Math.sin(angle));
-      radius = spec.radius * 0.94 * Math.max(0.08, Math.cos(angle));
+      radius = spec.radius * (1 - taper) * Math.max(0.08, Math.cos(angle) ** 0.45);
     }
     const lean = y / spec.height;
-    // Forest at the foot and on the top, bare rock on the walls.
-    const exposed = Math.min(
-      Math.max(0, (y / spec.height - 0.12) / 0.12),
-      Math.max(0, (0.86 - y / spec.height) / 0.08),
-      1,
-    );
-    colour.copy(forest).lerp(rock, exposed);
+    // The crown drifts towards its highest point, for an asymmetric summit.
+    const crownX = peakX * spec.radius * 0.6 * rise;
+    const crownZ = peakZ * spec.radius * 0.6 * rise;
     for (let j = 0; j <= sides; j += 1) {
       const theta = ((j % sides) / sides) * Math.PI * 2;
+      const cos = Math.cos(theta);
+      const sin = Math.sin(theta);
       const lump =
         1 +
         0.16 * Math.sin(3 * theta + spec.seed) +
         0.09 * Math.sin(5 * theta + spec.seed * 2.3) +
-        0.05 * Math.sin(8 * theta + spec.seed * 0.7 + v * 5);
+        0.05 * Math.sin(8 * theta + spec.seed * 0.7 + v * 5) +
+        // Ledges and overhanging bulges, stronger on some sides than others.
+        ledges *
+          Math.sin(lean * 9 + spec.seed * 1.7) *
+          (0.6 + 0.4 * Math.sin(2 * theta + spec.seed));
+      // Summits and saddles: the crown is higher on some sides, highest towards the peak.
+      const uneven =
+        crown *
+          (0.6 * Math.sin(2 * theta + spec.seed * 1.3) +
+            0.4 * Math.sin(3 * theta + spec.seed * 3.1)) +
+        0.6 * (cos * peakX + sin * peakZ);
+      const top = spec.height * wallTop;
+      const height = top + (y - top) * Math.max(0.3, 1 + uneven * rise);
+      // Forest at the foot and on the crown, bare rock on the walls. Both treelines are
+      // ragged: forest climbs higher on some sides and hangs lower on others, and fades
+      // into the rock over a band rather than stopping at a level line.
+      const share = height / spec.height;
+      const footLine = 0.12 + 0.05 * Math.sin(2 * theta + spec.seed * 2.1);
+      const crownLine =
+        Math.max(0.84, wallTop + 0.04) +
+        0.05 * Math.sin(3 * theta + spec.seed * 1.9) +
+        0.03 * Math.sin(7 * theta + spec.seed * 0.6);
+      const exposed = Math.min(
+        Math.max(0, (share - footLine) / 0.14),
+        Math.max(0, (crownLine - share) / 0.12),
+        1,
+      );
+      colour.copy(forest).lerp(rock, exposed);
       builder.vertex(
-        spec.x + spec.lean[0] * lean + Math.cos(theta) * radius * lump,
-        L.groundY - 0.04 + y,
-        spec.z + spec.lean[1] * lean + Math.sin(theta) * radius * lump * 0.9,
+        spec.x + spec.lean[0] * lean + crownX + cos * radius * lump,
+        L.groundY - 0.04 + height,
+        spec.z + spec.lean[1] * lean + crownZ + sin * radius * lump * 0.9,
         colour,
         SURFACE.tower,
         exposed,
