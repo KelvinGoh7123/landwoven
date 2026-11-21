@@ -2,19 +2,19 @@
 
 _Last updated: 2026-11-21_
 
-## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction, the signature opening and epilogue, the cultural sources and colophon, the Perak landscape enhancement and the heritage discovery interactions merged locally into `main`)
+## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction, the signature opening and epilogue, the cultural sources and colophon, the Perak landscape enhancement, the heritage discovery interactions and the signature hero motion merged locally into `main`)
 
-Nothing has been pushed or deployed, and there is no remote. The Phase 6 heritage discovery interactions were fast-forward merged locally into `main` at `3a67164`. The Phase 6 Perak landscape enhancement (lighting and atmosphere, then limestone sculpting and composition) was fast-forward merged locally into `main` at `47e9039e6a905ebd08d59e48121e998fe91bc5a9`. The Phase 6 E2E timing correction was fast-forward merged locally into `main` at `20941e8a9fac2a9d0ea6c93e54f223341d4e7b69`. The Phase 6 cultural-source corrections and editorial colophon were fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483` (on top of the thread-handoff fix `e4812d1` and the font-swap fix `8484c2a`). The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
+Nothing has been pushed or deployed, and there is no remote. The Phase 6 signature hero motion was fast-forward merged locally into `main` at `2114d9e`. The Phase 6 heritage discovery interactions were fast-forward merged locally into `main` at `3a67164`. The Phase 6 Perak landscape enhancement (lighting and atmosphere, then limestone sculpting and composition) was fast-forward merged locally into `main` at `47e9039e6a905ebd08d59e48121e998fe91bc5a9`. The Phase 6 E2E timing correction was fast-forward merged locally into `main` at `20941e8a9fac2a9d0ea6c93e54f223341d4e7b69`. The Phase 6 cultural-source corrections and editorial colophon were fast-forward merged locally into `main` at `4cebbdd319d1bcd5fb9337cc14dba209be956483` (on top of the thread-handoff fix `e4812d1` and the font-swap fix `8484c2a`). The Phase 6 signature experience (the opening, the epilogue, the epilogue caption correction and the epilogue photography variation) was fast-forward merged locally into `main` at `2e8ac3f405e510a673288c164a5df8afcde22300`. The Phase 6 text-scaling accessibility correction was fast-forward merged locally into `main` at `771c62e9b3a9441771f3a8569ddad7318441b194`. The Phase 6 documentary photography was fast-forward merged locally into `main` at `9b43ddb1ab14597051a07c8fac364fc11e51245e`. Phase 5 was fast-forward merged locally into `main` at `d1a7adad4748814af4732eb02143da8779c2337c`. Phase 3 was fast-forward merged into `main` at `5ef4bfac0bf899c50d6c63bb02429f21d016e8de` (later `ac3741b`). Phase 4 was fast-forward merged locally into `main` at `237ab5360df4dae8506bd2f40bd3a7c54bb5a9d7`.
 
-| #   | Phase                             | Branch                       | Status                                                                                                                                                                      |
-| --- | --------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                                                                                               |
-| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                                                                                                    |
-| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                                                                                                            |
-| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                                                                                                            |
-| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                                                                                                            |
-| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                                                                                                            |
-| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling, signature experience, colophon `4cebbdd`, E2E fix `20941e8`, Perak landscape `47e9039` and discoveries `3a67164` merged locally) |
+| #   | Phase                             | Branch                       | Status                                                                                                                                                                                             |
+| --- | --------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | Planning & repository setup       | `feat/phase-0-planning`      | 🟢 Complete (fast-forward merged into `main`)                                                                                                                                                      |
+| 1   | Foundation                        | `feat/phase-1-foundation`    | 🟢 Complete (fast-forward merged into `main`, `d57d8a2`)                                                                                                                                           |
+| 2   | 3D foundation & cinematic hero    | `feat/phase-2-3d-foundation` | 🟢 Complete (fast-forward merged locally into `main`, `88e9dec`)                                                                                                                                   |
+| 3   | Penang — The Streets of Memory    | `feat/phase-3-penang`        | 🟢 Complete (fast-forward merged locally into `main`, `5ef4bfa`)                                                                                                                                   |
+| 4   | Perak — The Echoes of Time        | `feat/phase-4-perak`         | 🟢 Complete (fast-forward merged locally into `main`, `237ab53`)                                                                                                                                   |
+| 5   | Kuala Lumpur — Between Two Worlds | `feat/phase-5-kuala-lumpur`  | 🟢 Complete (fast-forward merged locally into `main`, `d1a7ada`)                                                                                                                                   |
+| 6   | Polish, a11y, perf, deploy        | `feat/phase-6-*`             | 🟡 In progress (photography, text scaling, signature experience, colophon `4cebbdd`, E2E fix `20941e8`, Perak landscape `47e9039`, discoveries `3a67164` and hero motion `2114d9e` merged locally) |
 
 ## Phase 6 log: Polish, a11y, perf, deploy (in progress, 2026-11-11 to 2026-11-21)
 
@@ -117,6 +117,36 @@ Phase 6 is **in progress**, not complete. Completed so far:
   - _Enlarged text:_ at 200% text on 320px screens the indicator first pushed a button 9px wider than the screen (caught by `e2e/text-scaling.spec.ts`). Below 20rem the buttons' gaps and the indicator are now smaller; type sizes and the 44px targets are unchanged.
   - _Verification:_ `npm run check` passed (203 unit tests, including two new ones for the exhibit structure and the reveal), `npm run test:e2e` passed 47/47 (Chromium), `npm run test:e2e:webkit` passed 6/6 and `git diff --check` was clean. Scripted browser checks covered 1440, 1024, 768, 390 and 320px: the opened content was in view at every width, keyboard order, focus return, Back/Forward, reduced motion, no WebGL, 44px targets, 200% browser text at 320 and 390px, and axe (no violations with each of the nine discoveries open, at 1440 and 390px). The CSS grew by about 0.3 KB and the JavaScript by under 0.1 KB (gzipped). Before-and-after screenshots and recordings were reviewed and visually approved; the evidence is in `LANDWOVEN-Review/Discovery-Experience/`.
   - Branch `feat/phase-6-discovery-experience`, fast-forward merged locally into `main` at `3a67164`.
+- **Signature hero motion (completed, `2114d9e`, `feat(story): animate signature hero opening`, 2026-11-21):** the static opening (audit finding 1) gains a one-time entrance of about 1.5 seconds. Its overlapping parts are listed in DESIGN_SYSTEM.md §10.2.1.
+  - _Choreography:_
+    - The wordmark unveils from left to right.
+    - The tagline, volume and destination names follow in a stagger.
+    - The three strands draw down into the knot, the knot gathers them, and the woven thread draws out towards the lower right, where the 3D thread emerges as the hero scrolls away.
+    - The call to explore rises in at 560ms.
+  - _Implementation:_
+    - The choreography is CSS only (`layout.css`), using opacity, transform, the wordmark's mask and stroke dash offsets. The `FirstThread` strokes carry a normalised `pathLength`, and render exactly as before at rest.
+    - `Hero.tsx` sets `data-opening="play"` on its first render and removes it when the last ply finishes, or as soon as an animation is cancelled. `openingSequence.ts` decides whether it plays.
+    - Every keyframe animates from a hidden or offset state to the natural style, so once the attribute is removed the page is identical to before.
+    - There is no loading screen, scroll lock, timer or idle animation, and no new dependency. 3D geometry is unchanged.
+  - _Playback rules:_ the sequence plays only on arrival at the opening (no hash, `#` or `#hero`) with motion allowed; the saved Motion choice wins over the system preference. It never replays: returning to the opening, "Return to the Beginning", Back/Forward and Motion toggles all leave it complete. A direct chapter link, reduced motion or no JavaScript shows the hero complete from the start. Reducing motion part-way stops it at once, fully shown.
+  - _Fonts and usability:_
+    - Text is never held for the web fonts; the sequence runs on the metric-matched fallbacks.
+    - The call to explore is in place and clickable from the first frame. Focus or hover shows it in full at once, via an `!important` override that does not restart the animation.
+  - _Verification:_
+    - `npm run check` passed (209 unit tests, six new in `openingSequence.test.ts`). `npm run test:e2e` passed 47/47 (Chromium), `npm run test:e2e:webkit` passed 6/6 and `git diff --check` was clean.
+    - 34 scripted behaviour checks passed in Chromium and Playwright WebKit. They covered:
+      - cold and warm loads, with the sequence ending about 1.65–1.8 s after navigation
+      - web fonts held for 2.5 s, where the sequence still ended at about 1.7 s on the fallbacks
+      - no replay, and reduced motion both at arrival and part-way
+      - direct chapter links and Back/Forward
+      - the call to explore during the sequence by keyboard, pointer and touch
+      - no WebGL, and axe on the hero at 1440 and 390 px with no violations
+      - 200% browser text at 320 and 390 px (Chromium)
+    - Layout shift over the first 4 s was 0.0008, 0.0005, 0.001, 0 and 0 at 1440, 1024, 768, 390 and 320 px, at or below `main`'s (up to 0.0044).
+    - Frame intervals were unchanged: a median of 16.7 ms and a 95th percentile of 16.7–16.8 ms.
+    - The bundles grew by about 0.5 KB of CSS and 0.3 KB of JavaScript (gzipped).
+    - Before-and-after timed screenshots and recordings at all five widths were visually approved; the evidence is in `LANDWOVEN-Review/Signature-Hero-Motion/`.
+  - Branch `feat/phase-6-signature-hero-motion`, fast-forward merged locally into `main` at `2114d9e`.
 
 Nothing has been pushed or deployed, and there is no remote.
 
@@ -126,7 +156,7 @@ Nothing has been pushed or deployed, and there is no remote.
 - An intermittent accessibility observation: one axe run once reported a contrast failure on a colophon term in the Perak palette. It did not reproduce in five later runs and is not a confirmed defect. The colophon has since been rebuilt (it no longer uses those terms); recheck during the final accessibility review.
 - Accepted minor mobile layout trade-offs: at 200% text on narrow phones the bottom chapter bar grows to about 128px tall, and the hero wordmark's width cap (12.5vw) does not grow with enlarged text. Neither is currently a blocker.
 - Publication author, portfolio, contact and code-licence information: not set (the site no longer shows placeholders for them).
-- Real Safari verification on macOS and iOS, including iOS Dynamic Type.
+- Real Safari verification on macOS and iOS, including iOS Dynamic Type. This also covers the hero opening sequence, which was verified only in Playwright WebKit: the mask unveil, the stroke-dash drawing with non-scaling strokes, `animationend`/`animationcancel`, and the reduced-motion paths on real devices.
 - Performance testing on real mobile devices and GPUs.
 - **Limited GPU headroom at High quality on integrated GPUs (Perak):** on Intel UHD Graphics at High (canvas 2160×1350, DPR 1.5), Perak's 95th-percentile GPU frame time is about 16.3 ms against a 16.7 ms budget at 60 Hz. No frames were dropped in testing, but the margin is thin.
   - This matters because an 8-core, 8 GB laptop on its integrated GPU is assigned High automatically.
@@ -371,6 +401,7 @@ Phase 1 was completed on `feat/phase-1-foundation` with the limitations below, a
 | 2026-11-21 | Phase 6: E2E tests that scroll by script after opening a `#hash` wait for `document.fonts.ready` first; application behaviour is unchanged (approved)                     |
 | 2026-11-21 | Phase 6: Perak lighting and atmosphere (A) and limestone sculpting and composition (B, B.1) approved; nine karst towers, two draw calls; Perak only                       |
 | 2026-11-21 | Phase 6: heritage discoveries become expandable exhibits (panel beneath its button, plus/minus indicator, 400ms reveal, minimal in-view scroll) (approved)                |
+| 2026-11-21 | Phase 6: the hero plays a one-time ~1.5 s opening sequence (CSS only), on fresh arrival at the opening with motion allowed; never replayed (approved)                     |
 
 ## Open questions
 

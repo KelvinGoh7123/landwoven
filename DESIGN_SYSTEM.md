@@ -292,6 +292,28 @@ The journey opens and closes on the same dark ink ground, so the gold thread rea
 - **`FirstThread` SVG** (640 × 220 user units, static, deterministic): three 1px strands, one under the centre of each destination name, fade in from the labels (gold gradient) and gather at a knot (an ink-filled diamond outlined in `--thread-gold-bright`). From the knot they twist into one three-ply thread (four and a half twists) that leaves towards the lower right, where the 3D thread enters the Stage, and fades out. Depth comes from line weight and opacity: a 7px underlay at 14%, then plies of 1.6px, 1.2px (80%) and 1px (60%). Strokes are non-scaling.
 - The destination names and the artwork share one width (`min(100%, 40rem, 80svh)`), so each name sits above its strand. Below 22.5rem (and at enlarged text) the names spread evenly and wrap instead of sharing equal thirds.
 
+### 10.2.1 The opening sequence (approved)
+
+On arrival, the opening plays a one-time entrance of about 1.5 seconds. Its movements overlap rather than queue, and every value is set in `layout.css` (the "opening sequence" block).
+
+| Starts     | Element                  | Motion                                                                              | Duration, easing         |
+| ---------- | ------------------------ | ----------------------------------------------------------------------------------- | ------------------------ |
+| 0ms        | Wordmark                 | Left-to-right mask unveil (a 40–60% soft edge), fade, rise 0.12em                   | 900ms, `--ease-out-silk` |
+| 160ms      | Tagline                  | Fade, rise 10px                                                                     | `--dur-slow`, silk       |
+| 280ms      | Volume                   | Fade, rise 10px                                                                     | `--dur-slow`, silk       |
+| 300ms      | Destination names        | Fade                                                                                | 600ms, silk              |
+| 300–420ms  | The three strands        | Draw down from their names (stroke dash), 60ms apart                                | 700ms, `--ease-weave`    |
+| 560ms      | Call to explore          | Fade, rise 6px                                                                      | 700ms, silk              |
+| 880ms      | Knot                     | Fade, scale from 0.4                                                                | `--dur-base`, silk       |
+| 920–1000ms | Core and the three plies | Draw out of the knot towards the 3D thread, 40ms apart; the last ply ends at ~1.56s | 560ms, silk              |
+
+- **Playback:** only on arrival at the opening (no hash, `#` or `#hero`), with motion allowed; the saved Motion choice wins over the system preference. `Hero.tsx` sets `data-opening="play"` on first render and removes it when the last ply's animation ends, or as soon as any animation is cancelled. It never replays: returning to the opening, "Return to the Beginning", Back/Forward and Motion toggles leave the opening complete.
+- **Reduced motion, deep links and no JavaScript:** the opening is complete from the first frame. Reducing motion part-way stops the sequence at once, fully shown.
+- **Natural end state:** every keyframe animates from a hidden or offset state to the element's own style, so once the attribute is removed nothing changes. Without animation support everything is simply shown.
+- **Fonts:** text is never held for the web fonts. The sequence runs on the metric-matched fallbacks (`fonts.css`) when they have not arrived.
+- **Call to explore:** in place and clickable from the first frame. Focus or hover shows it in full at once (an `!important` override, which does not restart the animation).
+- **Cost:** opacity, transform, a mask and stroke dash offsets only. There is no layout change, timer or idle animation, and the 3D Stage is untouched.
+
 ### 10.3 The epilogue: "The Woven Memory"
 
 - **Composition, top to bottom:** the "Epilogue" eyebrow; the headline; a knot rule (a 16rem gold line fading at both ends, with a diamond knot); a short reflection (`--step-1`, at most 40ch); the three memories under the `WovenMemory` arrival; the closing knot; the tagline; "Return to the Beginning"; and the colophon, "Sources and Image Credits" (§10.9).
