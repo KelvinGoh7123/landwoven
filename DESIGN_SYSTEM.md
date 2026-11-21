@@ -199,6 +199,26 @@ The Fraunces `SOFT` axis is intentionally **not** used. It ships only in Fontsou
 - No bounce or overshoot, and no motion faster than 200ms on large elements.
 - **Reduced motion:** all transforms become opacity crossfades at 200ms or less; the camera snaps to the per-beat keyframes; ambient scene motion freezes; and the thread draws appear already complete.
 
+### 6.1 Editorial reveals (approved, Phase 6E)
+
+Chapter openings and story-beat headings make a once-only entrance the first time they come into view. Every value is set in `layout.css` (the "editorial reveals" block); `src/app/reveals.ts` decides when.
+
+| Starts                | Element         | Motion                                                 | Duration, easing             |
+| --------------------- | --------------- | ------------------------------------------------------ | ---------------------------- |
+| 0ms                   | Chapter numeral | Rises from behind a mask, fading in over its first 40% | `--dur-slow`, silk           |
+| 160ms                 | Place label     | Fade, rise 8px (`--space-2`)                           | 600ms, silk                  |
+| 240ms + 60ms per word | Chapter title   | Each word rises from behind its own mask               | `--dur-slow`, silk           |
+| 480ms                 | Gold rule       | Draws from the left (`scale`), fading in over 20%      | `--dur-slow`, `--ease-weave` |
+| 0ms                   | Beat eyebrow    | Fade, rise 8px                                         | 600ms, silk                  |
+| 60ms                  | Beat heading    | Fade, rise 12px (`--space-3`)                          | `--dur-slow`, silk           |
+
+- **What never animates:** body copy, photographs, discoveries, captions, the hero (§10.2.1), the epilogue and the 3D Stage.
+- **Masks:** word-level, not line measurement. Each title word is an `inline-block` span separated by ordinary spaces, so wrapping, spacing and the heading's accessible name are unchanged at every width and at 200% text. The `clip-path` insets are negative so ascenders, descenders and italics are never cut, and they apply only while an entrance plays.
+- **When:** one shared IntersectionObserver watches the visible band between the bottom of the fixed header and the top of the mobile chapter bar (re-measured when either resizes). A block plays when its top is 12% inside the band, or after resting 600ms just inside its bottom edge. A sweep when scrolling ends reveals anything visible or passed.
+- **Once only:** the states are `play`, `instant` and `done`, and a block never returns to hidden. Blocks reached by scrolling up, by Back/Forward or by a restored reload appear at once; chapter-link and deep-link destinations play on arrival.
+- **Safe by default:** content is hidden only after `<html data-reveals="armed">` is set, and only on screen media. Without JavaScript or IntersectionObserver, if setup fails, in print, without WebGL and under reduced motion, everything is shown. Reducing motion part-way completes every entrance at once.
+- **Cost:** opacity, transform and `clip-path` only. There is no layout change, per-frame work or scroll hijacking, and the 3D Stage is untouched.
+
 ---
 
 ## 7. Iconography and imagery
@@ -211,18 +231,18 @@ The Fraunces `SOFT` axis is intentionally **not** used. It ships only in Fontsou
 
 ## 8. Components
 
-| Component                  | Anatomy                                                                                               | States / a11y                                                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **SkipLink**               | "Skip to story", top-left                                                                             | Visible only on focus; `--z-skip`                                                                                           |
-| **Header**                 | Wordmark (Fraunces, `--step-1`, tracked caps) · menu button                                           | Becomes transparent over the Canvas and solid on scroll-up; the menu is a dialog with a focus trap and closes on Escape     |
-| **ChapterRail**            | Vertical list of numerals + a thread progress line (desktop); a horizontal bar at the bottom (mobile) | `<nav aria-label="Chapters">`, `aria-current="step"`, arrow keys move focus, Enter scrolls, labels appear on hover or focus |
-| **ChapterTitle**           | Numeral (`--step-7` italic) · place (mono caps) · title (`--step-5`) · thread rule                    | Is the `<h2>` of its section; reveals with a mask                                                                           |
-| **Beat**                   | Eyebrow (mono) · heading (`--step-2`) · body (`--step-0`, `--measure`)                                | Its heading is an `<h3>`; it sits on a scrim; its progress range comes from config                                          |
-| **Caption**                | Index ("Fig. 03") · text, in mono `--step--1`                                                         | Associated with its hotspot via `aria-describedby`                                                                          |
-| **HotspotList**            | DOM buttons that mirror the 3D hotspots                                                               | Focusing one highlights its 3D anchor; Enter opens the caption                                                              |
-| **Toggle** (Sound, Motion) | Pill, icon + label                                                                                    | `role="switch"`, `aria-checked`, 44px target. Sound defaults to **off** and audio never autoplays                           |
-| **Preloader**              | Thread line + percentage (mono) + Begin button                                                        | `aria-live="polite"` progress; a "Continue without 3D" escape appears after 8s                                              |
-| **Button**                 | Text + thread underline that draws on hover                                                           | Variants `primary` (ink fill) and `ghost`; focus ring `2px --thread-gold`, offset 3px                                       |
+| Component                  | Anatomy                                                                                               | States / a11y                                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **SkipLink**               | "Skip to story", top-left                                                                             | Visible only on focus; `--z-skip`                                                                                              |
+| **Header**                 | Wordmark (Fraunces, `--step-1`, tracked caps) · menu button                                           | Becomes transparent over the Canvas and solid on scroll-up; the menu is a dialog with a focus trap and closes on Escape        |
+| **ChapterRail**            | Vertical list of numerals + a thread progress line (desktop); a horizontal bar at the bottom (mobile) | `<nav aria-label="Chapters">`, `aria-current="step"`, arrow keys move focus, Enter scrolls, labels appear on hover or focus    |
+| **ChapterTitle**           | Numeral (`--step-7` italic) · place (mono caps) · title (`--step-5`) · thread rule                    | Is the `<h2>` of its section; reveals once with masks (§6.1)                                                                   |
+| **Beat**                   | Eyebrow (mono) · heading (`--step-2`) · body (`--step-0`, `--measure`)                                | Its heading is an `<h3>`; its eyebrow and heading reveal once (§6.1); it sits on a scrim; its progress range comes from config |
+| **Caption**                | Index ("Fig. 03") · text, in mono `--step--1`                                                         | Associated with its hotspot via `aria-describedby`                                                                             |
+| **HotspotList**            | DOM buttons that mirror the 3D hotspots                                                               | Focusing one highlights its 3D anchor; Enter opens the caption                                                                 |
+| **Toggle** (Sound, Motion) | Pill, icon + label                                                                                    | `role="switch"`, `aria-checked`, 44px target. Sound defaults to **off** and audio never autoplays                              |
+| **Preloader**              | Thread line + percentage (mono) + Begin button                                                        | `aria-live="polite"` progress; a "Continue without 3D" escape appears after 8s                                                 |
+| **Button**                 | Text + thread underline that draws on hover                                                           | Variants `primary` (ink fill) and `ghost`; focus ring `2px --thread-gold`, offset 3px                                          |
 
 **Phase 1 implementation notes (approved deviations).** The Header is a solid sticky bar: wordmark, an inline chapter list from `lg` (1024px) and the Motion switch; the menu dialog and transparent-over-Canvas behaviour arrive with the Canvas. Below `lg`, the ChapterRail becomes a bottom bar and is the only chapter navigation. Rail labels are always visible rather than on hover. The rail is one Tab stop (roving tabindex). Its active state is a filled knot plus an underline in `--chapter-fg`, with `aria-current="step"`; gold is decorative only.
 
