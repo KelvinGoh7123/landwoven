@@ -313,6 +313,8 @@ Every documentary photograph is shown as a museum exhibit (`DocumentaryPlate.tsx
 | Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass |
 | Signature motion | Lantern sway, water ripples         | Drifting valley mist                                                                                 | Not yet decided (no river)               |
 
+Between chapters, the worlds hand over through the gold thread (§9.2).
+
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Perak limestone (Phase 6):** the limestone towers are the defining feature of the valley.
   - Nine irregular karst forms: a broad, sloping forested foot, steep walls that taper and bulge into ledges, and an uneven, domed, forested crown with an off-centre summit. Forest and bare rock meet along ragged treelines.
@@ -358,6 +360,32 @@ On portrait screens, each chapter opens as a composed establishing shot instead 
   - _Reduced motion:_ the composed opening and the portrait poses apply. The camera follows section progress discretely, jumping to each chapter's composed pose instead of flying.
   - _200% text:_ the breakpoints are in rem, so a phone at 200% text falls below 20rem and keeps the ordinary opening. Its gap scales to 64px, with nothing clipped or hidden.
   - _Landscape and desktop:_ the ordinary 32px gap.
+
+### 9.2 Chapter transitions: the thread handover (approved, Phase 6H)
+
+Between chapters, the worlds hand over through the gold thread: _the outgoing world, then the thread alone, then the palette change, then the incoming world_. Implemented in `src/content/cameraPath.ts` (`HANDOVER`, the scene windows in `penang.ts`, `perak.ts` and `kualaLumpur.ts`), `src/engine/cameraPath.ts` (`sceneVisibility`), `src/engine/scrollStore.ts`, `src/engine/useScrollTracking.ts` and `src/scenes/StageCanvas.tsx`.
+
+- **Timing in screens from the palette change:** the palette changes where the middle of the screen crosses into the next chapter. Each fade is measured from that line in viewport heights, from the measured layout, so it holds at every screen and text size.
+
+  | Phase                    | Desktop                             | Portrait screens                                                                                 |
+  | ------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+  | Outgoing world dissolves | 0.9 → 0.2 screens before the change | 1.05 → 0.4 screens before                                                                        |
+  | Thread alone             | About 0.38 of a screen              | About 0.55 of a screen                                                                           |
+  | Incoming world rises     | Over 0.65 screens after the change  | From the change to the chapter's arrival, so its establishing view is whole when its hold begins |
+
+  The portrait factor (§9.1) blends the two columns. Before the layout is measured, the same rule applies in fractions of a section (`HANDOVER.fallback`).
+
+- **The thread is never faded by the handover** (only by distance), so it stays visible through every chapter-to-chapter flight. Two worlds are never visible at once, and no world appears on the previous chapter's colour.
+- **What stays as before:**
+  - The Penang street still rises as the camera crosses the threshold.
+  - The Kuala Lumpur city still dissolves over camera progress 3.75–4.2 as the camera rises to the epilogue.
+  - The palette blend (`--dur-slow`) is unchanged.
+  - The camera poses and the portrait holds are identical.
+- **Threshold arcade on portrait screens:** it is gone by camera progress 1.1 (0.95 → 1.1). The Stage only appears there with the Penang palette, so this clears the arch from the Penang numeral and title. The desktop arcade entrance is unchanged.
+- **Kuala Lumpur → epilogue:** a `via` waypoint (position [10, 24, -20], looking at the thread at z −32) draws the camera back and up over the city before it turns to the overview. The view stays composed through the discoveries. The steepest turn eases from about 7.3 to 2.7°/100px at 1440px and from 3.4 to 1.6°/100px at 390px.
+- **Continuity:** visibility is a pure function of the scroll position and layout. Forward, reverse and rapid scrolling, chapter links, Back/Forward, resizing and orientation changes all land on the same frame.
+- **Fallbacks:** reduced motion still shows one world per section with discrete poses. No WebGL is unaffected.
+- **Cost:** while both neighbouring worlds are below the draw threshold, their draw calls are skipped. From Penang to Kuala Lumpur that is about 9–11% fewer draw calls.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
