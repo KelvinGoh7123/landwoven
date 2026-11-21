@@ -292,7 +292,41 @@ Each chapter's discoveries (`HeritageFeatures`, styles in `layout.css`) are trea
 - **Thread in 3D:** an emissive gold tube with a soft additive glow (a sprite halo, not bloom on low), which is always the brightest element on screen.
 - **Colour management:** sRGB output with ACES Filmic tone mapping, exposure tuned per chapter, and palette tokens converted from sRGB to linear in `tokens.ts`.
 
----
+### 9.1 Mobile cinematic composition (approved, Phase 6F)
+
+On portrait screens, each chapter opens as a composed establishing shot instead of a mid-flight view under the text. Implemented in `src/content/cameraPath.ts`, `src/engine/cameraPath.ts`, `src/engine/cameraTimeline.ts`, `src/engine/useScrollTracking.ts`, `src/scenes/StageCanvas.tsx` and `src/styles/layout.css`, using only existing tokens, geometry, materials and draw calls.
+
+- **When it applies:** on viewports narrower than 64rem in portrait. A portrait factor blends it in smoothly: full at an aspect ratio of 0.75 or narrower, none at 1.
+  - Landscape phones, tablets in landscape and desktop keep the desktop camera exactly, because at factor 0 the desktop poses and section progress are returned unchanged.
+  - A resize or orientation change re-measures the timeline.
+- **Portrait camera poses:** each chapter has its own establishing orbit (distance, pitch, yaw and target offset) and its own depth-fade window, so its scene sits in the clear window of the opening with the woven thread in frame.
+
+  | Chapter      | Distance | Pitch | Yaw  | Depth fade (world units: near-in start, near-in end, far-out start, far-out end) |
+  | ------------ | -------- | ----- | ---- | -------------------------------------------------------------------------------- |
+  | Penang       | 7.5      | 0.36  | 0.35 | 3.2, 5, 9, 14.3                                                                  |
+  | Perak        | 8        | 0.35  | 0.9  | 4, 6, 9.6, 15.2                                                                  |
+  | Kuala Lumpur | 8        | 0.42  | 0.8  | 4, 6, 9.6, 15.2                                                                  |
+
+  Penang's tighter fade window keeps the knot from dissolving at the closer distance. The hero and epilogue poses are the desktop ones.
+
+- **Earlier arrival:** ScrollTrigger is still the only source of scroll progress. On portrait screens, a separate camera progress maps the reading line (the middle of the viewport) to the camera through a piecewise-linear timeline.
+  - The camera reaches each chapter's pose as its opening fills the screen, which is also where a chapter link lands. With section progress alone, that point came one and a half to two and a half screens later.
+  - On phones the hero's pose is held only until the page starts, so the flight to Penang spans the hero.
+- **Hold during discoveries:** the camera holds each chapter's pose through the introduction, the heritage discoveries and the early beats. The hold lasts until half way through the chapter, or until the discoveries have been read if that is later (`holdUntil: 0.5`). The camera then flies on in the rest of the chapter.
+  - The camera is still a continuous function of the scroll position. Nothing is pinned, timed or added to the page, and native scrolling is unchanged.
+  - Phone flights are therefore shorter. At 390×844, Hero → Penang / Penang → Perak / Perak → Kuala Lumpur go from 2,082 / 3,277 / 3,324px to 1,046 / 1,744 / 2,075px.
+- **Responsive opening and scene window:** from 20rem to under 64rem in portrait (`(20rem <= width < 64rem) and (max-aspect-ratio: 1 / 1)`), the chapter opening becomes a full-screen grid.
+  - The grid is the chapter title, a clear scene window (`clamp(10rem, 34svh, 22rem)`, then the remaining space), the introduction and the provisional note.
+  - Its height is the small viewport, less the header, the bottom chapter bar and the safe area.
+  - Directional text washes in `--scrim-color` protect the title above the window and the introduction below it.
+  - The window between the title and the introduction is 193px at 320×568, 218px at 360×640, 287px at 390×844, 331–409px at 430×932 and 470–502px at 768×1024.
+  - There is no sideways scroll at any width.
+- **Fallbacks:**
+  - _No WebGL (or a failed Stage):_ the layout applies only when the Stage is not in its fallback state (`:root:not(:has(.stage[data-state='fallback']))`), so no empty window is left. The opening keeps its ordinary 32px gap, and the desktop camera code is not involved.
+  - _No `:has()` support:_ the ordinary opening is used.
+  - _Reduced motion:_ the composed opening and the portrait poses apply. The camera follows section progress discretely, jumping to each chapter's composed pose instead of flying.
+  - _200% text:_ the breakpoints are in rem, so a phone at 200% text falls below 20rem and keeps the ordinary opening. Its gap scales to 64px, with nothing clipped or hidden.
+  - _Landscape and desktop:_ the ordinary 32px gap.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
