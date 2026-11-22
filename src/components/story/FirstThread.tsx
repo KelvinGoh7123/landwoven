@@ -1,4 +1,4 @@
-import { FIRST_THREAD, KNOT, LEAVE, VIEW_H, VIEW_W } from './firstThread.ts';
+import { FIRST_THREAD, KNOT, LEAVE, LEAVE_HOLD, VIEW_H, VIEW_W } from './firstThread.ts';
 
 /**
  * "The First Thread": three strands, one under each destination name, gather at a knot
@@ -31,6 +31,7 @@ export function FirstThread() {
           x2={LEAVE.to}
         >
           <stop offset="0" className="first-thread__stop" />
+          <stop offset={LEAVE_HOLD} className="first-thread__stop first-thread__stop--hold" />
           <stop offset="1" className="first-thread__stop first-thread__stop--clear" />
         </linearGradient>
       </defs>
@@ -50,6 +51,12 @@ export function FirstThread() {
           />
         ))}
       </g>
+      {/*
+        One travelling highlight along the woven thread, played once at the end of the
+        opening sequence (and handed on to the 3D thread on wide screens). At rest it is
+        invisible.
+      */}
+      <path className="first-thread__glint" d={FIRST_THREAD.core} pathLength={1} />
       {/* The first knot, drawn like the chapter knots: a small diamond. */}
       <path
         className="first-thread__knot"

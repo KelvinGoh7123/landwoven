@@ -53,11 +53,29 @@ export const KNOT_DEPTHS = { penang: -10, perak: -22, 'kuala-lumpur': -34 } as c
 
 export const THREAD_DEPTH = { start: 8, end: -48 } as const;
 
+/**
+ * The thread's meander, shared by threadPoint and the thread shader (Phase 6I.2, which
+ * rebuilds the plies on the GPU to taper them where the hero's SVG thread hands over):
+ * x = sin(z·x1 + x1Phase)·x1Amp + sin(z·x2)·x2Amp, y = y0 + sin(z·y1 + y1Phase)·y1Amp.
+ */
+export const THREAD_WEAVE = {
+  x1: 0.21,
+  x1Phase: 0.4,
+  x1Amp: 1.5,
+  x2: 0.53,
+  x2Amp: 0.35,
+  y0: -1.6,
+  y1: 0.17,
+  y1Phase: 1.1,
+  y1Amp: 0.35,
+} as const;
+
 /** The thread's centre line at depth z: two layered sine weaves read as hand-drawn, not mechanical. */
 export function threadPoint(z: number): Vec3 {
+  const w = THREAD_WEAVE;
   return [
-    Math.sin(z * 0.21 + 0.4) * 1.5 + Math.sin(z * 0.53) * 0.35,
-    -1.6 + Math.sin(z * 0.17 + 1.1) * 0.35,
+    Math.sin(z * w.x1 + w.x1Phase) * w.x1Amp + Math.sin(z * w.x2) * w.x2Amp,
+    w.y0 + Math.sin(z * w.y1 + w.y1Phase) * w.y1Amp,
     z,
   ];
 }
@@ -84,9 +102,21 @@ export const THRESHOLD = {
    * On portrait screens (Phase 6H) it is gone by 1.1 (`portraitOut`, blended in by the
    * portrait factor). There the Stage is hidden until the Penang palette, so only the
    * arcade's exit would ever be seen, crossing the Penang numeral and title; now the
-   * street is clear when the Stage fades in. The desktop entrance is unchanged.
+   * street is clear when the Stage fades in.
+   *
+   * On desktop (Phase 6I.2) the entrance is later (`desktopIn`, blended out by the
+   * portrait factor): the 3D thread now stays joined to the hero's SVG thread over the
+   * first part of the scroll, so the first arches wait until that handover has let go,
+   * clear of the chapter rail. It is complete by 0.9, which every desktop reaches by 0.75
+   * of a screen of scroll, so the journey from there on is unchanged; the portrait timing
+   * is unchanged.
    */
-  visible: { in: [0.55, 0.85], out: [1.15, 1.42], portraitOut: [0.95, 1.1] },
+  visible: {
+    in: [0.55, 0.85],
+    desktopIn: [0.72, 0.9],
+    out: [1.15, 1.42],
+    portraitOut: [0.95, 1.1],
+  },
 } as const;
 
 /**

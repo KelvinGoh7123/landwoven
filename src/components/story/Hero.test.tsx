@@ -5,7 +5,18 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../App.tsx';
-import { FIRST_THREAD, KNOT, LEAVE, STRAND_X, VIEW_H, VIEW_W } from './firstThread.ts';
+import { OPENING_STAGE } from '../../content/opening.ts';
+import {
+  FIRST_THREAD,
+  KNOT,
+  LEAVE,
+  LEAVE_HOLD,
+  plyAmplitude,
+  STRAND_X,
+  VIEW_H,
+  VIEW_W,
+  weavePoint,
+} from './firstThread.ts';
 import { Hero } from './Hero.tsx';
 
 const heroRegion = () => screen.getByRole('region', { name: 'Landwoven.' });
@@ -49,6 +60,24 @@ describe('Hero', () => {
     );
     expect([...focusable].map((el) => el.textContent)).toEqual(['Explore the Stories']);
   });
+
+  it('draws one glint along the woven thread, and holds the fade for the 3D handover (6I.2)', () => {
+    render(<Hero />);
+    const art = heroRegion().querySelector('svg.first-thread') as SVGSVGElement;
+    // A single static path along the centre line, shown only by the opening sequence.
+    const glints = art.querySelectorAll('.first-thread__glint');
+    expect(glints).toHaveLength(1);
+    expect(glints[0]).toHaveAttribute('d', FIRST_THREAD.core);
+    expect(glints[0]).toHaveAttribute('pathLength', '1');
+    // The leaving fade gains a stop part-way, between the opaque and the clear stops.
+    const stops = [...art.querySelectorAll('#first-thread-leave stop')];
+    expect(stops.map((stop) => stop.getAttribute('offset'))).toEqual([
+      '0',
+      String(LEAVE_HOLD),
+      '1',
+    ]);
+    expect(stops[1]).toHaveClass('first-thread__stop--hold');
+  });
 });
 
 describe('First Thread geometry', () => {
@@ -86,5 +115,19 @@ describe('First Thread geometry', () => {
     // The fade is complete by the end of the line, so nothing reaches the 3D thread itself.
     expect(LEAVE.from).toBeLessThan(LEAVE.to);
     expect(LEAVE.to).toBeLessThanOrEqual(end[0]);
+  });
+
+  it('joins the 3D thread where the woven thread already rises along it, within its fade (6I.2)', () => {
+    const t = OPENING_STAGE.anchor.t;
+    const [x, y] = weavePoint(t);
+    // Inside the held part of the fade, before it is clear.
+    expect(x).toBeGreaterThan(LEAVE.from + (LEAVE.to - LEAVE.from) * LEAVE_HOLD);
+    expect(x).toBeLessThan(LEAVE.to);
+    // Rising towards the lower right's 3D thread (screen y decreases), not still falling.
+    const [, yAfter] = weavePoint(t + 0.01);
+    expect(yAfter).toBeLessThan(y);
+    expect(weavePoint(1)).toEqual([VIEW_W + 20, 248]);
+    // The plies have fully opened out there.
+    expect(plyAmplitude(t)).toBeGreaterThan(plyAmplitude(0));
   });
 });

@@ -20,13 +20,14 @@ const firstChapter = volume01.chapters[0];
  *
  * On arrival it can play a short, one-time opening sequence (openingSequence.ts; the
  * choreography is CSS, layout.css): `data-opening="play"` starts it, and it is removed
- * when the last strand finishes drawing, so the sequence never replays.
+ * when its last animation (the glint along the woven thread) ends, so the sequence never
+ * replays.
  */
 export function Hero() {
   const [playing, setPlaying] = useState(shouldPlayOpening);
   const section = useRef<HTMLElement>(null);
 
-  // Ends with the last strand, or at once if motion is reduced part-way (cancelled).
+  // Ends with the glint, or at once if motion is reduced part-way (cancelled).
   useEffect(() => {
     const element = section.current;
     if (!playing || !element) return;

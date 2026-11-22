@@ -60,6 +60,18 @@ describe('Hero opening trigger', () => {
     expect(hero()).not.toHaveAttribute('data-opening');
   });
 
+  it('ends with the glint along the woven thread, its one and only final element (6I.2)', () => {
+    expect(OPENING_FINAL_ANIMATION).toBe('opening-glint');
+    expect(OPENING_FINAL_CLASS).toBe('first-thread__glint');
+    render(createElement(Hero));
+    expect(hero().querySelectorAll(`.${OPENING_FINAL_CLASS}`)).toHaveLength(1);
+    // A ply finishing drawing no longer ends it; the glint does.
+    end(hero().querySelector('.first-thread__ply--2') as Element, 'opening-draw');
+    expect(hero()).toHaveAttribute('data-opening', 'play');
+    end(hero().querySelector(`.${OPENING_FINAL_CLASS}`) as Element, OPENING_FINAL_ANIMATION);
+    expect(hero()).not.toHaveAttribute('data-opening');
+  });
+
   it('ends at once if its animations are cancelled (motion reduced part-way)', () => {
     render(createElement(Hero));
     end(hero().querySelector('.hero__tagline') as Element, 'opening-rise', 'animationcancel');

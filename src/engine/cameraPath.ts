@@ -199,14 +199,19 @@ export function sceneVisibility(scene: SceneWindow, state: SceneState): number {
 
 /**
  * Opacity of the hero → Penang threshold arcade at a camera progress (0 to 1). On
- * portrait screens (`composition`) it is gone before the Stage appears there. Always 0
+ * desktop it enters later (THRESHOLD.visible.desktopIn); on portrait screens
+ * (`composition`) it keeps its earlier entrance and is gone before the Stage appears. Always 0
  * in discrete (reduced-motion) mode, where the camera only holds section poses.
  */
 export function thresholdVisibility(progress: number, discrete = false, composition = 0): number {
   if (discrete || !Number.isFinite(progress)) return 0;
-  const { in: fadeIn, out, portraitOut } = THRESHOLD.visible;
+  const { in: fadeIn, desktopIn, out, portraitOut } = THRESHOLD.visible;
   return (
-    ramp(progress, fadeIn[0], fadeIn[1]) *
+    ramp(
+      progress,
+      lerp(desktopIn[0], fadeIn[0], composition),
+      lerp(desktopIn[1], fadeIn[1], composition),
+    ) *
     (1 -
       ramp(
         progress,

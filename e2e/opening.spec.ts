@@ -40,6 +40,65 @@ for (const { name, viewport } of [
   });
 }
 
+/*
+ * The gold full stop's landing (Phase 6I.2) never moves the layout: while the opening
+ * plays, the wordmark keeps one line with its full stop, and nothing below it moves,
+ * at every width (1024 is where the wordmark is a little wider than its column).
+ */
+for (const viewport of [
+  { width: 1024, height: 768 },
+  { width: 1000, height: 768 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+  { width: 320, height: 568 },
+]) {
+  test(`${viewport.width}px: the full stop lands without moving the opening`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    // Layout boxes only (offsets ignore the opening's transforms: its rises and the scale).
+    const layout = () =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        const el = (selector: string) => document.querySelector(selector) as HTMLElement;
+        const top = (selector: string) => {
+          let y = 0;
+          for (
+            let node: HTMLElement | null = el(selector);
+            node;
+            node = node.offsetParent as HTMLElement | null
+          )
+            y += node.offsetTop;
+          return y;
+        };
+        const title = el('.hero__title');
+        return {
+          title: [title.offsetWidth, title.offsetHeight],
+          // On the wordmark's one line: the full stop's middle within the title's box
+          // (an inline span and an inline-block measure their boxes differently).
+          stopOnLine: (() => {
+            const stop = el('.hero__title .text-thread-gold');
+            const middle =
+              top('.hero__title .text-thread-gold') - top('.hero__title') + stop.offsetHeight / 2;
+            return middle > 0 && middle < title.offsetHeight;
+          })(),
+          tagline: top('.hero__tagline'),
+          volume: top('.hero__volume'),
+          artwork: el('.hero__weave').getBoundingClientRect().height,
+          cta: top('.hero__begin'),
+        };
+      });
+    await openStory(page);
+    const hero = page.locator('section.hero');
+    await expect(hero).toHaveAttribute('data-opening', 'play');
+    const playing = await layout();
+    await expect(hero).toHaveAttribute('data-opening', 'play');
+    await expect(hero).not.toHaveAttribute('data-opening', /./, { timeout: 8000 });
+    const settled = await layout();
+    // One line throughout: the wordmark's box and everything below it stay put.
+    expect(playing).toEqual(settled);
+  });
+}
+
 test('the call to explore is a plain link: hash, focus, palette and history', async ({ page }) => {
   await openStory(page);
   const art = page.locator('svg.first-thread');
@@ -76,6 +135,8 @@ test.describe('mobile (390px)', () => {
     // Only the hero's own strand artwork is visible in the opening.
     expect(await stageOpacity()).toBe(0);
     await expect(page.locator('svg.first-thread')).toBeVisible();
+    // No join on phones (Phase 6I.2): the woven thread keeps its own fade.
+    await expect(page.locator('svg.first-thread')).not.toHaveAttribute('data-joined');
 
     await page.getByRole('link', { name: 'Explore the Stories' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
@@ -84,15 +145,14 @@ test.describe('mobile (390px)', () => {
 });
 
 /*
- * Wide screens (Phase 6, thread continuity): the hero's woven thread is the only thread on
- * the first screen; the 3D thread emerges as the hero scrolls away, runs through the
- * chapters, and yields to the epilogue's Woven Memory motif as it rises into view (so it
- * never runs beside the closing knot or the footer), returning on the way back. Both
- * handovers follow the scroll position (CSS scroll-driven animations).
+ * Wide screens (Phase 6, thread continuity): on the first screen the 3D thread continues
+ * the hero's woven thread from its joining point (Phase 6I.2), runs through the chapters,
+ * and yields to the epilogue's Woven Memory motif as it rises into view (so it never runs
+ * beside the closing knot or the footer), returning on the way back, and is there again
+ * at the top. The epilogue handover follows the scroll position (CSS scroll-driven
+ * animations).
  */
-test('1440px: the 3D thread takes over from the opening and yields to the epilogue', async ({
-  page,
-}) => {
+test('1440px: the 3D thread continues the opening and yields to the epilogue', async ({ page }) => {
   await openStory(page);
   await expect(page.getByTestId('stage')).toHaveAttribute('data-state', 'ready');
   const canvasOpacity = () =>
@@ -105,9 +165,14 @@ test('1440px: the 3D thread takes over from the opening and yields to the epilog
         document.querySelector(selector)!.scrollIntoView({ behavior: 'instant', block }),
       [selector, block] as const,
     );
-  await expect.poll(canvasOpacity).toBe(0);
+  // On the hero: the 3D thread is shown, joined to the woven thread (Phase 6I.2).
+  await expect.poll(canvasOpacity).toBe(1);
+  const art = page.locator('svg.first-thread');
+  await expect(art).toHaveAttribute('data-joined');
 
   await scrollToEl('#penang', 'start');
+  // Let go once the hero has scrolled away: the woven thread's own fade again.
+  await expect(art).not.toHaveAttribute('data-joined');
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
   await expect.poll(canvasOpacity).toBe(1);
 
@@ -126,7 +191,49 @@ test('1440px: the 3D thread takes over from the opening and yields to the epilog
   await expect.poll(canvasOpacity).toBe(1);
 
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  await expect.poll(canvasOpacity).toBe(0);
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'opening');
+  await expect.poll(canvasOpacity).toBe(1);
+  await expect(art).toHaveAttribute('data-joined');
+});
+
+/*
+ * The signature opening on the Stage (Phase 6I.2) is finite and never in the way: the
+ * call to explore works while it plays, and once it has played the Stage draws nothing
+ * until the page moves.
+ */
+test('1440px: the opening is usable while it plays, then the Stage goes idle', async ({ page }) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { __draws: number };
+    counter.__draws = 0;
+    const proto = WebGL2RenderingContext.prototype;
+    for (const name of ['drawElements', 'drawArrays'] as const) {
+      const draw = proto[name] as (...args: unknown[]) => void;
+      Object.defineProperty(proto, name, {
+        value(this: WebGL2RenderingContext, ...args: unknown[]) {
+          counter.__draws += 1;
+          return draw.apply(this, args);
+        },
+      });
+    }
+  });
+  const draws = () => page.evaluate(() => (window as unknown as { __draws: number }).__draws);
+
+  await openStory(page);
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-state', 'ready');
+  // The opening plays (about 4.3s on the Stage); after it, nothing is drawn while still.
+  await page.waitForTimeout(5000);
+  await expect(page.locator('section.hero')).not.toHaveAttribute('data-opening');
+  const settled = await draws();
+  expect(settled).toBeGreaterThan(0);
+  await page.waitForTimeout(1500);
+  expect(await draws()).toBe(settled);
+
+  // A fresh visit: the call to explore works at once, while the opening is still playing.
+  await openStory(page);
+  await expect(page.locator('section.hero')).toHaveAttribute('data-opening', 'play');
+  await page.getByRole('link', { name: 'Explore the Stories' }).click();
+  await expect(page).toHaveURL(/#penang$/);
+  await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
 });
 
 test('opening → Penang: header and page background change in step at every frame', async ({

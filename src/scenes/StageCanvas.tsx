@@ -11,6 +11,10 @@
  * Light: ChapterLights and ChapterBackdrop (Phase 6I.1) follow the chapter worlds'
  * visibility, and fall back to the original lights whenever no world is visible.
  *
+ * The opening (Phase 6I.2, threadOpening.ts): on wide screens the hero's SVG thread is
+ * handed to this thread at one joining point; the thread draws on from it once, with one
+ * travelling glint, then the Stage renders on demand again.
+ *
  * Depth: the thread fades out with distance from the camera (and very close to it) in
  * the fragment shader, so the far thread dissolves into whichever chapter palette is
  * behind the transparent canvas instead of converging behind the headings. Colours come
@@ -41,7 +45,8 @@ import {
 } from '../engine/cameraPath.ts';
 import type { QualitySettings } from '../engine/quality.ts';
 import { scrollStore } from '../engine/scrollStore.ts';
-import { colors } from '../styles/tokens.ts';
+import { colors, durations } from '../styles/tokens.ts';
+import { shouldPlayOpening } from '../components/story/openingSequence.ts';
 import { ChapterBackdrop, ChapterLights } from './ChapterAtmosphere.tsx';
 import {
   createOpacityUniform,
@@ -49,6 +54,23 @@ import {
   type FadeUniform,
   type OpacityUniform,
 } from './stageMaterials.ts';
+import {
+  createThreadOpeningUniforms,
+  FREE,
+  handoverAt,
+  measureJoin,
+  shouldDrawOn,
+  startOpeningDriver,
+  withThreadOpening,
+  type ThreadOpeningUniforms,
+} from './threadOpening.ts';
+
+/** Wide screens: the Stage shows on the hero and takes over the hero's SVG thread. */
+const WIDE_QUERY = '(width >= 64rem)';
+const isWide = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches;
+/** The free thread, hidden (narrowing on the hero: see CameraRig). */
+const HIDDEN_ON_HERO = { ...FREE, show: 0 };
 
 /** Chapter lighting and atmosphere (Phase 6I.1), in the order of their visibilities. */
 const ATMOSPHERES = [PENANG_ATMOSPHERE, PERAK_ATMOSPHERE, KL_ATMOSPHERE] as const;
@@ -93,7 +115,15 @@ function plyCurve(phase: number) {
   return new CatmullRomCurve3(points, false, 'centripetal');
 }
 
-function Thread({ fade, detail }: { fade: FadeUniform; detail: QualitySettings }) {
+function Thread({
+  fade,
+  opening,
+  detail,
+}: {
+  fade: FadeUniform;
+  opening: ThreadOpeningUniforms;
+  detail: QualitySettings;
+}) {
   const plies = useMemo(
     () =>
       Array.from({ length: BRAID.strands }, (_, index) =>
@@ -112,7 +142,23 @@ function Thread({ fade, detail }: { fade: FadeUniform; detail: QualitySettings }
       })),
     [],
   );
-  const onBeforeCompile = useMemo(() => withFade(fade), [fade]);
+  // The distance fade, then the opening (each ply tapers around its own centre line).
+  const compile = useMemo(() => {
+    const faded = withFade(fade);
+    const forPly = (phase: number | null) => {
+      const opened = withThreadOpening(opening, phase);
+      return (shader: Parameters<typeof faded>[0]) => {
+        faded(shader);
+        opened(shader);
+      };
+    };
+    return {
+      plies: Array.from({ length: BRAID.strands }, (_, index) =>
+        forPly((index / BRAID.strands) * Math.PI * 2),
+      ),
+      knot: forPly(null),
+    };
+  }, [fade, opening]);
 
   return (
     <group>
@@ -131,7 +177,7 @@ function Thread({ fade, detail }: { fade: FadeUniform; detail: QualitySettings }
               roughness={0.45}
               metalness={0.15}
               transparent
-              onBeforeCompile={onBeforeCompile}
+              onBeforeCompile={compile.plies[index]!}
             />
           </mesh>
         );
@@ -148,7 +194,7 @@ function Thread({ fade, detail }: { fade: FadeUniform; detail: QualitySettings }
             roughness={0.4}
             metalness={0.15}
             transparent
-            onBeforeCompile={onBeforeCompile}
+            onBeforeCompile={compile.knot}
           />
         </mesh>
       ))}
@@ -244,6 +290,7 @@ function CameraRig({
   penang,
   perak,
   kl,
+  opening,
 }: {
   reducedMotion: boolean;
   fade: FadeUniform;
@@ -251,16 +298,41 @@ function CameraRig({
   penang: OpacityUniform;
   perak: OpacityUniform;
   kl: OpacityUniform;
+  opening: ThreadOpeningUniforms;
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const invalidate = useThree((state) => state.invalidate);
   const framedSize = useRef('');
+  const size = useRef({ width: 0, height: 0 });
 
   const reapply = useRef<() => void>(() => {});
 
   useLayoutEffect(() => {
     let lastKey = '';
-    const apply = () => {
+    // Narrowing from a wide screen on the hero (a rotation, a resized window): the hero
+    // hides the Stage below 64rem with a fade (layout.css), so while that fade runs the
+    // thread is not shown, rather than seen re-posing across the hero.
+    let wasWide = isWide();
+    let narrowedAt = Number.NEGATIVE_INFINITY;
+    let restore = 0;
+    let shownJoined = false;
+    /** The lens: framing for the aspect, plus the opening's shift onto the SVG thread. */
+    const frame = (dx = 0, dy = 0) => {
+      const { width, height } = size.current;
+      if (height === 0) return;
+      const { fov, shiftX, shiftY } = frameForAspect(width / height, viewportComposition());
+      camera.fov = fov;
+      // A negative offset moves the rendered window left/up, so the subject moves right/down.
+      camera.setViewOffset(
+        width,
+        height,
+        -shiftX * width - dx,
+        -shiftY * height - dy,
+        width,
+        height,
+      );
+    };
+    const apply = (force = false) => {
       // Reduced motion follows the section (no flights); otherwise the camera timeline,
       // which on portrait screens reaches each chapter as it opens (cameraTimeline.ts).
       const section = scrollStore.getProgress();
@@ -284,12 +356,47 @@ function CameraRig({
         perakVisibility(state, reducedMotion),
         klVisibility(state, reducedMotion),
       ] as const;
-      const key = `${pose.key}@${composition}|${visibility.map((v) => v.toFixed(4)).join()}`;
-      if (key === lastKey) return;
+      // The opening (Phase 6I.2): on wide screens, while the hero is in view, the thread
+      // joins the SVG thread, which moves with the page.
+      const scrolled = window.scrollY / Math.max(1, window.innerHeight);
+      const wide = isWide();
+      if (wasWide && !wide) {
+        narrowedAt = performance.now();
+        window.clearTimeout(restore);
+        restore = window.setTimeout(() => apply(true), durations.cinematic);
+      }
+      wasWide = wide;
+      const narrowing =
+        performance.now() - narrowedAt < durations.cinematic &&
+        document.documentElement.dataset.palette === 'opening';
+      const handover = wide ? handoverAt(scrolled) : narrowing ? HIDDEN_ON_HERO : FREE;
+      const { hold } = handover;
+      const free = hold === 0 && handover.show === 1;
+      const key = `${pose.key}@${composition}|${visibility.map((v) => v.toFixed(4)).join()}|${
+        free ? 'free' : window.scrollY
+      }`;
+      if (key === lastKey && !force) return;
       lastKey = key;
       camera.position.set(...pose.position);
       camera.lookAt(...pose.target);
       fade.value.set(...pose.fade);
+      frame();
+      const artwork = hold > 0 ? document.querySelector('svg.first-thread') : null;
+      const join = artwork ? measureJoin(camera, size.current, artwork) : null;
+      if (join) {
+        opening.joinZ.value = join.joinZ;
+        frame(join.dx * hold, join.dy * hold);
+      }
+      opening.join.value = hold;
+      opening.show.value = handover.show;
+      // The SVG thread holds its fade for the join only while the joined thread is seen.
+      const joined = hold > 0 && handover.show > 0.5;
+      if (joined !== shownJoined) {
+        shownJoined = joined;
+        document.querySelector('svg.first-thread')?.toggleAttribute('data-joined', joined);
+      }
+      fade.value.z *= handover.far;
+      fade.value.w *= handover.far;
       threshold.set(visibility[0]);
       penang.set(visibility[1]);
       perak.set(visibility[2]);
@@ -297,31 +404,61 @@ function CameraRig({
       invalidate();
     };
     apply();
-    reapply.current = apply;
-    return scrollStore.subscribeProgress(apply);
-  }, [camera, invalidate, reducedMotion, fade, threshold, penang, perak, kl]);
+    reapply.current = () => apply(true);
+    // The hero's layout can move the SVG thread without a scroll or resize (web fonts).
+    const hero = document.querySelector('.hero__opening');
+    const observer =
+      hero && typeof ResizeObserver === 'function' ? new ResizeObserver(() => apply(true)) : null;
+    if (hero) observer?.observe(hero);
+    const unsubscribe = scrollStore.subscribeProgress(apply);
+    return () => {
+      window.clearTimeout(restore);
+      document.querySelector('svg.first-thread')?.removeAttribute('data-joined');
+      observer?.disconnect();
+      unsubscribe();
+    };
+  }, [camera, invalidate, reducedMotion, fade, threshold, penang, perak, kl, opening]);
 
   useFrame((state) => {
-    const { size } = state;
-    const key = `${size.width}x${size.height}`;
-    if (key === framedSize.current || size.height === 0) return;
+    const { width, height } = state.size;
+    const key = `${width}x${height}`;
+    if (key === framedSize.current || height === 0) return;
     framedSize.current = key;
-    // A new aspect may also change the pose (portrait establishing compositions).
+    size.current = { width, height };
+    // A new size changes the framing, may change the pose (portrait establishing
+    // compositions) and moves the hero's SVG thread.
     reapply.current();
-    const { fov, shiftX, shiftY } = frameForAspect(size.width / size.height, viewportComposition());
-    const lens = state.camera as PerspectiveCamera;
-    lens.fov = fov;
-    // A negative offset moves the rendered window left/up, so the subject moves right/down.
-    lens.setViewOffset(
-      size.width,
-      size.height,
-      -shiftX * size.width,
-      -shiftY * size.height,
-      size.width,
-      size.height,
-    );
   });
 
+  return null;
+}
+
+/**
+ * Plays the opening's draw-on and glint once on arrival (threadOpening.ts); otherwise, or
+ * when motion is reduced part-way, the thread is simply drawn whole.
+ */
+function OpeningDriver({
+  opening,
+  reducedMotion,
+}: {
+  opening: ThreadOpeningUniforms;
+  reducedMotion: boolean;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  const decided = useRef<boolean | null>(null);
+  useEffect(() => {
+    // Decided once, as the Stage first mounts: a later Motion change only ever ends it.
+    decided.current ??= shouldDrawOn({
+      sequence: shouldPlayOpening(),
+      reducedMotion,
+      wide: isWide(),
+      scrollY: window.scrollY,
+      now: performance.now(),
+    });
+    const play = decided.current && !reducedMotion;
+    if (!play) decided.current = false;
+    return startOpeningDriver(opening, invalidate, play);
+  }, [opening, invalidate, reducedMotion]);
   return null;
 }
 
@@ -332,6 +469,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
   const perak = useMemo(() => createOpacityUniform(), []);
   const kl = useMemo(() => createOpacityUniform(), []);
   const worlds = useMemo(() => [penang, perak, kl], [penang, perak, kl]);
+  const opening = useMemo(() => createThreadOpeningUniforms(), []);
 
   return (
     <Canvas
@@ -366,8 +504,10 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
         penang={penang}
         perak={perak}
         kl={kl}
+        opening={opening}
       />
-      <Thread fade={fade} detail={quality} />
+      <OpeningDriver opening={opening} reducedMotion={reducedMotion} />
+      <Thread fade={fade} opening={opening} detail={quality} />
       <Threshold fade={fade} opacity={threshold} detail={quality} />
       <Suspense fallback={null}>
         <PenangStreet fade={fade} opacity={penang} detail={quality} />

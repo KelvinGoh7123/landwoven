@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cameraPoses, FRAMING, portraitCameraPoses } from '../content/cameraPath.ts';
+import {
+  cameraPoses,
+  FRAMING,
+  portraitCameraPoses,
+  THRESHOLD,
+  threadPoint,
+} from '../content/cameraPath.ts';
 import {
   frameForAspect,
   klVisibility,
@@ -107,11 +113,35 @@ describe('sampleCamera', () => {
 /** Section and camera progress together, as on desktop before the layout is measured. */
 const at = (p: number) => ({ camera: p, section: p });
 
+describe('threadPoint', () => {
+  it('keeps the thread’s meander (its constants are now shared with the thread shader)', () => {
+    for (const z of [8, 0, -1, -10, -22, -34, -48]) {
+      const [x, y] = threadPoint(z);
+      expect(x).toBeCloseTo(Math.sin(z * 0.21 + 0.4) * 1.5 + Math.sin(z * 0.53) * 0.35, 12);
+      expect(y).toBeCloseTo(-1.6 + Math.sin(z * 0.17 + 1.1) * 0.35, 12);
+    }
+  });
+});
+
 describe('scene visibility', () => {
   it('keeps the desktop threshold entrance, and ends it early on portrait screens', () => {
     expect(thresholdVisibility(1.1, false, 0)).toBe(1);
     expect(thresholdVisibility(1.1, false, 1)).toBe(0);
     expect(thresholdVisibility(0.85, false, 1)).toBe(1);
+  });
+
+  it('enters later on desktop, after the opening handover, and is unchanged from 0.9 (6I.2)', () => {
+    const [start, end] = THRESHOLD.visible.desktopIn;
+    // Not before the handover has let go (about 0.45 of a screen: progress 0.66–0.72).
+    expect(thresholdVisibility(0.7, false, 0)).toBe(0);
+    expect(start).toBeGreaterThanOrEqual(0.7);
+    // Whole by 0.9, which every desktop reaches by 0.75 of a screen: the journey from there
+    // on is unchanged.
+    expect(end).toBeLessThanOrEqual(0.9);
+    for (const p of [0.9, 0.95, 1, 1.1]) expect(thresholdVisibility(p, false, 0)).toBe(1);
+    // Portrait screens keep their own entrance exactly.
+    expect(thresholdVisibility(0.7, false, 1)).toBeCloseTo(0.5);
+    expect(THRESHOLD.visible.in).toEqual([0.55, 0.85]);
   });
 
   it('shows the Penang street from the threshold crossing until the way to Perak', () => {

@@ -435,10 +435,10 @@
    * - Tablets and phones (below 64rem): the camera's views would run the 3D thread (or the
    *   static fallback wave) straight through the hero's strand artwork and the epilogue's
    *   memories, so the Stage stays out of sight in both sections.
-   * - Wider screens, the opening: the 3D thread takes over from the hero's woven thread
-   *   (firstThread.ts; the scroll-driven handover below). The static fallback wave does not:
-   *   without WebGL there is no 3D thread to hand over to, and the wave would cross the
-   *   woven thread.
+   * - Wider screens, the opening (Phase 6I.2): the 3D thread is on the first screen, joined
+   *   to the end of the hero's woven thread (threadOpening.ts), so it stays. The static
+   *   fallback wave does not: without WebGL there is no 3D thread to hand over to, and the
+   *   wave would cross the woven thread.
    * - Wider screens, the epilogue (Phase 6): the 3D thread gives way to the Woven Memory
    *   motif (the scroll-driven handover below; otherwise it fades out as the epilogue becomes
    *   the current section), so the 3D line never runs beside the closing knot, the colophon
@@ -474,16 +474,12 @@
   /*
    * Wider screens, where scroll-driven animations are supported: the handovers follow the
    * scroll itself (so they scrub and reverse with it) rather than a timed fade.
-   * - Opening: the hero's woven thread is the only thread on the first screen. The 3D
-   *   thread emerges from the dark lower right as the hero scrolls away and the braid
-   *   leaves the view, never as a second line beside it.
    * - Epilogue: the 3D thread stays through the epilogue's title and yields only as the
    *   Woven Memory motif rises into its place, so the thread is handed on, not dropped,
    *   and is gone before the two could cross.
-   * Each applies only within its section, and both are already complete at the section's
-   * edge, so nothing jumps when the palette changes. They change opacity only, so the opening
-   * handover also applies under reduced motion; the epilogue's does not, because there the
-   * camera jumps straight to its overview, and the instant handover above stays.
+   * It applies only within its section and is already complete at the section's edge, so
+   * nothing jumps when the palette changes. It does not apply under reduced motion, because
+   * there the camera jumps straight to its overview, and the instant handover above stays.
    * - Colophon: the desktop chapter rail recedes as the colophon rises into view, so the
    *   close reads as a page of its own, and returns on scrolling back up. Once faded it is
    *   also hidden (out of the Tab order); the header's chapter links stay, and a focused
@@ -492,11 +488,7 @@
    */
   @supports (animation-timeline: view()) {
     :root {
-      timeline-scope: --opening, --memories, --colophon;
-    }
-
-    .hero {
-      view-timeline: --opening block;
+      timeline-scope: --memories, --colophon;
     }
 
     .epilogue__memories {
@@ -508,24 +500,12 @@
     }
 
     @media (width >= 64rem) {
-      :root[data-palette='opening'] .stage[data-state='ready'] .stage__canvas,
       :root[data-palette='epilogue']:not([data-motion='reduced'])
         .stage[data-state='ready']
         .stage__canvas {
         animation-duration: auto;
         animation-timing-function: linear;
         animation-fill-mode: both;
-      }
-
-      :root[data-palette='opening'] .stage[data-state='ready'] .stage__canvas {
-        animation-name: stage-emerge;
-        animation-timeline: --opening;
-        animation-range: exit 0% exit 35%;
-      }
-
-      :root[data-palette='epilogue']:not([data-motion='reduced'])
-        .stage[data-state='ready']
-        .stage__canvas {
         animation-name: stage-yield;
         animation-timeline: --memories;
         animation-range: cover 10vh cover 40vh;
@@ -553,15 +533,6 @@
     to {
       visibility: hidden;
       opacity: 0;
-    }
-  }
-
-  @keyframes stage-emerge {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
     }
   }
 
@@ -751,6 +722,28 @@
     stop-opacity: 0;
   }
 
+  /* On the straight fade (firstThread.ts, LEAVE_HOLD), so the fade is unchanged. */
+  .first-thread__stop--hold {
+    stop-opacity: 0.4;
+    transition: stop-opacity var(--dur-base) var(--ease-out-silk);
+  }
+
+  /*
+   * While the 3D thread is joined to it (Phase 6I.2: wide screens, set by the Stage,
+   * threadOpening.ts), the woven thread stays whole up to the joining point and fades
+   * only across it, where the 3D thread fades in; otherwise its fade is unchanged.
+   */
+  .first-thread[data-joined] .first-thread__stop--hold {
+    stop-opacity: 1;
+  }
+
+  /* The travelling glint: a short bright dash, invisible at rest (the opening sequence). */
+  .first-thread .first-thread__glint {
+    stroke: var(--thread-gold-bright);
+    stroke-width: 2.4px;
+    opacity: 0;
+  }
+
   .first-thread__strands path {
     stroke: url(#first-thread-rise);
     stroke-width: 1px;
@@ -825,7 +818,7 @@
    * The opening sequence (Phase 6, signature hero motion): a one-time entrance of about
    * 1.5s, with overlapping movements rather than a queue. Hero.tsx sets
    * `data-opening="play"` only on arrival at the opening with motion allowed, and removes
-   * it when the last ply finishes, so it never replays.
+   * it when the glint finishes, so it never replays.
    *
    *   0ms    wordmark: a soft left-to-right unveil and a slight rise (900ms)
    *   160ms  tagline, then volume at 280ms: fade and 10px rise (800ms)
@@ -834,6 +827,10 @@
    *   560ms  call to explore: fade and 6px rise (700ms); usable from the first frame
    *   880ms  the knot gathers the strands (400ms)
    *   920ms  the three plies draw out of the knot towards the 3D thread, 40ms apart (560ms)
+   *   880ms  the wordmark's gold full stop lands with the knot (400ms)
+   *   1900ms one glint runs along the woven thread (800ms); the last animation
+   *   On wide screens the 3D thread draws on from the joining point (1350–2650ms) and
+   *   carries the glint on (2650–4300ms): threadOpening.ts, content/opening.ts.
    *
    * Every keyframe animates from a hidden or offset state to the element's natural style
    * (fill-mode `backwards`), so nothing is held hidden once it ends, and without
@@ -894,9 +891,34 @@
     animation: opening-draw 560ms var(--opening-silk) 960ms backwards;
   }
 
-  /* The final animation: Hero.tsx ends the sequence when it finishes (openingSequence.ts). */
   .hero[data-opening='play'] .first-thread__ply--2 {
     animation: opening-draw 560ms var(--opening-silk) 1000ms backwards;
+  }
+
+  /*
+   * The wordmark's gold full stop lands with the knot (Phase 6I.2). It is an inline-block
+   * while it plays (so it can scale), and an atomic inline adds a line-break opportunity
+   * before it: with no wrapping in the title, the word and its full stop keep their one
+   * line and their final width from the first frame (the wordmark may be a little wider
+   * than its column, as it is at rest).
+   */
+  .hero[data-opening='play'] .hero__title {
+    white-space: nowrap;
+  }
+
+  .hero[data-opening='play'] .hero__title .text-thread-gold {
+    display: inline-block;
+    animation: opening-knot var(--dur-base) var(--opening-silk) 880ms backwards;
+  }
+
+  /*
+   * The final animation (Phase 6I.2): one glint runs from the knot along the woven thread;
+   * on wide screens the 3D thread carries it on (threadOpening.ts, from 2650ms). Hero.tsx
+   * ends the sequence when it finishes (openingSequence.ts).
+   */
+  .hero[data-opening='play'] .first-thread__glint {
+    stroke-dasharray: 0.07 2;
+    animation: opening-glint 800ms cubic-bezier(0.45, 0, 0.25, 1) 1900ms both;
   }
 
   .hero[data-opening='play'] .hero__begin {
@@ -965,6 +987,23 @@
     }
     to {
       stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes opening-glint {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 0.07;
+    }
+    15% {
+      opacity: 0.95;
+    }
+    75% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -0.97;
     }
   }
 

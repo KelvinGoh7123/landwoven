@@ -47,6 +47,14 @@ const WEAVE: readonly [Point, Point, Point, Point] = [
  */
 export const LEAVE = { from: VIEW_W - 90, to: VIEW_W + 10 } as const;
 
+/**
+ * A stop part-way through that fade (Phase 6I.2), at `offset` of it. Its opacity is set in
+ * CSS: on narrow screens it lies on the straight fade (so the fade is unchanged), and on
+ * wide screens, where the 3D thread takes over at the joining point, the woven thread
+ * stays whole up to it and fades only across the join (layout.css).
+ */
+export const LEAVE_HOLD = 0.6;
+
 const TWISTS = 4.5;
 /** Ply offset from the centre line, growing slightly as the thread comes closer. */
 const PLY_NEAR = 5.5;
@@ -122,6 +130,19 @@ function ply(index: number, samples = 96): string {
   }
   return smoothPath(points);
 }
+
+/** A point on the woven thread's centre line, `t` from the knot (0) to its end (1). */
+export function weavePoint(t: number): Point {
+  return cubic(WEAVE, t);
+}
+
+/** How far each ply swings from that centre line at `t` (user units), once opened out. */
+export function plyAmplitude(t: number): number {
+  return PLY_NEAR + (PLY_FAR - PLY_NEAR) * t;
+}
+
+/** The widest ply's stroke, in CSS px (layout.css: `.first-thread__ply--0`). */
+export const PLY_STROKE_PX = 1.6;
 
 export interface FirstThreadPaths {
   /** One per destination, left to right. */

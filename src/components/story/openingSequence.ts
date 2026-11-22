@@ -15,9 +15,9 @@ import { MOTION_STORAGE_KEY, REDUCED_MOTION_QUERY } from '../../app/MotionPrefer
 import { readStorage } from '../../lib/storage.ts';
 import { TOP_ID } from '../../lib/hashNavigation.ts';
 
-/** The final animation of the sequence: the last ply of the woven thread. */
-export const OPENING_FINAL_ANIMATION = 'opening-draw';
-export const OPENING_FINAL_CLASS = 'first-thread__ply--2';
+/** The final animation of the sequence: the glint along the woven thread (Phase 6I.2). */
+export const OPENING_FINAL_ANIMATION = 'opening-glint';
+export const OPENING_FINAL_CLASS = 'first-thread__glint';
 
 export function decideOpening({
   hash,
