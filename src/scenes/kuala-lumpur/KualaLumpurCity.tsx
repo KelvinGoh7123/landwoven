@@ -63,6 +63,7 @@ export default function KualaLumpurCity({
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
   const { houseDetail, towerDetail, groundSegments, treeSides, surfaceDetail } = detail.kualaLumpur;
+  const { cinematicRim } = detail;
 
   const city = useMemo(() => {
     const { geometry } = buildCity({ houseDetail, towerDetail, groundSegments, treeSides });
@@ -79,7 +80,7 @@ export default function KualaLumpurCity({
       // only the nearest surface.
       forceSinglePass: true,
     });
-    material.defines = { KL_DETAIL: surfaceDetail };
+    material.defines = { KL_DETAIL: surfaceDetail, CINEMATIC_RIM: cinematicRim ? 1 : 0 };
     material.onBeforeCompile = (shader) => {
       withCitySurfaces(shader);
       fade(shader);
@@ -108,7 +109,7 @@ export default function KualaLumpurCity({
         depth.dispose();
       },
     };
-  }, [houseDetail, towerDetail, groundSegments, treeSides, surfaceDetail, opacity]);
+  }, [houseDetail, towerDetail, groundSegments, treeSides, surfaceDetail, cinematicRim, opacity]);
 
   useEffect(() => () => city.dispose(), [city]);
   // The chunk arrives after the first frames; draw once it is in the scene.

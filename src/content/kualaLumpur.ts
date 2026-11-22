@@ -100,8 +100,11 @@ export interface TreeSpec {
 export const KL_CITY = {
   /** Ground level, below the thread (which runs at y ≈ -1.25 at the knot). */
   groundY: -1.95,
-  /** Like Penang and Perak, a soft silhouette that stays quieter than the thread. */
-  opacity: 0.55,
+  /**
+   * Like Penang and Perak, a soft silhouette that stays quieter than the thread; denser
+   * since Phase 6I.1, so the village and the skyline separate as forms.
+   */
+  opacity: 0.72,
   /** Its own distance window from the camera: near dissolve, and the far horizon. */
   depth: { near: [0.6, 2.4], far: [26, 40] },
   /** The village ground: an irregular patch that fades into the night at its edges. */

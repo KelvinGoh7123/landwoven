@@ -64,6 +64,7 @@ export default function PerakLandscape({
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
   const { ridgeSegmentsPerUnit, ridgeRows, towerSides, towerRings, surfaceDetail } = detail.perak;
+  const { cinematicRim } = detail;
 
   const landscape = useMemo(() => {
     const { geometry } = buildLandscape({
@@ -87,7 +88,7 @@ export default function PerakLandscape({
       // would only double the draw calls.
       forceSinglePass: true,
     });
-    material.defines = { PERAK_DETAIL: surfaceDetail };
+    material.defines = { PERAK_DETAIL: surfaceDetail, CINEMATIC_RIM: cinematicRim ? 1 : 0 };
     material.onBeforeCompile = (shader) => {
       withLandscapeSurfaces(shader);
       fade(shader);
@@ -114,7 +115,15 @@ export default function PerakLandscape({
         depth.dispose();
       },
     };
-  }, [ridgeSegmentsPerUnit, ridgeRows, towerSides, towerRings, surfaceDetail, opacity]);
+  }, [
+    ridgeSegmentsPerUnit,
+    ridgeRows,
+    towerSides,
+    towerRings,
+    surfaceDetail,
+    cinematicRim,
+    opacity,
+  ]);
 
   useEffect(() => () => landscape.dispose(), [landscape]);
   // The chunk arrives after the first frames; draw once it is in the scene.

@@ -22,7 +22,10 @@
  *   ahead of the alpha fade, so far ridges step back in paler layers rather than vanish;
  *   the river is only partly hazed (all tiers);
  * - cooler, darker low ground on the valley floor (standard and high);
- * - haze that settles low in the valley and thins over high crests (high).
+ * - haze that settles low in the valley and thins over high crests (high);
+ * - cinematic lighting (Phase 6I.1, stageMaterials.ts cinematicGrade): a warm key over a
+ *   deep jade fill, a stronger key on the bare limestone, a light green mist in the
+ *   valley and a gentle jade fog (all tiers), and a faint rim (standard and high).
  *
  * `PERAK_DETAIL` (1 low, 2 standard, 3 high) adds layers; every tier shows the same
  * forms. Fine patterns fade out by their size on screen (`fwidth`), so they never
@@ -30,8 +33,10 @@
  * position and the camera: no time, no animation, identical scrolling either way.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { PERAK_ATMOSPHERE } from '../../content/atmosphere.ts';
 import { PERAK_LANDSCAPE, type ToneMix } from '../../content/perak.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
+import { cinematicGrade } from '../stageMaterials.ts';
 
 /** Surface kinds, stored in the first component of `aSurface`. */
 export const SURFACE = { ridge: 0, tower: 1, river: 2 } as const;
@@ -171,6 +176,7 @@ const lightingBody = /* glsl */ `{
 #endif
   haze *= ${glsl(A.hazeAmount)} * (pkKind > 1.5 ? ${glsl(A.riverHaze)} : 1.0);
   outgoingLight = mix(outgoingLight, PK_HAZE, clamp(haze, 0.0, 1.0));
+${cinematicGrade(PERAK_ATMOSPHERE.grade, { world: 'pkP', normal: 'worldNormal', height: 'height', selected: 'pkBare' })}
 }
 #include <opaque_fragment>`;
 

@@ -24,14 +24,23 @@
  * - aerial depth: colour eases towards the dusk sky with distance, inside the existing
  *   depth-fade window, so distant façades soften before they dissolve (all tiers);
  * - heritage features (Step 3.4): the feature chosen in the DOM panel is gently lifted,
- *   decorative only.
+ *   decorative only;
+ * - cinematic lighting (Phase 6I.1, stageMaterials.ts cinematicGrade): an ochre key over
+ *   an indigo fill, fog and a low ground haze (all tiers), and a faint rim (standard
+ *   and high).
  * Everything depends only on geometry and the camera, so it is identical scrolling
  * forwards or backwards.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { PENANG_ATMOSPHERE } from '../../content/atmosphere.ts';
 import { PENANG_STREET } from '../../content/penang.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
-import { withFade, type FadeUniform, type OpacityUniform } from '../stageMaterials.ts';
+import {
+  cinematicGrade,
+  withFade,
+  type FadeUniform,
+  type OpacityUniform,
+} from '../stageMaterials.ts';
 
 export const SURFACE = { plaster: 0, louvre: 1, boards: 2, tile: 3, floor: 4 } as const;
 export type Surface = (typeof SURFACE)[keyof typeof SURFACE];
@@ -211,6 +220,7 @@ const lightingBody = /* glsl */ `{
   float viewDistance = length(vViewPosition);
   float haze = smoothstep(uFade.y, mix(uFade.z, uFade.w, 0.5), viewDistance);
   outgoingLight = mix(outgoingLight, STREET_SKY * ${glslFloat(LIGHT.skyLevel)}, haze * ${glslFloat(LIGHT.haze)});
+${cinematicGrade(PENANG_ATMOSPHERE.grade, { world: 'p', normal: 'n', height: 'height', selected: '0.0' })}
 }
 #include <opaque_fragment>`;
 

@@ -30,13 +30,24 @@ describe('selectQualityTier', () => {
 });
 
 describe('QUALITY settings', () => {
-  it('keeps the high tier at the detail shipped before tiers existed', () => {
+  it('keeps the high tier at the geometry detail shipped before tiers existed', () => {
     expect(QUALITY.high).toMatchObject({
-      dprCap: 1.5,
       thread: { segmentsPerSample: 2, radialSegments: 5 },
       knot: { tubularSegments: 96, radialSegments: 6 },
       arch: { tubularSegments: 120, radialSegments: 4 },
     });
+  });
+
+  it('caps pixel density at 1 / 1.25 / 1.25 (high lowered from 1.5 in Phase 6I.1)', () => {
+    expect(QUALITY.low.dprCap).toBe(1);
+    expect(QUALITY.standard.dprCap).toBe(1.25);
+    expect(QUALITY.high.dprCap).toBe(1.25);
+  });
+
+  it('limits the cinematic rim to the standard and high tiers (Phase 6I.1)', () => {
+    expect(QUALITY.low.cinematicRim).toBe(false);
+    expect(QUALITY.standard.cinematicRim).toBe(true);
+    expect(QUALITY.high.cinematicRim).toBe(true);
   });
 
   it('never increases cost from high to standard to low, and keeps every part renderable', () => {

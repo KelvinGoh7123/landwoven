@@ -389,6 +389,7 @@ export default function PenangStreet({
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
   const { shutterLeaves, facadeDetail, streetDetail } = detail.penang;
+  const { cinematicRim } = detail;
   // Mirrors the heritage feature open in the DOM panel (a scalar uniform, set on change).
   const feature = useMemo(() => createOpacityUniform(featureHighlight(featureStore.get())), []);
 
@@ -406,7 +407,10 @@ export default function PenangStreet({
     material.onBeforeCompile = streetSurfaces(fade, opacity, feature);
     // Lighting detail follows the tier's façade detail: a compile-time define, so the
     // tiers differ only in shader work, never in passes.
-    material.defines = { STREET_LIGHTING: streetDetail ? 2 : facadeDetail ? 1 : 0 };
+    material.defines = {
+      STREET_LIGHTING: streetDetail ? 2 : facadeDetail ? 1 : 0,
+      CINEMATIC_RIM: cinematicRim ? 1 : 0,
+    };
     // Writes depth only where the street is substantially visible, so faded-out parts
     // never hide the thread. Transparent, so it sorts after the thread.
     const depth = new MeshLambertMaterial({
@@ -426,7 +430,7 @@ export default function PenangStreet({
         depth.dispose();
       },
     };
-  }, [shutterLeaves, facadeDetail, streetDetail, fade, opacity, feature]);
+  }, [shutterLeaves, facadeDetail, streetDetail, cinematicRim, fade, opacity, feature]);
 
   useEffect(
     () => () => {

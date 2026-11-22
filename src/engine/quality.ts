@@ -25,6 +25,12 @@ export const DEFAULT_TIER: QualityTier = 'standard';
 export interface QualitySettings {
   /** Upper bound for the canvas device-pixel ratio (the lower bound is always 1). */
   dprCap: number;
+  /**
+   * Cinematic lighting (Phase 6I.1): every tier gets the same chapter light rig, grade,
+   * fog, mist and backdrop; the faint rim on silhouettes is standard and high only.
+   * A compile-time define, so tiers differ only in shader work, never in passes.
+   */
+  cinematicRim: boolean;
   /** Woven thread: tube segments per curve sample, and sides around each ply. */
   thread: { segmentsPerSample: number; radialSegments: number };
   /** Chapter knots (torus knot): segments along and around the tube. */
@@ -81,12 +87,16 @@ export interface QualitySettings {
 }
 
 /**
- * Initial values, not measured thresholds. `high` is exactly the detail shipped before
+ * Initial values, not measured thresholds. `high` keeps the geometry detail shipped before
  * tiers existed; lower tiers trade smoothness of the curves and pixel density, never
- * parts of the scene.
+ * parts of the scene. Since Phase 6I.1 `high` shares the standard tier's DPR cap (1.25,
+ * was 1.5): the cinematic lighting's fill cost left no frame headroom at 1.5 on an
+ * integrated GPU, and the loss of sharpness is marginal (only the finest lines, seen at
+ * 1:1). `high` still differs from `standard` in geometry and surface detail.
  */
 export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
   low: {
+    cinematicRim: false,
     dprCap: 1,
     thread: { segmentsPerSample: 1, radialSegments: 4 },
     knot: { tubularSegments: 48, radialSegments: 4 },
@@ -108,6 +118,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     },
   },
   standard: {
+    cinematicRim: true,
     dprCap: 1.25,
     thread: { segmentsPerSample: 1.5, radialSegments: 5 },
     knot: { tubularSegments: 72, radialSegments: 6 },
@@ -129,7 +140,8 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     },
   },
   high: {
-    dprCap: 1.5,
+    cinematicRim: true,
+    dprCap: 1.25,
     thread: { segmentsPerSample: 2, radialSegments: 5 },
     knot: { tubularSegments: 96, radialSegments: 6 },
     arch: { tubularSegments: 120, radialSegments: 4 },

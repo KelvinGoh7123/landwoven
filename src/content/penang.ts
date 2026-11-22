@@ -81,8 +81,9 @@ export const PENANG_STREET = {
   /**
    * The street is a soft silhouette, never solid: it dissolves into whichever chapter
    * palette is behind the canvas, like the far thread, and stays quieter than the thread.
+   * Denser since Phase 6I.1, so the amber façades read as material against the indigo.
    */
-  opacity: 0.62,
+  opacity: 0.76,
   /**
    * Lime-wash plaster colours of the period, mixed from palette tokens: light indigo
    * blue, aged white, ochre and white. Muted, never saturated; each unit also gets a

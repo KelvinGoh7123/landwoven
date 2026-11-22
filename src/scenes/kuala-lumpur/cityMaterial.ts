@@ -35,16 +35,21 @@
  *   softens while the village stays clear (all tiers);
  * - the village darkens softly towards the ground under raised floors, and each tower
  *   differs slightly in tone (standard and high);
- * - haze that gathers low between the towers and thins with height (high).
+ * - haze that gathers low between the towers and thins with height (high);
+ * - cinematic lighting (Phase 6I.1, stageMaterials.ts cinematicGrade): a warm tungsten
+ *   key on the houses, a cool glass key and deeper shade on the towers, distance fog and
+ *   a low haze (all tiers), and a faint cool rim (standard and high).
  *
  * Everything depends only on the geometry and the camera: no time, no animation, the
  * same frame for the same scroll position in either direction. No noise lookups are used
  * by the grade.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { KL_ATMOSPHERE } from '../../content/atmosphere.ts';
 import { KL_CITY } from '../../content/kualaLumpur.ts';
 import type { ToneMix } from '../../content/perak.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
+import { cinematicGrade } from '../stageMaterials.ts';
 import { ROLE, SURFACE } from './city.ts';
 
 const S = KL_CITY.surface;
@@ -298,6 +303,7 @@ const lightingBody = () => /* glsl */ `{
   haze *= mix(1.15, 0.85, smoothstep(0.0, 6.0, height));
 #endif
   outgoingLight = mix(outgoingLight, KL_HAZE, clamp(haze * ${glsl(L.hazeAmount)}, 0.0, 1.0));
+${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal', height: 'height', selected: 'klTower ? 1.0 : 0.0' })}
 }
 #include <opaque_fragment>`;
 

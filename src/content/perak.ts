@@ -87,8 +87,9 @@ export const PERAK_LANDSCAPE = {
    * Like the Penang street, the landscape is a soft silhouette that dissolves into the
    * Perak palette behind the canvas and stays quieter than the thread; it is a little more
    * present than the Penang street (Phase 6), because its jade and limestone are darker.
+   * Denser since Phase 6I.1, so the forest and the limestone read as solid forms.
    */
-  opacity: 0.68,
+  opacity: 0.8,
   /**
    * Its own distance window from the camera, wider than the thread's: [start, end] of the
    * near dissolve (so nothing fills the lens on the way in) and of the far horizon.

@@ -8,6 +8,9 @@
  * itself: the frame loop is "demand", so a frame is drawn only when the camera pose
  * changes (or on resize).
  *
+ * Light: ChapterLights and ChapterBackdrop (Phase 6I.1) follow the chapter worlds'
+ * visibility, and fall back to the original lights whenever no world is visible.
+ *
  * Depth: the thread fades out with distance from the camera (and very close to it) in
  * the fragment shader, so the far thread dissolves into whichever chapter palette is
  * behind the transparent canvas instead of converging behind the headings. Colours come
@@ -24,6 +27,7 @@ import {
   type Group,
   type PerspectiveCamera,
 } from 'three';
+import { KL_ATMOSPHERE, PENANG_ATMOSPHERE, PERAK_ATMOSPHERE } from '../content/atmosphere.ts';
 import { BRAID, KNOT_DEPTHS, THREAD_DEPTH, THRESHOLD, threadPoint } from '../content/cameraPath.ts';
 import {
   frameForAspect,
@@ -38,12 +42,16 @@ import {
 import type { QualitySettings } from '../engine/quality.ts';
 import { scrollStore } from '../engine/scrollStore.ts';
 import { colors } from '../styles/tokens.ts';
+import { ChapterBackdrop, ChapterLights } from './ChapterAtmosphere.tsx';
 import {
   createOpacityUniform,
   withFade,
   type FadeUniform,
   type OpacityUniform,
 } from './stageMaterials.ts';
+
+/** Chapter lighting and atmosphere (Phase 6I.1), in the order of their visibilities. */
+const ATMOSPHERES = [PENANG_ATMOSPHERE, PERAK_ATMOSPHERE, KL_ATMOSPHERE] as const;
 
 // Chapter environments are their own chunks, loaded once the stage is up.
 const PenangStreet = lazy(() => import('./penang/PenangStreet.tsx'));
@@ -323,6 +331,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
   const penang = useMemo(() => createOpacityUniform(), []);
   const perak = useMemo(() => createOpacityUniform(), []);
   const kl = useMemo(() => createOpacityUniform(), []);
+  const worlds = useMemo(() => [penang, perak, kl], [penang, perak, kl]);
 
   return (
     <Canvas
@@ -348,8 +357,8 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
         onReady();
       }}
     >
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 6, 4]} intensity={1.4} />
+      <ChapterLights chapters={ATMOSPHERES} visibility={worlds} />
+      <ChapterBackdrop chapters={ATMOSPHERES} visibility={worlds} />
       <CameraRig
         reducedMotion={reducedMotion}
         fade={fade}
