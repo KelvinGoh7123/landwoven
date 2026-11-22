@@ -313,7 +313,7 @@ Every documentary photograph is shown as a museum exhibit (`DocumentaryPlate.tsx
 | Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass |
 | Signature motion | Lantern sway, water ripples         | Drifting valley mist                                                                                 | Not yet decided (no river)               |
 
-Between chapters, the worlds hand over through the gold thread (§9.2).
+Between chapters, the worlds hand over through the gold thread (§9.2). Since Phase 6I.1 each chapter also has its own light rig, fog, mist and backdrop (§9.3), on top of the per-chapter grades above.
 
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Perak limestone (Phase 6):** the limestone towers are the defining feature of the valley.
@@ -386,6 +386,32 @@ Between chapters, the worlds hand over through the gold thread: _the outgoing wo
 - **Continuity:** visibility is a pure function of the scroll position and layout. Forward, reverse and rapid scrolling, chapter links, Back/Forward, resizing and orientation changes all land on the same frame.
 - **Fallbacks:** reduced motion still shows one world per section with discrete poses. No WebGL is unaffected.
 - **Cost:** while both neighbouring worlds are below the draw threshold, their draw calls are skipped. From Penang to Kuala Lumpur that is about 9–11% fewer draw calls.
+
+### 9.3 Cinematic lighting and atmosphere (approved, Phase 6I.1)
+
+Each chapter has its own atmospheric identity within one restrained art direction: approach B ("cinematic lighting with controlled fog") of the three compared in Phase 6I.1, chosen over refined lights only (too subtle to read) and theatrical museum lighting (heavy, darkened the frame edges on phones, off-brand). Implemented in `src/content/atmosphere.ts` (all values, design tokens only), `src/scenes/stageMaterials.ts` (`cinematicGrade`, `blendLights`), `src/scenes/ChapterAtmosphere.tsx` and the three chapter materials.
+
+|                     | Penang: _The Streets of Memory_                                     | Perak: _The Echoes of Time_                                                                          | Kuala Lumpur: _Between Two Worlds_                                          |
+| ------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Key                 | Ochre (`--pg-ochre`) from the open end of the street; amber façades | Warm `--pk-shaft` from the right; the bare limestone takes a stronger key (×1.36) over a darker fill | Warm `--kl-tungsten` on the kampung houses; cool `--kl-glass` on the towers |
+| Fill / shade        | Muted `--pg-indigo`                                                 | Deep `--pk-jade`                                                                                     | Glass blue; deeper on the towers                                            |
+| Fog                 | Into indigo (toward `--pg-sea`), dissolving the far street          | Gentle jade fog (toward `--pk-cave`) that keeps the far ridges green                                 | Night lifted toward glass; pushes the skyline back from the village         |
+| Low mist / haze     | Ground haze, indigo with a trace of ochre                           | Light green mist in the valley (jade toward limestone, lifted)                                       | Low cool haze between the towers                                            |
+| Backdrop glow       | Ochre–terracotta behind the street; softer on portrait screens      | Faint pond–shaft glow                                                                                | Cool city glow behind the skyline                                           |
+| Environment opacity | 0.76 (was 0.62)                                                     | 0.80 (was 0.68)                                                                                      | 0.72 (was 0.55)                                                             |
+
+- **Light rig:** still one ambient and one directional light. Their colour, intensity and direction blend each chapter's rig by that world's visibility; whenever no world is visible (the hero, the threshold arcade, the §9.2 thread-only moments, the epilogue) they are exactly the original lights (ambient 0.7, directional 1.4 from [3, 6, 4]), so the thread and the arcade are lit as before.
+- **Grade:** appended to each chapter's own shader grade, before the output: a key-to-fill ratio in the chapter's colours, a faint rim on silhouettes facing the key, distance fog and low mist. It depends only on geometry and the camera (no time, no textures), so scrolling either way lands on the same frame.
+- **Backdrop:** one shared full-screen quad behind everything: a soft chapter-coloured glow and a gentle edge falloff in the chapter's own darker colour (never ink, so no dark boxes appear around the scene on phones). It follows the chapters' visibility and is not drawn while no world is visible.
+- **Approved refinements** (over the prototype):
+  1. **Penang:** the backdrop glow is softer on portrait screens (strength 0.12, desktop 0.20), so the street no longer reads greyish on phones; the warm architectural lighting is unchanged.
+  2. **Perak:** a greener, lighter valley mist and a gentler fog, keeping the far ranges green; limestone definition unchanged.
+  3. **Kuala Lumpur:** stronger warm light on the traditional houses (more tungsten in their key, less blue in their fill); the cool skyline unchanged.
+- **Tuning note:** ACES tone mapping and the translucent environments compress brightness (gain) changes almost completely; adjust the tint amount (hue) instead, and confirm every change with a before/after pixel comparison.
+- **Quality tiers:** every tier renders the same rig, grade, fog, mist and backdrop. The rim is standard and high only (`QualitySettings.cinematicRim`, a compile-time define, so tiers differ in shader work, never passes). The high tier's DPR cap is 1.25, like standard (it was 1.5); high keeps its greater geometry and surface detail.
+- **Readability:** no text falls below WCAG AA; the existing text washes carry the contrast (tightest 6.27:1, 6.17:1 before).
+- **Preserved:** §9.2 transitions (thread-only moments pixel-identical), camera, geometry, photography, layout, typography, reduced motion (discrete poses, only the light differs) and the no-WebGL fallback (identical).
+- **Cost:** no extra lights, shadow maps, textures or post-processing. One extra draw call per frame while a world is visible (about 15% more over the journey); the grade adds a few smoothsteps and a `pow` per fragment. Nothing renders while the page is still.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
