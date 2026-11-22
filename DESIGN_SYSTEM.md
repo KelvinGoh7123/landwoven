@@ -415,7 +415,7 @@ Each chapter has its own atmospheric identity within one restrained art directio
 
 ## 10. Signature opening and epilogue (Phase 6)
 
-The journey opens and closes on the same dark ink ground, so the gold thread reads as light from the first screen to the last. This section records what is implemented (`src/components/story/Hero.tsx`, `FirstThread.tsx`, `firstThread.ts`, `Epilogue.tsx`, `WovenMemory.tsx`, `wovenMemory.ts`, `src/styles/layout.css`). It uses only the existing tokens.
+The journey opens and closes on the same dark ink ground, so the gold thread reads as light from the first screen to the last. This section records what is implemented (`src/components/story/Hero.tsx`, `FirstThread.tsx`, `firstThread.ts`, `Epilogue.tsx`, `WovenMemory.tsx`, `wovenMemory.ts`, `src/styles/layout.css`, and for the 3D side of the opening `src/content/opening.ts` and `src/scenes/threadOpening.ts`). It uses only the existing tokens.
 
 ### 10.1 Palette
 
@@ -433,25 +433,43 @@ The journey opens and closes on the same dark ink ground, so the gold thread rea
 
 ### 10.2.1 The opening sequence (approved)
 
-On arrival, the opening plays a one-time entrance of about 1.5 seconds. Its movements overlap rather than queue, and every value is set in `layout.css` (the "opening sequence" block).
+On arrival, the opening plays a one-time entrance: the text and artwork settle within about 1.5 seconds, and the sequence ends with the glint at about 2.7 seconds (on desktop the 3D thread carries the glint on to about 4.3 seconds, §10.2.2). Its movements overlap rather than queue, and every value is set in `layout.css` (the "opening sequence" block).
 
-| Starts     | Element                  | Motion                                                                              | Duration, easing         |
-| ---------- | ------------------------ | ----------------------------------------------------------------------------------- | ------------------------ |
-| 0ms        | Wordmark                 | Left-to-right mask unveil (a 40–60% soft edge), fade, rise 0.12em                   | 900ms, `--ease-out-silk` |
-| 160ms      | Tagline                  | Fade, rise 10px                                                                     | `--dur-slow`, silk       |
-| 280ms      | Volume                   | Fade, rise 10px                                                                     | `--dur-slow`, silk       |
-| 300ms      | Destination names        | Fade                                                                                | 600ms, silk              |
-| 300–420ms  | The three strands        | Draw down from their names (stroke dash), 60ms apart                                | 700ms, `--ease-weave`    |
-| 560ms      | Call to explore          | Fade, rise 6px                                                                      | 700ms, silk              |
-| 880ms      | Knot                     | Fade, scale from 0.4                                                                | `--dur-base`, silk       |
-| 920–1000ms | Core and the three plies | Draw out of the knot towards the 3D thread, 40ms apart; the last ply ends at ~1.56s | 560ms, silk              |
+| Starts     | Element                   | Motion                                                                              | Duration, easing                        |
+| ---------- | ------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------- |
+| 0ms        | Wordmark                  | Left-to-right mask unveil (a 40–60% soft edge), fade, rise 0.12em                   | 900ms, `--ease-out-silk`                |
+| 160ms      | Tagline                   | Fade, rise 10px                                                                     | `--dur-slow`, silk                      |
+| 280ms      | Volume                    | Fade, rise 10px                                                                     | `--dur-slow`, silk                      |
+| 300ms      | Destination names         | Fade                                                                                | 600ms, silk                             |
+| 300–420ms  | The three strands         | Draw down from their names (stroke dash), 60ms apart                                | 700ms, `--ease-weave`                   |
+| 560ms      | Call to explore           | Fade, rise 6px                                                                      | 700ms, silk                             |
+| 880ms      | Knot                      | Fade, scale from 0.4                                                                | `--dur-base`, silk                      |
+| 880ms      | Wordmark's gold full stop | Fade, scale from 0.4, in step with the knot (Phase 6I.2)                            | `--dur-base`, silk                      |
+| 920–1000ms | Core and the three plies  | Draw out of the knot towards the 3D thread, 40ms apart; the last ply ends at ~1.56s | 560ms, silk                             |
+| 1900ms     | Glint                     | One short bright dash travels once along the braid's centre line (Phase 6I.2)       | 800ms, `cubic-bezier(0.45, 0, 0.25, 1)` |
 
-- **Playback:** only on arrival at the opening (no hash, `#` or `#hero`), with motion allowed; the saved Motion choice wins over the system preference. `Hero.tsx` sets `data-opening="play"` on first render and removes it when the last ply's animation ends, or as soon as any animation is cancelled. It never replays: returning to the opening, "Return to the Beginning", Back/Forward and Motion toggles leave the opening complete.
+- **Playback:** only on arrival at the opening (no hash, `#` or `#hero`), with motion allowed; the saved Motion choice wins over the system preference. `Hero.tsx` sets `data-opening="play"` on first render and removes it when the glint's animation ends (`OPENING_FINAL_ANIMATION`; before Phase 6I.2, the last ply's), or as soon as any animation is cancelled. It never replays: returning to the opening, "Return to the Beginning", Back/Forward and Motion toggles leave the opening complete.
 - **Reduced motion, deep links and no JavaScript:** the opening is complete from the first frame. Reducing motion part-way stops the sequence at once, fully shown.
 - **Natural end state:** every keyframe animates from a hidden or offset state to the element's own style, so once the attribute is removed nothing changes. Without animation support everything is simply shown.
 - **Fonts:** text is never held for the web fonts. The sequence runs on the metric-matched fallbacks (`fonts.css`) when they have not arrived.
 - **Call to explore:** in place and clickable from the first frame. Focus or hover shows it in full at once (an `!important` override, which does not restart the animation).
-- **Cost:** opacity, transform, a mask and stroke dash offsets only. There is no layout change, timer or idle animation, and the 3D Stage is untouched.
+- **Cost:** opacity, transform, a mask and stroke dash offsets only. There is no layout change, timer or idle animation. On desktop the 3D Stage plays its own finite part of the opening (§10.2.2).
+- **No layout change, including the full stop (Phase 6I.2 correction):** the full stop is an `inline-block` while it animates (so it can scale), and an atomic inline adds a line-break opportunity before it. At 1024px, where the wordmark is already about 9px wider than its column at rest, this wrapped the full stop onto its own line for the whole sequence: the title doubled in height and pushed the tagline, volume, braid and call to explore down about 80px. The title is `white-space: nowrap` while the sequence plays, so the wordmark and its full stop keep one line and their final size from the first frame. `e2e/opening.spec.ts` checks at 1000, 1024, 1280, 1440, 390 and 320 that the wordmark's box, the full stop's line and the positions of everything below it are the same while the opening plays as after it; the 1024 case fails without the correction.
+
+### 10.2.2 The signature opening: "Living Thread" (approved, Phase 6I.2)
+
+The hero's woven SVG thread becomes the 3D thread: on desktop the two read as one continuous gold thread that leaves the first screen and carries the journey. Values live in `src/content/opening.ts`; the 3D side is `src/scenes/threadOpening.ts`, wired in `src/scenes/StageCanvas.tsx`.
+
+- **Direction:** two were prototyped. **A, "Living Thread"** (approved) continues the existing braid into the Stage with one glint. **B, "The Loom"** was rejected: its sequential strand drawing and untwisted braid replaced the approved opening sequence rather than continuing it, its weaving was visible only with WebGL on desktop (phones and no-WebGL would have kept nothing of it), and it added more motion to the first screen. Nothing of B is used.
+- **Join (desktop, 64rem and up, with WebGL):** the Stage shows on the hero. Its view is lens-shifted (`setViewOffset`) so that a point of the 3D thread lands exactly on the SVG braid's centre line near its exit (`anchor.t` 0.93, where both run upwards in the same direction), at the depth where the 3D braid is as wide on screen as the SVG braid (found by bisection). The joining point is measured from the artwork's live position, so it holds at every desktop width, while resizing and when web fonts move the layout (re-measured on scroll, resize and by a `ResizeObserver` on the hero). This removed the prototype's ~40px gap at 1024px.
+- **One thread at the join:** across it the 3D plies taper to the SVG's line weight (`taper` 0.38 over 1.6 units) and fade in from 80% opacity (`joinOpacity`), and the SVG braid holds its fade at full opacity up to the join (`LEAVE_HOLD`), only while the joined 3D thread is shown (`svg.first-thread[data-joined]`, set by the Stage). Elsewhere (phones, no WebGL, after the handover) the SVG fade is unchanged.
+- **Draw and glint (finite):** the 3D thread draws on from the join into depth (1.35–2.65s), after the SVG plies have drawn out of the knot; the glint then continues along it (2.65–4.3s, one band of extra emission). Then nothing animates.
+- **Scroll handover (desktop, in screens of scroll):** up to 0.25 the joined thread follows the braid and shortens (its far fade ×0.4), clear of the chapter rail; 0.26–0.42 it fades out; 0.42–0.46, unseen, the join lets go; 0.48–0.70 it re-emerges in its own framing together with the threshold arcade, with no snapping, separation or duplicated thread. From 0.7 of a screen the Stage is exactly as before, and from 0.75 the journey is pixel-identical to the §9.2 behaviour.
+- **Desktop arcade timing:** the threshold arcade's desktop fade-in moved to camera progress 0.72–0.9 (`THRESHOLD.visible.desktopIn`, blended by composition), so no archway appears early or crosses the chapter rail during the handover; it is complete by 0.75 of a screen at every desktop width. Portrait screens keep 0.55–0.85.
+- **Phones (below 64rem):** the SVG braid as before, with the glint and the gold full stop only; the Stage stays hidden on the hero (§10.7). Narrowing to below 64rem while on the hero (rotation, resizing) hides the 3D thread during the Stage's fade, so it is never seen re-posing across the artwork.
+- **Reduced motion, deep links, a page already scrolled, or a Stage ready after 8s:** no draw or glint; on desktop the joined 3D thread is simply whole. A Stage that is ready after its draw start but before 8s starts the draw at once. **No WebGL:** the SVG opening is identical to before.
+- **Interaction:** the opening never blocks: the call to explore, the chapter links and scrolling work from the first frame.
+- **Rendering cost:** demand rendering throughout. A driver waits on a timer until the draw, invalidates frames only from 1.35s to 4.3s and then stops for good; nothing renders while the page is still. No dependencies, post-processing, bloom or particles; DPR caps unchanged (1.0 / 1.25 / 1.25). Opening GPU p95 (warm, 1440×900 at DPR 2, Intel UHD, ANGLE D3D11): **13.7ms** at desktop standard and **14.9ms** at desktop high, within the 14–15ms budget. These are **single runs** per tier (memory-limited) and indicative only. Cold-start spikes (about 18–22ms maximum) are unchanged in kind; shader precompilation remains a separate open item.
 
 ### 10.3 The epilogue: "The Woven Memory"
 
@@ -487,11 +505,11 @@ On arrival, the opening plays a one-time entrance of about 1.5 seconds. Its move
 
 - **Tablets and phones (below 64rem):** while `data-palette` is set (the opening or the epilogue), the 3D canvas and the static fallback are hidden (opacity 0), because there the camera's views would run the thread straight through the artwork and the memories. They return over `--dur-cinematic` with `--ease-weave` as a chapter begins. Only visibility changes; the scene, camera and renderer carry on.
 - **Wider screens (from 64rem), where scroll-driven animations are supported:** the gold thread is handed over with the scroll, so the handover scrubs and reverses with it, and only the canvas's opacity changes.
-  - _Opening:_ the hero's woven `FirstThread` is the only thread on the first screen. The 3D canvas emerges as the hero scrolls away, over the first 35% of its exit (`stage-emerge` on the `--opening` view timeline, `exit 0%` to `exit 35%`).
+  - _Opening (Phase 6I.2):_ the 3D canvas is shown on the hero, its thread joined to the woven `FirstThread` (§10.2.2). The handover as the hero scrolls away follows the scroll in script; it replaced the earlier `stage-emerge` scroll-driven animation.
   - _Epilogue:_ the 3D thread stays through the epilogue's title and fades as the memories rise into view (`stage-yield` on the `--memories` view timeline, `cover 10vh` to `cover 40vh`), so it is gone before it could cross the `WovenMemory` motif. It stays hidden beside the closing knot, the colophon and the footer, and returns the same way on scrolling back into Kuala Lumpur.
   - Both handovers are complete at their section's edge, so nothing jumps when the palette changes.
-- **Wider screens without support (currently Firefox):** the canvas stays visible in the opening, so the 3D thread appears beside the woven thread on the first screen. In the epilogue it fades out over `--dur-cinematic` with `--ease-weave` once the epilogue becomes the current section. This fallback was accepted.
-- **Reduced motion:** transitions shorten to 0.01ms, so palette swaps and the Stage's return are effectively instant. The opening's scroll-linked handover still applies, because it changes opacity only and follows the reader's own scrolling. The epilogue's does not: the camera jumps straight to its overview, so the canvas is hidden as soon as the epilogue becomes the current section. The SVG motifs are static, so nothing else changes.
+- **Wider screens without scroll-driven animation support (currently Firefox):** the opening's join is scripted, so it applies there as well (not yet verified in Firefox). In the epilogue the canvas fades out over `--dur-cinematic` with `--ease-weave` once the epilogue becomes the current section. This fallback was accepted.
+- **Reduced motion:** transitions shorten to 0.01ms, so palette swaps and the Stage's return are effectively instant. The opening's join and its scroll handover still apply, because they follow the reader's own scrolling; the draw and glint do not play, and the joined thread is whole. The epilogue's does not: the camera jumps straight to its overview, so the canvas is hidden as soon as the epilogue becomes the current section. The SVG motifs are static, so nothing else changes.
 - **No WebGL:** the opening, the epilogue, their SVG motifs and the photographs are all HTML and SVG, so both sections are complete without WebGL. The Stage shows its static woven-thread fallback, which is hidden at every width while the opening or the epilogue is current (it would cross the woven thread, and there is no 3D thread to hand over to), and returns as a chapter begins.
 
 ### 10.8 Responsive and enlarged-text requirements

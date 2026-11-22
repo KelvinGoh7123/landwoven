@@ -131,6 +131,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - The thread loops and weaves (a songket-like over-and-under pattern) into a stylised outline of Peninsular Malaysia, while the camera pulls back from macro to an atlas view.
 - Three glowing knots mark Penang, Perak and Kuala Lumpur. Each knot is a link: hover or focus shows the chapter title, and click or Enter jumps to the chapter.
 - The display type is very large serif ("Threads of the Peninsula"), with a mono caption giving the coordinates.
+- _As implemented (Phase 6):_ the hero is the editorial opening "The First Thread" (DESIGN_SYSTEM.md §10.2), whose woven SVG braid continues into the 3D thread on desktop as the signature opening "Living Thread" (§10.2.2, Phase 6I.2), with demand rendering and the DPR caps unchanged.
 
 ### 3.2 Chapter 01: Penang, _The Streets of Memory_
 
