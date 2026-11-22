@@ -17,11 +17,18 @@
  *   tower's façade type.
  * - `aFace` (vec2): the face's half-width (so openings keep clear of its corners), and a
  *   role: which walls carry windows and the door, or a tower's bay width.
+ *
+ * Phase 6I.3 adds the river between the kampung and the city (water, grassy banks and,
+ * from the standard tier, low embankments), coconut palms among the houses, the city's
+ * paved ground and a podium under every tower, and refines the houses (deeper eaves,
+ * ridge caps and front steps on every tier; veranda posts and an eave fascia from the
+ * standard tier).
  */
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from 'three';
 import {
   KL_CITY,
   type HouseSpec,
+  type PalmSpec,
   type TowerSpec,
   type TreeSpec,
 } from '../../content/kualaLumpur.ts';
@@ -50,6 +57,12 @@ const T = {
   towerFoot: tone(C.tones.towerFoot),
   towerTop: tone(C.tones.towerTop),
   crown: tone(C.tones.crown),
+  pavement: tone(C.tones.pavement),
+  water: tone(C.tones.water),
+  waterLight: tone(C.tones.waterLight),
+  bank: tone(C.tones.bank),
+  palmTrunk: tone(C.tones.palmTrunk),
+  palmFrond: tone(C.tones.palmFrond),
 };
 
 /** Surface kinds, the first component of `aSurface` (see cityMaterial.ts). */
@@ -291,6 +304,7 @@ const POSTS: Surface = {
   roles: [ROLE.footing, ROLE.footing, ROLE.footing, ROLE.footing],
 };
 const TIMBER: Surface = { kind: SURFACE.timber };
+const CONCRETE: Surface = { kind: SURFACE.concrete };
 
 /** Posts under a raised floor, on a grid of `columns` across by `rows` along. */
 function posts(
@@ -321,7 +335,7 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
   const hw = spec.length / 2;
   const floor = spec.raise;
   const eave = floor + spec.wall;
-  const overhang = 0.07;
+  const overhang = C.eaves;
   const level = detail.houseDetail;
   const { windows, door } = ROLE;
 
@@ -356,7 +370,7 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
     eave,
     eave + spec.roofHeight,
   );
-  if (level >= 2) {
+  {
     // Ridge cap along the top of the roof.
     const y = eave + spec.roofHeight;
     box(
@@ -370,6 +384,22 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
       TIMBER,
     );
   }
+  if (level >= 2) {
+    // A fascia board along the long eaves.
+    for (const side of [-1, 1]) {
+      const u = side * (hu + overhang);
+      box(
+        b,
+        at,
+        [u - 0.012, u + 0.012],
+        [eave - 0.03, eave],
+        [-hw - overhang, hw + overhang],
+        T.posts,
+        1,
+        TIMBER,
+      );
+    }
+  }
 
   // Front veranda (serambi): a slightly lower floor under its own, lower roof.
   const front = hw;
@@ -382,6 +412,21 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
     box(b, at, [-vu, vu], [vFloor - 0.03, vFloor], [front, front + depth], T.timber, 1, TIMBER);
     if (spec.ground === 'posts') {
       posts(b, at, vu - POST, [front + depth - POST, front + depth - POST], vFloor - 0.03, 2, 1);
+    }
+    if (level >= 2) {
+      // Slim posts carrying the veranda roof at its front corners.
+      for (const u of [-vu + 0.02, vu - 0.02]) {
+        box(
+          b,
+          at,
+          [u - 0.012, u + 0.012],
+          [vFloor, vEave],
+          [front + depth - 0.03, front + depth - 0.006],
+          T.posts,
+          1,
+          TIMBER,
+        );
+      }
     }
     roof(
       b,
@@ -404,8 +449,8 @@ function house(b: Builder, spec: HouseSpec, detail: Detail) {
     }
   }
 
-  // Front steps up to the raised floor (standard and high).
-  if (level >= 2 && spec.ground === 'posts') {
+  // Front steps up to the raised floor (every tier since Phase 6I.3).
+  if (spec.ground === 'posts') {
     const start = spec.veranda ? front + Math.min(0.34, spec.length * 0.38) : front;
     const top = spec.veranda ? Math.max(0.06, floor - 0.05) - 0.03 : floor;
     const run = 0.22;
@@ -498,6 +543,171 @@ function ground(b: Builder, detail: Detail) {
   }
 }
 
+/**
+ * The city's paved ground (Phase 6I.3): a broad patch, slightly irregular at its edge,
+ * that fades into the night, so the towers stand on ground without a visible boundary.
+ */
+function pavement(b: Builder, detail: Detail) {
+  const { centre, radius } = C.cityGround;
+  const rings = Math.ceil(detail.groundSegments / 2);
+  const sectors = detail.groundSegments * 2;
+  const y = G - 0.003;
+  const centreIndex = b.vertex([centre[0], y, centre[1]], T.pavement);
+  let previous: number[] = [];
+  for (let ring = 1; ring <= rings; ring += 1) {
+    const k = ring / rings;
+    const current = Array.from({ length: sectors }, (_, j) => {
+      const angle = (j / sectors) * Math.PI * 2;
+      const edge = 1 + 0.1 * Math.sin(angle * 2 + 1.7) + 0.06 * Math.sin(angle * 5 + 0.4);
+      return b.vertex(
+        [
+          centre[0] + Math.cos(angle) * radius[0] * k * edge,
+          y,
+          centre[1] + Math.sin(angle) * radius[1] * k * edge,
+        ],
+        T.pavement,
+        1 - smooth(0.45, 1, k),
+      );
+    });
+    for (let j = 0; j < sectors; j += 1) {
+      const next = (j + 1) % sectors;
+      if (ring === 1) b.tri(centreIndex, current[j] as number, current[next] as number);
+      else
+        b.quad(
+          previous[j] as number,
+          current[j] as number,
+          current[next] as number,
+          previous[next] as number,
+        );
+    }
+    previous = current;
+  }
+}
+
+/**
+ * The river (Phase 6I.3): a band of water across the ground, lighter along its centre,
+ * between grassy banks that fade into the grounds on either side, so it lies in the
+ * landscape rather than on it. It fades out at both ends; from the standard tier, low
+ * concrete embankments line the channel.
+ */
+function river(b: Builder, detail: Detail) {
+  const { path, width, bank } = C.river;
+  const curve = new CatmullRomCurve3(
+    path.map(([x, z]) => new Vector3(x, G, z)),
+    false,
+    'centripetal',
+  );
+  const samples = detail.groundSegments * 3;
+  const half = width / 2;
+  // Across the river, bank to bank: [offset from the centre line, colour, alpha, lift].
+  // The water's edges wander a little along its course; the banks fade to nothing.
+  const across: readonly (readonly [number, Color, number, number])[] = [
+    [-half - bank, T.bank, 0, 0.004],
+    [-half - 0.04, T.bank, 0.9, 0.004],
+    [-half, T.water, 0.95, 0.002],
+    [-half * 0.3, T.waterLight, 0.95, 0.002],
+    [half * 0.3, T.waterLight, 0.95, 0.002],
+    [half, T.water, 0.95, 0.002],
+    [half + 0.04, T.bank, 0.9, 0.004],
+    [half + bank, T.bank, 0, 0.004],
+  ];
+  const point = new Vector3();
+  const tangent = new Vector3();
+  const sample = (s: number) => {
+    curve.getPointAt(s, point);
+    curve.getTangentAt(s, tangent);
+    const norm = Math.hypot(tangent.x, tangent.z) || 1;
+    return {
+      x: point.x,
+      z: point.z,
+      nx: -tangent.z / norm,
+      nz: tangent.x / norm,
+      fade: smooth(0, 0.16, s) * (1 - smooth(0.84, 1, s)),
+      wobble: 0.9 + 0.1 * Math.sin(s * 9),
+    };
+  };
+  let previous: number[] | null = null;
+  for (let i = 0; i <= samples; i += 1) {
+    const { x, z, nx, nz, fade, wobble } = sample(i / samples);
+    const row = across.map(([offset, colour, alpha, lift]) => {
+      const o = Math.abs(offset) <= half ? offset * wobble : offset;
+      return b.vertex([x + nx * o, G + lift, z + nz * o], colour, alpha * fade);
+    });
+    if (previous) {
+      for (let k = 0; k < across.length - 1; k += 1) {
+        b.quad(
+          previous[k] as number,
+          row[k] as number,
+          row[k + 1] as number,
+          previous[k + 1] as number,
+        );
+      }
+    }
+    previous = row;
+  }
+  if (detail.towerDetail < 2) return;
+  // Embankments: a low concrete lip along each edge of the water.
+  for (const side of [-1, 1]) {
+    let last: [number, number] | null = null;
+    for (let i = 0; i <= samples; i += 1) {
+      const { x, z, nx, nz, fade, wobble } = sample(i / samples);
+      const o = side * (half * wobble + 0.01);
+      const pair: [number, number] = [
+        b.vertex([x + nx * o, G - 0.02, z + nz * o], T.pavement, fade, CONCRETE, 0, 0),
+        b.vertex([x + nx * o, G + 0.05, z + nz * o], T.pavement, fade, CONCRETE, 0, 1),
+      ];
+      if (last) {
+        if (side < 0) b.quad(last[0], pair[0], pair[1], last[1]);
+        else b.quad(last[1], pair[1], pair[0], last[0]);
+      }
+      last = pair;
+    }
+  }
+}
+
+/**
+ * A coconut palm (Phase 6I.3): a slender leaning trunk and a crown of fronds that rise a
+ * little from the top and droop to their tips.
+ */
+function palm(b: Builder, spec: PalmSpec, detail: Detail) {
+  const [lx, lz] = spec.lean;
+  const top: Point = [spec.x + lx, G + spec.height, spec.z + lz];
+  const r0 = 0.028;
+  const r1 = 0.017;
+  b.solid(
+    [
+      [spec.x - r0, G, spec.z - r0],
+      [spec.x + r0, G, spec.z - r0],
+      [spec.x + r0, G, spec.z + r0],
+      [spec.x - r0, G, spec.z + r0],
+      [top[0] - r1, top[1], top[2] - r1],
+      [top[0] + r1, top[1], top[2] - r1],
+      [top[0] + r1, top[1], top[2] + r1],
+      [top[0] - r1, top[1], top[2] + r1],
+    ],
+    T.palmTrunk,
+    1,
+    TIMBER,
+  );
+  const fronds = detail.treeSides >= 7 ? 8 : 6;
+  for (let i = 0; i < fronds; i += 1) {
+    const angle = (i / fronds) * Math.PI * 2 + spec.x * 1.7;
+    const length = 0.4 + 0.06 * Math.sin(i * 2.3 + spec.z);
+    const dx = Math.cos(angle);
+    const dz = Math.sin(angle);
+    const mid: Point = [top[0] + dx * length * 0.55, top[1] + 0.06, top[2] + dz * length * 0.55];
+    const tip: Point = [top[0] + dx * length, top[1] - 0.2, top[2] + dz * length];
+    const wx = -dz * 0.065;
+    const wz = dx * 0.065;
+    const base = b.vertex(top, T.palmFrond);
+    const left = b.vertex([mid[0] + wx, mid[1], mid[2] + wz], T.palmFrond);
+    const right = b.vertex([mid[0] - wx, mid[1], mid[2] - wz], T.palmFrond);
+    const end = b.vertex(tip, T.palmFrond);
+    b.tri(base, left, right);
+    b.tri(left, end, right);
+  }
+}
+
 /** Lanes: narrow strips just above the ground, fading out at both ends. */
 function lanes(b: Builder, detail: Detail) {
   const half = C.village.laneWidth / 2;
@@ -564,9 +774,8 @@ function plan(spec: TowerSpec, detail: Detail): [number, number][] {
 
 /** Height over which tower glass brightens from its foot tone to its upper tone. */
 const TOWER_TONE_HEIGHT = 5;
-/** Opacity at a tower's foot, so it rises out of the night rather than standing on it. */
-const FOOT_ALPHA = 0.3;
-const CONCRETE: Surface = { kind: SURFACE.concrete };
+/** Opacity at a tower's foot, so it rises out of the night yet stands on its ground. */
+const FOOT_ALPHA = C.towerFootAlpha;
 
 /**
  * A modern tower: straight shafts stepping in at its setbacks, darker and fading into
@@ -616,12 +825,8 @@ function tower(b: Builder, spec: TowerSpec, detail: Detail) {
       b.tri(ledge[0] as number, ledge[j] as number, ledge[j + 1] as number);
   }
 
-  if (detail.towerDetail < 3) return;
-  const lastScale = scales.at(-1) as number;
-  const hu = (spec.width / 2) * lastScale;
-  const hw = (spec.depth / 2) * lastScale;
-  const H = spec.height;
-  // Podium: a low, wider base that grounds the tower in the street, faded like its foot.
+  // Podium: a low, wider base that grounds the tower in the street (every tier since
+  // Phase 6I.3).
   box(
     b,
     at,
@@ -629,9 +834,14 @@ function tower(b: Builder, spec: TowerSpec, detail: Detail) {
     [0, 0.26],
     [-spec.depth * 0.62, spec.depth * 0.62],
     T.towerFoot,
-    FOOT_ALPHA + 0.15,
+    Math.min(1, FOOT_ALPHA + 0.15),
     CONCRETE,
   );
+  if (detail.towerDetail < 3) return;
+  const lastScale = scales.at(-1) as number;
+  const hu = (spec.width / 2) * lastScale;
+  const hw = (spec.depth / 2) * lastScale;
+  const H = spec.height;
   if (spec.crown === 'step') {
     box(
       b,
@@ -674,15 +884,19 @@ export interface CityParts {
   trees: number;
   towers: number;
   lanes: number;
+  palms: number;
 }
 
 /** Builds the merged city geometry for one tier. */
 export function buildCity(detail: Detail): { geometry: BufferGeometry; parts: CityParts } {
   const builder = new Builder();
+  pavement(builder, detail);
   ground(builder, detail);
+  river(builder, detail);
   lanes(builder, detail);
   C.houses.forEach((spec) => house(builder, spec, detail));
   C.trees.forEach((spec) => tree(builder, spec, detail));
+  C.palms.forEach((spec) => palm(builder, spec, detail));
   C.towers.forEach((spec) => tower(builder, spec, detail));
   return {
     geometry: builder.geometry(),
@@ -691,6 +905,7 @@ export function buildCity(detail: Detail): { geometry: BufferGeometry; parts: Ci
       trees: C.trees.length,
       towers: C.towers.length,
       lanes: C.village.lanes.length,
+      palms: C.palms.length,
     },
   };
 }

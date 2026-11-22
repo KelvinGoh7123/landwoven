@@ -6,6 +6,10 @@
  * Every shape is procedural and deterministic (layered sines, no randomness), so each
  * tier and each visit produce the same landscape; tiers only change how finely the same
  * forms are sampled. See content/perak.ts for the layout and references.
+ *
+ * Phase 6I.3 adds the valley floor and refines the limestone towers: more irregular
+ * plans, vertical erosion channels and ledges, wider forested feet, fuller crowns and
+ * bare rock only on some faces.
  */
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from 'three';
 import { threadPoint } from '../../content/cameraPath.ts';
@@ -147,9 +151,11 @@ function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
   // Share of the height where the walls turn into the crown.
   const wallTop = spec.wallTop ?? 0.74;
   const taper = spec.taper ?? 0.06;
-  const flare = spec.flare ?? 0.3;
+  const K = L.karst;
+  const flare = (spec.flare ?? 0.3) * K.skirt;
   const ledges = spec.ledges ?? 0.05;
-  const crown = spec.crown ?? 0.15;
+  const crown = (spec.crown ?? 0.15) * K.crown;
+  const irregular = spec.irregular ?? 0.12;
   const [peakX, peakZ] = spec.peak ?? [0, 0];
   for (let ring = 0; ring <= rings; ring += 1) {
     const v = ring / rings;
@@ -178,8 +184,18 @@ function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
       const theta = ((j % sides) / sides) * Math.PI * 2;
       const cos = Math.cos(theta);
       const sin = Math.sin(theta);
+      // Vertical erosion: narrow channels and buttresses down the walls, strongest
+      // mid-wall, and horizontal bands of ledges and overhangs.
+      const erosion =
+        (K.erosion * Math.sin(11 * theta + spec.seed * 4.1) +
+          K.erosion * 0.65 * Math.sin(17 * theta + spec.seed * 1.3 + v * 2)) *
+          Math.sin(Math.min(1, v / 0.55) * Math.PI) +
+        K.bands * Math.sin(v * 13 + theta * 2 + spec.seed);
       const lump =
         1 +
+        erosion +
+        // An elongated, lopsided plan rather than a drum.
+        irregular * Math.sin(2 * theta + spec.seed * 0.9) +
         0.16 * Math.sin(3 * theta + spec.seed) +
         0.09 * Math.sin(5 * theta + spec.seed * 2.3) +
         0.05 * Math.sin(8 * theta + spec.seed * 0.7 + v * 5) +
@@ -199,7 +215,7 @@ function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
       // ragged: forest climbs higher on some sides and hangs lower on others, and fades
       // into the rock over a band rather than stopping at a level line.
       const share = height / spec.height;
-      const footLine = 0.12 + 0.05 * Math.sin(2 * theta + spec.seed * 2.1);
+      const footLine = K.footLine + 0.08 * Math.sin(2 * theta + spec.seed * 2.1);
       const crownLine =
         Math.max(0.84, wallTop + 0.04) +
         0.05 * Math.sin(3 * theta + spec.seed * 1.9) +
@@ -209,14 +225,26 @@ function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
         Math.max(0, (crownLine - share) / 0.12),
         1,
       );
-      colour.copy(forest).lerp(rock, exposed);
+      // Bare rock only as cliff faces on some sides, with forest hanging between them in
+      // vertical streaks.
+      const cliffs = Math.min(
+        1,
+        Math.max(
+          0,
+          0.55 +
+            K.cliffs * Math.sin(2 * theta + spec.seed * 2.7) +
+            0.35 * Math.sin(7 * theta + spec.seed + v * 3),
+        ),
+      );
+      const bare = exposed * cliffs;
+      colour.copy(forest).lerp(rock, bare);
       builder.vertex(
         spec.x + spec.lean[0] * lean + crownX + cos * radius * lump,
         L.groundY - 0.04 + height,
         spec.z + spec.lean[1] * lean + crownZ + sin * radius * lump * 0.9,
         colour,
         SURFACE.tower,
-        exposed,
+        bare,
       );
     }
   }
@@ -262,10 +290,42 @@ function river(builder: Builder, detail: Detail) {
   builder.grid(first, columns, 2);
 }
 
+/**
+ * The valley floor (Phase 6I.3): a broad, gently undulating plain, meadow along the river
+ * and darker woods towards the ranges, sampled more coarsely on the low tier.
+ */
+function floor(builder: Builder, detail: Detail) {
+  const {
+    x: [x0, x1],
+    z: [z0, z1],
+    cells,
+  } = L.floor;
+  const share = detail.surfaceDetail >= 2 ? 0.5 : 1 / 3;
+  const columns = Math.max(8, Math.round(cells[0] * share));
+  const rows = Math.max(8, Math.round(cells[1] * share));
+  const meadow = tone(L.floor.meadow);
+  const woods = tone(L.floor.woods);
+  const colour = new Color();
+  const first = builder.positions.length / 3;
+  for (let c = 0; c <= columns; c += 1) {
+    const x = x0 + ((x1 - x0) * c) / columns;
+    for (let r = 0; r <= rows; r += 1) {
+      const z = z0 + ((z1 - z0) * r) / rows;
+      const n = undulate(x * 0.9 + z * 0.3, 1.7) * 0.5 + undulate(z * 0.7 - x * 0.2, 4.2) * 0.5;
+      // Meadow along the river, wooded towards the ranges.
+      const fromRiver = Math.abs(x - threadPoint(z)[0] - L.river.offset);
+      colour.copy(meadow).lerp(woods, Math.min(1, Math.max(0, fromRiver / 7 + n * 0.25)));
+      builder.vertex(x, L.groundY - 0.02 + n * 0.05, z, colour, SURFACE.floor);
+    }
+  }
+  builder.grid(first, columns, rows);
+}
+
 export interface LandscapeParts {
   ridges: number;
   towers: number;
   river: boolean;
+  floor: boolean;
 }
 
 /** Builds the merged landscape geometry for one tier. */
@@ -274,11 +334,12 @@ export function buildLandscape(detail: Detail): {
   parts: LandscapeParts;
 } {
   const builder = new Builder();
+  floor(builder, detail);
   L.ridges.forEach((spec) => ridge(builder, spec, detail));
   L.towers.forEach((spec) => tower(builder, spec, detail));
   river(builder, detail);
   return {
     geometry: builder.geometry(),
-    parts: { ridges: L.ridges.length, towers: L.towers.length, river: true },
+    parts: { ridges: L.ridges.length, towers: L.towers.length, river: true, floor: true },
   };
 }

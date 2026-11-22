@@ -95,6 +95,51 @@ export const PENANG_STREET = {
     { base: 'pg-ochre', toward: 'paper', amount: 0.3 },
     { base: 'paper', toward: 'bone', amount: 0.15 },
   ] as const satisfies readonly ToneMix[],
+  /**
+   * Architectural character (Phase 6I.3). Neighbouring shophouses always differ:
+   * - pastels: restrained lime-wash pastels (sea blue, jade, ochre) given to every
+   *   `pastelEvery`-th unit, alongside the period tones above;
+   * - shutters: aged shutter colours (green, blue-grey and the ochre-brown timber), in
+   *   turn along the row;
+   * - fronts: the upper façade's treatment, in turn so that adjacent units never match:
+   *   plain; a parapet front (a plain parapet over the cornice that hides the front of
+   *   the roof, with a raised centre panel); or pilasters between the bays with simple
+   *   capitals. Generic Straits eclectic forms only: no ornament, motifs or signage;
+   * - fanlight: a louvred vent panel over every upper window, `height` tall.
+   */
+  character: {
+    pastels: [
+      { base: 'paper', toward: 'pg-sea', amount: 0.3 },
+      { base: 'paper', toward: 'pk-jade', amount: 0.22 },
+      { base: 'bone', toward: 'pg-ochre', amount: 0.35 },
+    ] as const satisfies readonly ToneMix[],
+    pastelEvery: 4,
+    shutters: [
+      { base: 'pk-jade', toward: 'ink-soft', amount: 0.42 },
+      { base: 'pg-sea', toward: 'ink-soft', amount: 0.38 },
+      { base: 'pg-ochre', toward: 'ink-soft', amount: 0.52 },
+    ] as const satisfies readonly ToneMix[],
+    fronts: ['parapet', 'plain', 'pilasters'] as const,
+    parapet: { height: 0.2, panel: 0.08, panelShare: 0.38 },
+    fanlight: { height: 0.055, gap: 0.05 },
+    /** Lightness spread from unit to unit (was 0.045). */
+    lightness: 0.07,
+  },
+  /**
+   * The street between the rows (Phase 6I.3): a dusk-toned road just below the kerbs,
+   * from `z[0]` to `z[1]`, with a shallow drain along each kerb. It runs on beyond both
+   * ends of the rows into the scene's depth fades, so it has no exposed end, and its tone
+   * stays close to the dusk sky, so where no row borders it its edge dissolves.
+   */
+  road: {
+    x: [-2.05, -0.25] as const,
+    z: [-4, -26] as const,
+    tone: { base: 'mist', toward: 'pg-indigo', amount: 0.78 } as ToneMix,
+    drain: { base: 'ink-soft', toward: 'pg-indigo', amount: 0.55 } as ToneMix,
+    drainWidth: 0.05,
+    /** Lightness of the road's tone, compensating for the dusk shade at street level. */
+    lift: 4.2,
+  },
   /** Everything is toned towards the dusk sky by this much (lighting comes in Step 3.3). */
   dusk: 0.3,
   materials: {
@@ -190,3 +235,25 @@ export const PENANG_STREET = {
    */
   visible: { in: [0.6, 1.0], out: { boundary: 2 } },
 } as const satisfies { visible: SceneWindow } & Record<string, unknown>;
+
+/** A shophouse's front treatment (Phase 6I.3; see PENANG_STREET.character). */
+export type ShophouseFront = (typeof PENANG_STREET.character.fronts)[number];
+
+/**
+ * The architectural character of the `index`-th unit along the street (counted across
+ * both rows): its plaster tone, front treatment and shutter colour. Pastels, fronts and
+ * shutters each vary in turn, so neighbouring units never share a front or shutters.
+ */
+export function shophouseCharacter(
+  index: number,
+  unit: ShophouseUnit,
+): { tone: ToneMix; front: ShophouseFront; shutter: ToneMix } {
+  const { tones, character: C } = PENANG_STREET;
+  const tone: ToneMix =
+    index % C.pastelEvery === 1
+      ? (C.pastels[index % C.pastels.length] ?? C.pastels[0])
+      : (tones[unit.tone % tones.length] ?? tones[0]);
+  const front = C.fronts[(index * 2 + 1) % C.fronts.length] ?? 'plain';
+  const shutter = C.shutters[(index * 5) % C.shutters.length] ?? C.shutters[0];
+  return { tone, front, shutter };
+}

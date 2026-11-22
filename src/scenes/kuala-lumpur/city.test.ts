@@ -14,6 +14,7 @@ describe('buildCity', () => {
       trees: KL_CITY.trees.length,
       towers: KL_CITY.towers.length,
       lanes: KL_CITY.village.lanes.length,
+      palms: KL_CITY.palms.length,
     });
     expect(triangles[0]).toBeLessThan(triangles[1] ?? 0);
     expect(triangles[1]).toBeLessThan(triangles[2] ?? 0);

@@ -28,7 +28,12 @@ import {
   type Group,
   type Material,
 } from 'three';
-import { PENANG_STREET, type ShophouseRow, type ToneMix } from '../../content/penang.ts';
+import {
+  PENANG_STREET,
+  shophouseCharacter,
+  type ShophouseRow,
+  type ToneMix,
+} from '../../content/penang.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
 import { penangFeatures, type FeatureHighlight } from '../../content/heritage.ts';
@@ -74,6 +79,7 @@ function prismGeometry() {
 }
 
 const S = PENANG_STREET;
+const CH = S.character;
 
 /** Shader index of each feature highlight (see streetMaterial.ts). */
 const HIGHLIGHT_INDEX: Record<FeatureHighlight, number> = { walkway: 0, shutters: 1, materials: 2 };
@@ -159,8 +165,9 @@ function buildStreet(detail: QualitySettings['penang']) {
       const top = S.groundStorey + (unit.storeys - 1) * S.upperStorey;
       const upper = top - S.groundStorey;
       const back = S.depth - S.walkwayDepth;
-      const tone = S.tones[unit.tone % S.tones.length] ?? S.tones[0];
-      const lightness = 1 + 0.045 * vary(index, 37, 9);
+      // Architectural character (Phase 6I.3): neighbouring units always differ.
+      const { tone, front, shutter: shutterTone } = shophouseCharacter(index, unit);
+      const lightness = 1 + CH.lightness * vary(index, 37, 9);
       const wall = shade(tone, 0, lightness);
       // Fake the walkway's shade: the recessed ground floor is darker than the façade.
       const shaded = shade(tone, 0.3, lightness);
@@ -170,13 +177,30 @@ function buildStreet(detail: QualitySettings['penang']) {
         roofShift > 0 ? M.roofLight : M.roofDark,
         0.12 * Math.abs(roofShift),
       );
-      const shutter = mixToward(shade(M.shutter, -0.15), 'pg-terracotta', 0.05 * ((index * 3) % 4));
+      const shutter = shade(shutterTone, -0.15);
       const isEnd = position === 0;
 
       // Masses: upper storeys flush with the pillar line, ground floor set back.
       box(-S.depth / 2, S.groundStorey + upper / 2, zMid, [S.depth, upper, w], wall);
       box(-S.walkwayDepth - back / 2, S.groundStorey / 2, zMid, [back, S.groundStorey, w], shaded);
       pillar(z0);
+
+      if (front === 'parapet') {
+        // A plain parapet over the cornice hides the front of the roof, with a raised
+        // panel at its centre.
+        const { height, panel, panelShare } = CH.parapet;
+        box(-0.02, top + height / 2, zMid, [0.05, height, w], wall);
+        box(0, top + height + 0.005, zMid, [0.08, 0.03, w + 0.02], trim);
+        box(-0.02, top + height + panel / 2, zMid, [0.05, panel, w * panelShare], wall);
+        box(0, top + height + panel + 0.005, zMid, [0.07, 0.02, w * panelShare + 0.04], trim);
+      } else if (front === 'pilasters') {
+        // Pilasters between the bays of the upper storeys, with simple capitals.
+        for (let k = 1; k < unit.bays; k += 1) {
+          const zk = z0 - k * (w / unit.bays);
+          box(0.012, S.groundStorey + upper / 2, zk, [0.03, upper, 0.035], trim);
+          box(0.018, top - 0.07, zk, [0.045, 0.03, 0.05], trim);
+        }
+      }
 
       // Terracotta roof, ridge parallel to the street, eaves overhanging front and back.
       prism(
@@ -234,6 +258,15 @@ function buildStreet(detail: QualitySettings['penang']) {
           } else {
             box(0.012, h, zc, [0.016, S.window.height, windowWidth], shutter, SURFACE.louvre);
           }
+          // A louvred fanlight vent over the window (Phase 6I.3).
+          box(
+            0.01,
+            sill + S.window.height + CH.fanlight.gap,
+            zc,
+            [0.014, CH.fanlight.height, windowWidth],
+            door,
+            SURFACE.louvre,
+          );
           if (detail.facadeDetail) {
             box(0.005, h, zc, [0.01, S.window.height + s * 2, windowWidth + s * 2], trim);
             box(0.016, sill - s - 0.01, zc, [0.032, 0.02, windowWidth + s * 2 + 0.024], trim);
@@ -338,6 +371,30 @@ function buildStreet(detail: QualitySettings['penang']) {
   };
 
   S.rows.forEach(placeRow);
+
+  // The street between the rows (Phase 6I.3): the road, its top just below the kerbs,
+  // and a shallow drain along each kerb.
+  const R = S.road;
+  const [x0, x1] = R.x;
+  const [zNear, zFar] = R.z;
+  const length = zNear - zFar;
+  const zCentre = (zNear + zFar) / 2;
+  boxes.push({
+    position: [(x0 + x1) / 2, S.groundY - 0.012, zCentre],
+    size: [x1 - x0, 0.02, length],
+    // Lifted, because street level keeps a cool, low dusk shade (streetMaterial.ts): the
+    // road sits just under the backdrop, so its edges dissolve.
+    color: shade(R.tone, 0.25, R.lift),
+    surface: SURFACE.plaster,
+  });
+  for (const x of [x0 + R.drainWidth / 2 + 0.02, x1 - R.drainWidth / 2 - 0.02]) {
+    boxes.push({
+      position: [x, S.groundY - 0.0015, zCentre],
+      size: [R.drainWidth, 0.002, length],
+      color: shade(R.drain),
+      surface: SURFACE.plaster,
+    });
+  }
   return { boxes, prisms };
 }
 

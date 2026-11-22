@@ -78,6 +78,11 @@ export interface TowerSpec {
   ledges?: number;
   crown?: number;
   peak?: readonly [number, number];
+  /**
+   * How uneven the plan is (Phase 6I.3): an elongated, lopsided outline rather than a
+   * drum (default 0.12).
+   */
+  irregular?: number;
 }
 
 export const PERAK_LANDSCAPE = {
@@ -273,6 +278,27 @@ export const PERAK_LANDSCAPE = {
       flare: 0.4,
       crown: 0.32,
       peak: [0.25, -0.15],
+      // The largest tower at the chapter's opening: a stronger, lopsided plan and deeper
+      // ledges (Phase 6I.3).
+      ledges: 0.12,
+      irregular: 0.22,
+    },
+    {
+      // A smaller, secondary formation beside the largest tower of the opening (Phase
+      // 6I.3), so it no longer stands alone as one pale mass.
+      x: -3.35,
+      z: -20.35,
+      radius: 0.32,
+      height: 1.0,
+      lean: [0.04, 0.03],
+      seed: 12.4,
+      wallTop: 0.7,
+      taper: 0.2,
+      flare: 0.45,
+      ledges: 0.1,
+      crown: 0.32,
+      peak: [0.25, 0.2],
+      irregular: 0.18,
     },
     {
       x: -2,
@@ -286,6 +312,32 @@ export const PERAK_LANDSCAPE = {
       crown: 0.3,
     },
   ] as const satisfies readonly TowerSpec[],
+  /**
+   * Karst refinements (Phase 6I.3), on every tower:
+   * - erosion: depth of the vertical channels and buttresses down the walls (strongest
+   *   mid-wall), and `bands` of the horizontal ledges and overhangs;
+   * - skirt: how much wider and higher the forested, sloping foot is;
+   * - cliffs: bare rock shows only on some faces of a tower, with forest hanging between
+   *   them in vertical streaks, so no tower reads as one uniform pale face.
+   */
+  karst: { erosion: 0.07, bands: 0.05, skirt: 1.5, footLine: 0.22, crown: 1.45, cliffs: 0.75 },
+  /**
+   * The valley floor (Phase 6I.3): a broad, gently undulating plain under the towers and
+   * ranges, so they stand on ground and the ranges' feet are hidden in it. Meadow along
+   * the river and darker woods towards the ranges; it reaches beyond the scene's far fade
+   * on every side the camera looks towards, so it has no visible edge. It has its own
+   * surface kind with a light shading path (one noise lookup), because it covers much of
+   * the screen. `cells` is its finest grid: standard and high sample it at half (the full
+   * grid looked identical on high and cost frame time with Perak at its GPU budget), low at
+   * a third.
+   */
+  floor: {
+    x: [-26, 18] as const,
+    z: [2, -60] as const,
+    cells: [44, 62] as const,
+    meadow: { base: 'pk-jade', toward: 'pk-pond', amount: 0.35 } as ToneMix,
+    woods: { base: 'pk-jade', toward: 'pk-cave', amount: 0.62 } as ToneMix,
+  },
   /** Rock and forest tones of the towers (forest at the foot and on the rounded top). */
   limestone: { base: 'pk-limestone', toward: 'pk-cave', amount: 0.2 } as ToneMix,
   forest: { base: 'pk-jade', toward: 'pk-cave', amount: 0.45 } as ToneMix,
@@ -294,6 +346,13 @@ export const PERAK_LANDSCAPE = {
    * hue-only shifts towards a token (0 none, 1 full); the rest are shading strengths.
    */
   surface: {
+    /**
+     * Limestone: how much forest hangs down the walls in vertical streaks (Phase 6I.3),
+     * breaking up the bare faces.
+     */
+    streaks: 0.85,
+    /** Limestone: how far shadowed vertical erosion channels darken the rock (Phase 6I.3). */
+    channels: 0.45,
     /** Limestone: cool grey (pk-tin) to warm (pk-shaft) mineral variation. */
     mineralGrey: 0.45,
     mineralWarm: 0.45,

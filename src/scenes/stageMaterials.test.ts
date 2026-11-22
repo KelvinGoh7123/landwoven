@@ -146,7 +146,10 @@ describe('chapter atmospheres (Phase 6I.1, approach B)', () => {
   it('makes the environments denser but keeps them translucent silhouettes', () => {
     expect(PENANG_STREET.opacity).toBe(0.76);
     expect(PERAK_LANDSCAPE.opacity).toBe(0.8);
-    expect(KL_CITY.opacity).toBe(0.72);
+    // Kuala Lumpur denser again in Phase 6I.3 (approved), so the towers read as lit glass
+    // masses, and still translucent.
+    expect(KL_CITY.opacity).toBe(0.88);
+    expect(KL_CITY.opacity).toBeLessThan(1);
   });
 
   it('keeps Penang amber over indigo, with a softer glow on portrait screens', () => {

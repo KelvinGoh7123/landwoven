@@ -1,0 +1,171 @@
+/**
+ * Phase 6I.3, premium environments: the approved compositional and architectural
+ * decisions, kept as properties of the content so later changes cannot quietly undo them.
+ */
+import { describe, expect, it } from 'vitest';
+import { cameraPoses, KNOT_DEPTHS, threadPoint } from './cameraPath.ts';
+import { KL_CITY } from './kualaLumpur.ts';
+import { PENANG_STREET, shophouseCharacter, type ShophouseUnit } from './penang.ts';
+import { PERAK_LANDSCAPE } from './perak.ts';
+
+describe('Kuala Lumpur arrival (Phase 6I.3)', () => {
+  const pose = cameraPoses.find((entry) => entry.section === 'kuala-lumpur');
+  const knot = threadPoint(KNOT_DEPTHS['kuala-lumpur']);
+
+  it('looks up from a lower viewpoint towards the city, past the knot', () => {
+    if (!pose) throw new Error('no Kuala Lumpur pose');
+    const [px, py, pz] = pose.position;
+    const [tx, ty, tz] = pose.target;
+    // The view tilts upwards a little: the target stands above the knot.
+    expect(ty).toBeGreaterThan(knot[1]);
+    // A low camera: well under the old pitch of 0.46 rad, but still above the target.
+    const pitch = Math.atan2(py - ty, Math.hypot(px - tx, pz - tz));
+    expect(pitch).toBeGreaterThan(0);
+    expect(pitch).toBeLessThan(0.3);
+    // Turned towards the city (-z): the camera stands on the knot's +z side.
+    expect(pz).toBeGreaterThan(tz);
+  });
+
+  it('keeps the departure waypoint, so the turn to the epilogue stays gentle (6H)', () => {
+    expect(pose?.via).toBeDefined();
+  });
+});
+
+describe('Kuala Lumpur city (Phase 6I.3)', () => {
+  it('composes a varied skyline: distinct heights, crowns, setbacks and façades', () => {
+    const heights = KL_CITY.towers.map((tower) => tower.height);
+    expect(new Set(heights).size).toBeGreaterThanOrEqual(KL_CITY.towers.length - 2);
+    expect(Math.max(...heights) / Math.min(...heights)).toBeGreaterThan(1.5);
+    expect(new Set(KL_CITY.towers.map((tower) => tower.crown))).toEqual(
+      new Set(['flat', 'step', 'slant', 'fin']),
+    );
+    expect(new Set(KL_CITY.towers.map((tower) => tower.facade))).toEqual(
+      new Set(['curtain', 'banded', 'ribbed']),
+    );
+    // The tallest tower steps in at least three times.
+    const tallest = KL_CITY.towers.find((tower) => tower.height === Math.max(...heights));
+    expect(tallest?.setbacks.length).toBeGreaterThanOrEqual(3);
+    // No two towers share a silhouette.
+    const silhouettes = KL_CITY.towers.map((tower) =>
+      JSON.stringify([tower.height, tower.crown, tower.setbacks, tower.width, tower.depth]),
+    );
+    expect(new Set(silhouettes).size).toBe(KL_CITY.towers.length);
+  });
+
+  it('places the river between the kampung and the towers', () => {
+    // The river's z at x, along its course (piecewise linear), or null beyond its ends.
+    const path = KL_CITY.river.path;
+    const riverZ = (x: number) => {
+      for (let i = 1; i < path.length; i += 1) {
+        const [x0, z0] = path[i - 1] as readonly [number, number];
+        const [x1, z1] = path[i] as readonly [number, number];
+        if ((x - x0) * (x - x1) <= 0) return z0 + ((z1 - z0) * (x - x0)) / (x1 - x0);
+      }
+      return null;
+    };
+    const half = KL_CITY.river.width / 2;
+    for (const house of KL_CITY.houses) {
+      const z = riverZ(house.x);
+      if (z !== null) expect(house.z - house.length / 2).toBeGreaterThan(z + half);
+    }
+    for (const tower of KL_CITY.towers) {
+      const z = riverZ(tower.x);
+      // The podium (0.62 of the plan either side) stays clear of the water.
+      if (z !== null)
+        expect(tower.z + Math.max(tower.width, tower.depth) * 0.62).toBeLessThan(z - half);
+    }
+  });
+
+  it('keeps the palms few, among the houses, and taller than the roofs', () => {
+    expect(KL_CITY.palms.length).toBeGreaterThan(0);
+    expect(KL_CITY.palms.length).toBeLessThanOrEqual(6);
+    const roofs = KL_CITY.houses.map((house) => house.raise + house.wall + house.roofHeight);
+    for (const palm of KL_CITY.palms) {
+      expect(palm.height).toBeGreaterThan(Math.max(...roofs));
+      // Among the houses: within a short walk of one, never standing in one.
+      const nearest = Math.min(
+        ...KL_CITY.houses.map((house) => Math.hypot(palm.x - house.x, palm.z - house.z)),
+      );
+      expect(nearest).toBeLessThan(1.8);
+      expect(nearest).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('grounds the towers and keeps the warm village and the cool towers apart', () => {
+    expect(KL_CITY.towerFootAlpha).toBeGreaterThanOrEqual(0.5);
+    expect(KL_CITY.tones.timber.base).toBe('kl-river');
+    expect(KL_CITY.tones.towerTop.base).toBe('kl-glass');
+    // Lit windows stay a restrained scatter.
+    expect(KL_CITY.surface.litPanes).toBeGreaterThan(0);
+    expect(KL_CITY.surface.litPanes).toBeLessThanOrEqual(0.15);
+  });
+});
+
+describe('Perak landscape (Phase 6I.3)', () => {
+  const towers = PERAK_LANDSCAPE.towers;
+
+  it('stands a smaller, secondary formation beside the largest tower of the opening', () => {
+    const largest = towers.find((tower) => tower.seed === 9.6);
+    if (!largest) throw new Error('no opening tower');
+    const beside = towers.filter(
+      (tower) =>
+        tower !== largest &&
+        Math.hypot(tower.x - largest.x, tower.z - largest.z) < largest.radius * 2.5,
+    );
+    expect(beside.length).toBe(1);
+    expect(beside[0]?.height).toBeLessThan(largest.height * 0.7);
+  });
+
+  it('puts the valley floor under every tower and the river, out to beyond them', () => {
+    const { x, z } = PERAK_LANDSCAPE.floor;
+    for (const tower of towers) {
+      expect(tower.x).toBeGreaterThan(x[0]);
+      expect(tower.x).toBeLessThan(x[1]);
+      expect(tower.z).toBeLessThan(z[0]);
+      expect(tower.z).toBeGreaterThan(z[1]);
+    }
+    expect(PERAK_LANDSCAPE.river.from).toBeLessThan(z[0]);
+    expect(PERAK_LANDSCAPE.river.to).toBeGreaterThan(z[1]);
+  });
+});
+
+describe('Penang street (Phase 6I.3)', () => {
+  const units: readonly ShophouseUnit[] = PENANG_STREET.rows.flatMap(
+    (row): readonly ShophouseUnit[] => row.units,
+  );
+  const characters = units.map((unit, index) => shophouseCharacter(index, unit));
+
+  it('differentiates every pair of neighbouring shophouses', () => {
+    for (let i = 1; i < characters.length; i += 1) {
+      const [a, b] = [characters[i - 1], characters[i]];
+      expect(a?.front).not.toBe(b?.front);
+      expect(a?.shutter).not.toBe(b?.shutter);
+    }
+  });
+
+  it('uses every front, some pastels and every shutter colour along the street', () => {
+    expect(new Set(characters.map((c) => c.front))).toEqual(
+      new Set(PENANG_STREET.character.fronts),
+    );
+    const pastels = new Set<unknown>(PENANG_STREET.character.pastels);
+    const pastelUnits = characters.filter((c) => pastels.has(c.tone)).length;
+    expect(pastelUnits).toBeGreaterThan(0);
+    // Restrained: most units keep the period tones.
+    expect(pastelUnits).toBeLessThan(characters.length / 3);
+    expect(new Set(characters.map((c) => c.shutter)).size).toBe(
+      PENANG_STREET.character.shutters.length,
+    );
+  });
+
+  it('runs the road between the kerbs and on beyond both ends of the rows', () => {
+    const { x, z } = PENANG_STREET.road;
+    const [far, near] = PENANG_STREET.rows;
+    expect(x[0]).toBe(far?.frontX);
+    expect(x[1]).toBe(near?.frontX);
+    for (const row of PENANG_STREET.rows) {
+      const end = row.startZ - row.units.reduce((sum, unit) => sum + unit.width, 0);
+      expect(z[0]).toBeGreaterThan(row.startZ);
+      expect(z[1]).toBeLessThan(end);
+    }
+  });
+});

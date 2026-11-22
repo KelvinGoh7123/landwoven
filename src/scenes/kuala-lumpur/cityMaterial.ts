@@ -38,7 +38,11 @@
  * - haze that gathers low between the towers and thins with height (high);
  * - cinematic lighting (Phase 6I.1, stageMaterials.ts cinematicGrade): a warm tungsten
  *   key on the houses, a cool glass key and deeper shade on the towers, distance fog and
- *   a low haze (all tiers), and a faint cool rim (standard and high).
+ *   a low haze (all tiers), and a faint cool rim (standard and high);
+ * - lit windows (Phase 6I.3): a restrained scatter of warm panes on the towers (about one
+ *   in nine, never whole floors) and a warm light in some house windows, thinned by haze
+ *   (all tiers). Which windows are lit depends only on their position, so the pattern is
+ *   fixed.
  *
  * Everything depends only on the geometry and the camera: no time, no animation, the
  * same frame for the same scroll position in either direction. No noise lookups are used
@@ -90,9 +94,12 @@ const fragmentHead = () => /* glsl */ `#include <common>
 #define KL_TOWER_KEY ${vec3(tint('kl-glass', L.towerKey).multiplyScalar(L.towerKeyGain))}
 #define KL_TOWER_SHADE ${vec3(tint('kl-glass', L.towerShade).multiplyScalar(L.towerShadeGain))}
 #define KL_HAZE ${vec3(mixTone(L.haze))}
+#define KL_LIT ${vec3(new Color(colors['kl-tungsten']))}
 varying vec4 vKlSurface;
 varying vec2 vKlFace;
 varying vec3 vKlWorld;
+// How brightly this fragment is a lit window (set in the colour pass, used in the grade).
+float klLit = 0.0;
 float klHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -178,6 +185,10 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
       opening *= 1.0 + 0.6 * klLines(height, 0.02, 0.006, fp);
 #endif
       timber = mix(timber, opening, window);
+      // Some windows have a warm light behind them.
+      float lit = step(1.0 - ${glsl(S.litHouseWindows)},
+        klHash(vec2(floor(s / spacing + 0.5), klVariant * 11.0 + span * 7.0)));
+      klLit = window * 0.55 * lit;
     }
     // A soft shadow under the eaves.
     timber *= mix(1.0, 0.78, smoothstep(0.8, 1.0, v) * step(0.5, float(role)));
@@ -273,7 +284,17 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
     frame = max(frame, 1.0 - smoothstep(0.022, 0.022 + fp, span - abs(s)));
     slab = max(slab, smoothstep(0.985, 0.995, v));
     vec3 structure = mix(diffuseColor.rgb, KL_CONCRETE, klStructure);
-    diffuseColor.rgb = mix(glass * 0.92, structure, clamp(max(slab, frame), 0.0, 1.0));
+    float structural = clamp(max(slab, frame), 0.0, 1.0);
+    diffuseColor.rgb = mix(glass * 0.92, structure, structural);
+    {
+      // A scatter of lit panes: one cell per bay and floor, inset from its frame, so a lit
+      // window never reads as a whole lit floor.
+      vec2 cellId = vec2(floor(s / bay + 0.5), floor(floorY)) + vec2(klVariant * 13.0, vKlFace.y * 71.0);
+      vec2 inCell = vec2(fract(s / bay + 0.5), fract(floorY));
+      float pane = step(0.22, inCell.x) * step(inCell.x, 0.78) * step(0.3, inCell.y) * step(inCell.y, 0.78);
+      float on = step(1.0 - ${glsl(S.litPanes)}, klHash(cellId)) * pane * (1.0 - structural);
+      klLit = on * (0.5 + 0.5 * klHash(cellId + 3.1)) * klDetail(bay, fp * 0.5);
+    }
   } else if (klKind == ${SURFACE.concrete}) {
     diffuseColor.rgb = mix(diffuseColor.rgb, KL_CONCRETE, klStructure);
   }
@@ -304,6 +325,8 @@ const lightingBody = () => /* glsl */ `{
 #endif
   outgoingLight = mix(outgoingLight, KL_HAZE, clamp(haze * ${glsl(L.hazeAmount)}, 0.0, 1.0));
 ${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal', height: 'height', selected: 'klTower ? 1.0 : 0.0' })}
+  // Lit windows glow warm, less so through the haze.
+  outgoingLight += KL_LIT * klLit * (klTower ? ${glsl(L.litTower)} : ${glsl(L.litHouse)}) * (1.0 - 0.55 * haze);
 }
 #include <opaque_fragment>`;
 

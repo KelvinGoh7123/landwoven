@@ -39,7 +39,7 @@ import { colors, type ColorToken } from '../../styles/tokens.ts';
 import { cinematicGrade } from '../stageMaterials.ts';
 
 /** Surface kinds, stored in the first component of `aSurface`. */
-export const SURFACE = { ridge: 0, tower: 1, river: 2 } as const;
+export const SURFACE = { ridge: 0, tower: 1, river: 2, floor: 3 } as const;
 export type SurfaceKind = (typeof SURFACE)[keyof typeof SURFACE];
 
 const S = PERAK_LANDSCAPE.surface;
@@ -127,11 +127,19 @@ float pkBare = 0.0;
     float exposure = vPkSurface.y;
     float ragged = (pkNoise(pkP * vec3(5.0, 2.5, 5.0)) - 0.5) * 3.6 * exposure * (1.0 - exposure);
     pkBare = smoothstep(0.38, 0.62, exposure + ragged);
+    // Vegetation hanging down the walls in vertical streaks (Phase 6I.3), so no cliff
+    // reads as one uniform pale face.
+    float streak = pkNoise(vec3(pkP.x * 9.0, pkP.y * 0.6, pkP.z * 9.0) + 2.0);
+    pkBare *= 1.0 - ${glsl(S.streaks)} * smoothstep(0.52, 0.68, streak);
+
     pkForest = 1.0 - pkBare;
     // Pale grey to warm mineral variation, and darker recessed pockets.
     vec3 rock = PK_ROCK * mix(PK_GREY_TINT, PK_WARM_TINT, pkNoise(pkP * 1.1 + 3.7));
     float pocket = smoothstep(0.58, 0.82, pkNoise(pkP * vec3(2.4, 1.3, 2.4) + 11.0));
     rock = mix(rock, PK_SHADE, pocket * ${glsl(S.pocketDepth)});
+    // Shadowed erosion channels along the edges of the streaks (from the same noise).
+    float channel = smoothstep(0.4, 0.5, streak) * (1.0 - smoothstep(0.5, 0.58, streak));
+    rock = mix(rock, PK_SHADE, channel * ${glsl(S.channels)});
 #if PERAK_DETAIL >= 2
     // Vertical erosion runnels (stretched up the walls) and thin fractures.
     float runnel = pkNoise(vec3(pkP.x * 8.0, pkP.y * 0.7, pkP.z * 8.0));
@@ -144,6 +152,11 @@ float pkBare = 0.0;
     rock *= mix(1.0, 0.93 + 0.14 * pkNoise(pkP * 22.0), pkDetail(22.0, pkFootprint));
 #endif
     diffuseColor.rgb = mix(PK_FOREST * canopy * canopyHue, rock, pkBare);
+  } else if (pkKind > 2.5) {
+    // Valley floor (Phase 6I.3): its tones come from the vertex colours; one broad,
+    // gentle variation only, because it covers much of the screen.
+    pkForest = 0.0;
+    diffuseColor.rgb *= 0.95 + 0.1 * pkNoise(vec3(pkP.x * 0.3, 0.0, pkP.z * 0.3) + 7.0);
   } else {
 #if PERAK_DETAIL >= 2
     // River: a slow tonal change along its course.
@@ -174,7 +187,7 @@ const lightingBody = /* glsl */ `{
 #if PERAK_DETAIL >= 3
   haze *= mix(1.15, 0.8, smoothstep(0.0, 4.0, height));
 #endif
-  haze *= ${glsl(A.hazeAmount)} * (pkKind > 1.5 ? ${glsl(A.riverHaze)} : 1.0);
+  haze *= ${glsl(A.hazeAmount)} * (pkKind > 1.5 && pkKind < 2.5 ? ${glsl(A.riverHaze)} : 1.0);
   outgoingLight = mix(outgoingLight, PK_HAZE, clamp(haze, 0.0, 1.0));
 ${cinematicGrade(PERAK_ATMOSPHERE.grade, { world: 'pkP', normal: 'worldNormal', height: 'height', selected: 'pkBare' })}
 }

@@ -89,6 +89,14 @@ export interface TowerSpec {
   bay: number;
 }
 
+/** A coconut palm: foot on the ground, height of its crown, and the lean of its trunk. */
+export interface PalmSpec {
+  x: number;
+  z: number;
+  height: number;
+  lean: readonly [number, number];
+}
+
 /** A clump of village trees: centre, radius and height of the canopy. */
 export interface TreeSpec {
   x: number;
@@ -102,44 +110,90 @@ export const KL_CITY = {
   groundY: -1.95,
   /**
    * Like Penang and Perak, a soft silhouette that stays quieter than the thread; denser
-   * since Phase 6I.1, so the village and the skyline separate as forms.
+   * since Phase 6I.1, so the village and the skyline separate as forms, and again since
+   * Phase 6I.3, so the towers read as lit glass masses rather than ghosts.
    */
-  opacity: 0.72,
+  opacity: 0.88,
   /** Its own distance window from the camera: near dissolve, and the far horizon. */
   depth: { near: [0.6, 2.4], far: [26, 40] },
   /** The village ground: an irregular patch that fades into the night at its edges. */
   village: {
-    centre: [-4.4, -37.6] as const,
+    centre: [-5.15, -37.25] as const,
     radius: [3.6, 3.9] as const,
     /** Lanes through the village, as polylines of [x, z]. */
     lanes: [
       [
-        [-1.6, -35.2],
-        [-3.4, -36.4],
-        [-5.2, -37.2],
-        [-7.6, -37.4],
+        [-2.35, -34.85],
+        [-4.15, -36.05],
+        [-5.95, -36.85],
+        [-8.35, -37.05],
       ],
       [
-        [-3.8, -33.8],
-        [-4.0, -36.6],
-        [-3.6, -39.4],
-        [-4.2, -41.2],
+        [-4.55, -33.45],
+        [-4.75, -36.25],
+        [-4.35, -39.05],
+        [-4.95, -40.85],
       ],
     ] as const,
     laneWidth: 0.22,
   },
+  /**
+   * The city's ground (Phase 6I.3): a broad, dark paved patch under the towers that fades
+   * at its edges, so the towers stand on ground rather than float, meeting the river.
+   */
+  cityGround: { centre: [-7.6, -46.4] as const, radius: [10.5, 6.8] as const },
+  /**
+   * A river between the kampung and the city (Phase 6I.3): the two worlds meet across
+   * water. Its course as a polyline of [x, z], the water's width, and grassy banks that
+   * blend it into both grounds; it fades out at both ends, and low concrete embankments
+   * line its channel (standard and high).
+   */
+  river: {
+    path: [
+      [2.8, -40.9],
+      [-0.8, -41.5],
+      [-4.0, -41.3],
+      [-7.4, -40.8],
+      [-11.0, -40.2],
+      [-14.6, -40.0],
+    ] as const,
+    width: 0.62,
+    bank: 0.5,
+  },
+  /**
+   * Coconut palms among the houses (Phase 6I.3): a few only, taller than the roofs, so
+   * the kampung's own verticals answer the towers'.
+   */
+  palms: [
+    { x: -3.95, z: -35.75, height: 1.55, lean: [0.12, -0.05] },
+    { x: -6.35, z: -36.65, height: 1.35, lean: [-0.1, 0.04] },
+    { x: -2.35, z: -38.25, height: 1.7, lean: [0.15, 0.08] },
+    { x: -7.55, z: -39.05, height: 1.45, lean: [-0.08, -0.1] },
+    { x: -1.05, z: -37.55, height: 1.4, lean: [0.1, -0.06] },
+  ] as readonly PalmSpec[],
+  /**
+   * House refinements (Phase 6I.3): eaves overhang the walls this far, and on the
+   * standard and high tiers slim posts carry the veranda roof and a fascia board runs
+   * along the eaves.
+   */
+  eaves: 0.13,
+  /**
+   * Tower opacity at the foot (rising to 1 over the lowest floors). Higher since Phase
+   * 6I.3, with a podium on every tier, so the towers are grounded.
+   */
+  towerFootAlpha: 0.55,
   /** Houses, near to far. */
   houses: [
     {
-      x: -2.7,
-      z: -35.5,
+      x: -3.45,
+      z: -35.15,
       facing: 0.5,
       width: 0.74,
       length: 0.95,
       ground: 'posts',
-      raise: 0.22,
+      raise: 0.28,
       wall: 0.3,
-      roofHeight: 0.38,
+      roofHeight: 0.44,
       roof: 'long',
       veranda: true,
       cladding: 'horizontal',
@@ -147,15 +201,15 @@ export const KL_CITY = {
       weathering: 0.7,
     },
     {
-      x: -4.1,
-      z: -34.6,
+      x: -4.85,
+      z: -34.25,
       facing: -0.35,
       width: 0.7,
       length: 0.84,
       ground: 'posts',
-      raise: 0.2,
+      raise: 0.26,
       wall: 0.27,
-      roofHeight: 0.3,
+      roofHeight: 0.35,
       roof: 'limas',
       veranda: false,
       cladding: 'vertical',
@@ -163,15 +217,15 @@ export const KL_CITY = {
       weathering: 0.5,
     },
     {
-      x: -4.9,
-      z: -36.4,
+      x: -5.65,
+      z: -36.05,
       facing: 1.25,
       width: 0.8,
       length: 1.05,
       ground: 'enclosed',
-      raise: 0.28,
+      raise: 0.34,
       wall: 0.28,
-      roofHeight: 0.36,
+      roofHeight: 0.42,
       roof: 'long',
       veranda: true,
       cladding: 'horizontal',
@@ -179,15 +233,15 @@ export const KL_CITY = {
       weathering: 0.2,
     },
     {
-      x: -2.9,
-      z: -38.2,
+      x: -3.65,
+      z: -37.85,
       facing: 0.1,
       width: 0.7,
       length: 0.9,
       ground: 'posts',
-      raise: 0.24,
+      raise: 0.3,
       wall: 0.28,
-      roofHeight: 0.34,
+      roofHeight: 0.39,
       roof: 'long',
       veranda: false,
       cladding: 'vertical',
@@ -195,15 +249,15 @@ export const KL_CITY = {
       weathering: 0.8,
     },
     {
-      x: -6.2,
-      z: -38.2,
+      x: -6.95,
+      z: -37.85,
       facing: -0.6,
       width: 0.84,
       length: 0.95,
       ground: 'posts',
-      raise: 0.2,
+      raise: 0.26,
       wall: 0.3,
-      roofHeight: 0.32,
+      roofHeight: 0.37,
       roof: 'limas',
       veranda: true,
       cladding: 'horizontal',
@@ -211,15 +265,15 @@ export const KL_CITY = {
       weathering: 0.4,
     },
     {
-      x: -4.8,
-      z: -40.0,
+      x: -5.55,
+      z: -39.65,
       facing: 0.9,
       width: 0.76,
       length: 0.98,
       ground: 'enclosed',
-      raise: 0.3,
+      raise: 0.36,
       wall: 0.27,
-      roofHeight: 0.34,
+      roofHeight: 0.39,
       roof: 'long',
       veranda: false,
       cladding: 'vertical',
@@ -227,15 +281,15 @@ export const KL_CITY = {
       weathering: 0.15,
     },
     {
-      x: -7.1,
-      z: -35.6,
+      x: -7.85,
+      z: -35.25,
       facing: 0.2,
       width: 0.62,
       length: 0.8,
       ground: 'posts',
-      raise: 0.18,
+      raise: 0.24,
       wall: 0.26,
-      roofHeight: 0.32,
+      roofHeight: 0.37,
       roof: 'long',
       veranda: true,
       cladding: 'vertical',
@@ -243,15 +297,15 @@ export const KL_CITY = {
       weathering: 0.9,
     },
     {
-      x: -0.1,
-      z: -39.4,
+      x: -0.85,
+      z: -39.05,
       facing: -0.2,
       width: 0.72,
       length: 0.9,
       ground: 'posts',
-      raise: 0.22,
+      raise: 0.28,
       wall: 0.28,
-      roofHeight: 0.34,
+      roofHeight: 0.39,
       roof: 'limas',
       veranda: true,
       cladding: 'horizontal',
@@ -260,26 +314,90 @@ export const KL_CITY = {
     },
   ] as readonly HouseSpec[],
   trees: [
-    { x: -3.5, z: -36.8, radius: 0.36, height: 0.7 },
-    { x: -5.6, z: -35.0, radius: 0.42, height: 0.8 },
-    { x: -2.0, z: -37.1, radius: 0.3, height: 0.6 },
-    { x: -6.0, z: -40.0, radius: 0.45, height: 0.85 },
-    { x: -3.8, z: -39.4, radius: 0.32, height: 0.62 },
-    { x: -7.6, z: -37.5, radius: 0.4, height: 0.75 },
-    { x: -5.6, z: -33.6, radius: 0.34, height: 0.66 },
+    { x: -4.25, z: -36.45, radius: 0.36, height: 0.7 },
+    { x: -6.35, z: -34.65, radius: 0.42, height: 0.8 },
+    { x: -2.75, z: -36.75, radius: 0.3, height: 0.6 },
+    { x: -6.75, z: -39.65, radius: 0.45, height: 0.85 },
+    { x: -4.55, z: -39.05, radius: 0.32, height: 0.62 },
+    { x: -8.35, z: -37.15, radius: 0.4, height: 0.75 },
+    { x: -6.35, z: -33.25, radius: 0.34, height: 0.66 },
   ] as readonly TreeSpec[],
   /**
-   * Towers: a first row at the village's edge, then taller rows further back. Seen from
-   * the chapter's high viewpoint, the taller towers rise out of the frame.
+   * Towers (Phase 6I.3): a composed skyline set along the sightline behind the village,
+   * low at the kampung's edge and rising to one tall, stepped tower at its centre, with
+   * layered flanks. Each has its own silhouette (setbacks, stepped, slanted, finned or
+   * flat crowns, façade rhythm), and heights are kept so the crowns stay in the desktop
+   * frame. None reproduces a real building.
    */
   towers: [
+    // The tallest, slender and stepping in three times: the composition's centre.
     {
-      x: -9.2,
-      z: -38.4,
-      width: 1.4,
-      depth: 0.6,
-      height: 3.2,
-      facing: 0.6,
+      x: -8.4,
+      z: -45.2,
+      width: 1.0,
+      depth: 1.0,
+      height: 5.8,
+      facing: 0.4,
+      chamfer: true,
+      setbacks: [
+        [0.52, 0.86],
+        [0.78, 0.68],
+        [0.92, 0.46],
+      ],
+      crown: 'step',
+      facade: 'ribbed',
+      bay: 0.14,
+    },
+    // A broad banded slab beside it, about half its height.
+    {
+      x: -6.2,
+      z: -43.0,
+      width: 1.7,
+      depth: 0.7,
+      height: 3.5,
+      facing: 0.62,
+      chamfer: false,
+      setbacks: [],
+      crown: 'flat',
+      facade: 'banded',
+      bay: 0.24,
+    },
+    // A slanted crown, right of centre.
+    {
+      x: -4.2,
+      z: -46.4,
+      width: 1.0,
+      depth: 0.85,
+      height: 4.9,
+      facing: 0.3,
+      chamfer: false,
+      setbacks: [[0.68, 0.82]],
+      crown: 'slant',
+      facade: 'curtain',
+      bay: 0.16,
+    },
+    // A finned tower on the left flank.
+    {
+      x: -11.6,
+      z: -43.6,
+      width: 0.85,
+      depth: 0.85,
+      height: 4.6,
+      facing: 0.45,
+      chamfer: true,
+      setbacks: [[0.8, 0.78]],
+      crown: 'fin',
+      facade: 'ribbed',
+      bay: 0.15,
+    },
+    // Lower towers at the edge of the kampung, so the city steps up behind it.
+    {
+      x: -9.6,
+      z: -41.7,
+      width: 1.2,
+      depth: 0.7,
+      height: 3.4,
+      facing: 0.7,
       chamfer: false,
       setbacks: [],
       crown: 'flat',
@@ -287,54 +405,26 @@ export const KL_CITY = {
       bay: 0.22,
     },
     {
-      x: -10.8,
-      z: -40.6,
-      width: 0.95,
+      x: -1.8,
+      z: -43.4,
+      width: 0.9,
       depth: 0.9,
-      height: 5.2,
-      facing: 0.1,
-      chamfer: true,
-      setbacks: [[0.7, 0.82]],
-      crown: 'step',
-      facade: 'curtain',
-      bay: 0.16,
-    },
-    {
-      x: -8.6,
-      z: -42.6,
-      width: 0.75,
-      depth: 0.75,
-      height: 6.6,
-      facing: -0.15,
-      chamfer: true,
-      setbacks: [
-        [0.35, 0.86],
-        [0.8, 0.72],
-      ],
-      crown: 'fin',
-      facade: 'ribbed',
-      bay: 0.14,
-    },
-    {
-      x: -12.6,
-      z: -38.6,
-      width: 0.7,
-      depth: 0.7,
-      height: 4.2,
-      facing: 0.4,
+      height: 3.6,
+      facing: 0.2,
       chamfer: false,
       setbacks: [],
       crown: 'flat',
       facade: 'banded',
       bay: 0.2,
     },
+    // A second rank, between and behind.
     {
-      x: -12.4,
-      z: -43.4,
-      width: 1.0,
-      depth: 1.0,
-      height: 7.6,
-      facing: 0.05,
+      x: -13.8,
+      z: -47.6,
+      width: 1.1,
+      depth: 1.1,
+      height: 5.2,
+      facing: 0.45,
       chamfer: true,
       setbacks: [
         [0.6, 0.86],
@@ -342,91 +432,72 @@ export const KL_CITY = {
       ],
       crown: 'step',
       facade: 'curtain',
-      bay: 0.18,
-    },
-    {
-      x: -14.6,
-      z: -40.8,
-      width: 1.3,
-      depth: 0.8,
-      height: 5.6,
-      facing: 0.5,
-      chamfer: false,
-      setbacks: [[0.8, 0.82]],
-      crown: 'slant',
-      facade: 'banded',
-      bay: 0.24,
-    },
-    {
-      x: -10.2,
-      z: -46.0,
-      width: 1.1,
-      depth: 1.0,
-      height: 9.2,
-      facing: 0.25,
-      chamfer: false,
-      setbacks: [
-        [0.3, 0.84],
-        [0.75, 0.74],
-      ],
-      crown: 'fin',
-      facade: 'ribbed',
-      bay: 0.17,
-    },
-    {
-      x: -7.2,
-      z: -46.8,
-      width: 0.9,
-      depth: 0.9,
-      height: 7.0,
-      facing: 0.1,
-      chamfer: false,
-      setbacks: [[0.75, 0.84]],
-      crown: 'flat',
-      facade: 'curtain',
-      bay: 0.15,
-    },
-    {
-      x: -17.0,
-      z: -38.8,
-      width: 0.9,
-      depth: 0.9,
-      height: 3.8,
-      facing: 0.4,
-      chamfer: true,
-      setbacks: [],
-      crown: 'flat',
-      facade: 'banded',
       bay: 0.19,
     },
     {
-      x: -13.8,
-      z: -48.4,
-      width: 1.05,
-      depth: 1.05,
-      height: 10.0,
-      facing: 0.0,
-      chamfer: true,
-      setbacks: [
-        [0.62, 0.86],
-        [0.84, 0.72],
-      ],
-      crown: 'step',
-      facade: 'curtain',
-      bay: 0.2,
+      x: -1.2,
+      z: -48.6,
+      width: 1.3,
+      depth: 0.8,
+      height: 4.4,
+      facing: 0.15,
+      chamfer: false,
+      setbacks: [[0.75, 0.8]],
+      crown: 'fin',
+      facade: 'banded',
+      bay: 0.23,
     },
     {
-      x: -6.0,
-      z: -43.6,
-      width: 1.2,
-      depth: 0.7,
-      height: 4.6,
-      facing: -0.4,
+      x: -15.6,
+      z: -42.8,
+      width: 0.9,
+      depth: 0.9,
+      height: 3.8,
+      facing: 0.45,
       chamfer: false,
       setbacks: [],
       crown: 'slant',
-      facade: 'ribbed',
+      facade: 'curtain',
       bay: 0.18,
+    },
+    {
+      x: -10.8,
+      z: -50.4,
+      width: 1.0,
+      depth: 1.0,
+      height: 4.9,
+      facing: 0.45,
+      chamfer: false,
+      setbacks: [[0.7, 0.84]],
+      crown: 'flat',
+      facade: 'ribbed',
+      bay: 0.16,
+    },
+    {
+      x: 1.6,
+      z: -46.2,
+      width: 0.85,
+      depth: 0.85,
+      height: 3.5,
+      facing: 0.45,
+      chamfer: true,
+      setbacks: [],
+      crown: 'step',
+      facade: 'curtain',
+      bay: 0.17,
+    },
+    {
+      x: -6.4,
+      z: -51.6,
+      width: 1.2,
+      depth: 0.9,
+      height: 4.2,
+      facing: 0.45,
+      chamfer: false,
+      setbacks: [],
+      crown: 'flat',
+      facade: 'banded',
+      bay: 0.22,
     },
   ] as readonly TowerSpec[],
   /** Restrained tones from the Kuala Lumpur palette (timber, roofs, glass) and the night. */
@@ -439,9 +510,18 @@ export const KL_CITY = {
     lane: { base: 'kl-river', toward: 'kl-night', amount: 0.3 } as ToneMix,
     night: { base: 'kl-night', toward: 'kl-night', amount: 0 } as ToneMix,
     trees: { base: 'pk-jade', toward: 'kl-night', amount: 0.45 } as ToneMix,
-    towerFoot: { base: 'kl-night', toward: 'kl-glass', amount: 0.38 } as ToneMix,
-    towerTop: { base: 'kl-glass', toward: 'kl-dome', amount: 0.15 } as ToneMix,
-    crown: { base: 'kl-glass', toward: 'kl-dome', amount: 0.35 } as ToneMix,
+    towerFoot: { base: 'kl-night', toward: 'kl-glass', amount: 0.55 } as ToneMix,
+    towerTop: { base: 'kl-glass', toward: 'kl-dome', amount: 0.32 } as ToneMix,
+    crown: { base: 'kl-glass', toward: 'kl-dome', amount: 0.55 } as ToneMix,
+    /** The city's paved ground under the towers. */
+    pavement: { base: 'kl-night', toward: 'kl-glass', amount: 0.22 } as ToneMix,
+    /** River water (darker at its edges, lighter where it reflects the sky), and banks. */
+    water: { base: 'kl-night', toward: 'kl-glass', amount: 0.42 } as ToneMix,
+    waterLight: { base: 'kl-glass', toward: 'kl-dome', amount: 0.25 } as ToneMix,
+    bank: { base: 'pk-jade', toward: 'kl-night', amount: 0.62 } as ToneMix,
+    /** Palm trunks and fronds. */
+    palmTrunk: { base: 'kl-river', toward: 'kl-night', amount: 0.45 } as ToneMix,
+    palmFrond: { base: 'pk-jade', toward: 'kl-night', amount: 0.3 } as ToneMix,
     /** Corrugated metal roofing: the glass blue muted towards the earth tone. */
     sheet: { base: 'kl-glass', toward: 'kl-river', amount: 0.72 } as ToneMix,
     /** Window and door openings: dark, recessed. */
@@ -478,6 +558,12 @@ export const KL_CITY = {
     baluster: 0.032,
     /** Tower floor-to-floor height. */
     floor: 0.36,
+    /**
+     * Lit windows (Phase 6I.3), a restrained scatter, never whole floors: the share of
+     * tower panes that are lit, and the share of house windows with a warm light.
+     */
+    litPanes: 0.11,
+    litHouseWindows: 0.45,
   },
   /**
    * Cinematic light and depth (Step 5.3), a grade on the city's own lit colour in its
@@ -510,6 +596,9 @@ export const KL_CITY = {
     haze: { base: 'kl-night', toward: 'kl-glass', amount: 0.3 } as ToneMix,
     hazeRange: [10, 24] as const,
     hazeAmount: 0.5,
+    /** Lit windows' warm glow (kl-tungsten) on towers and houses, thinned by haze. */
+    litTower: 0.32,
+    litHouse: 0.42,
   },
   /**
    * The city rises after the palette changes to Kuala Lumpur's (the top of section 3;

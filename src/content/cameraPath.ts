@@ -139,9 +139,25 @@ const THRESHOLD_ENTRANCE: CameraWaypoint = {
  * (about 2.7°/100px).
  */
 const KL_DEPARTURE: CameraWaypoint = {
-  position: [10, 24, -20],
-  target: threadPoint(-32),
+  // Phase 6I.3: from the lower, city-facing arrival, the camera passes closer to the
+  // thread and keeps looking on towards the skyline, so the turn stays as gentle.
+  position: [4, 24, -20],
+  target: [threadPoint(-42)[0], threadPoint(-42)[1] + 2, -42],
 };
+
+/**
+ * Kuala Lumpur's desktop arrival (Phase 6I.3): the camera stands lower, further back and
+ * turned towards the city, orbiting a point half a unit above the knot, and looks a
+ * little upwards (its target lifted by `tilt`), so the kampung sits in the foreground,
+ * clear of the text column, with the skyline rising behind it and its crowns inside the
+ * frame.
+ */
+const KL_ARRIVAL = { distance: 7, pitch: 0.24, yaw: 0.3, lift: 0.5, tilt: 0.7 } as const;
+const KL_POSE: CameraPose = (() => {
+  const [x, y, z] = threadPoint(KNOT_DEPTHS['kuala-lumpur']);
+  const pose = orbit('kuala-lumpur', [x, y + KL_ARRIVAL.lift, z], KL_ARRIVAL);
+  return { ...pose, target: [x, y + KL_ARRIVAL.lift + KL_ARRIVAL.tilt, z] };
+})();
 
 /**
  * Chapter-to-chapter handover (Phase 6H): the outgoing world, then the gold thread alone,
@@ -211,11 +227,7 @@ export const cameraPoses: readonly CameraPose[] = [
   orbit('penang', threadPoint(KNOT_DEPTHS.penang), { distance: 5.5, pitch: 0.42, yaw: 0.85 }),
   orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 5.5, pitch: 0.5, yaw: 1.05 }),
   {
-    ...orbit('kuala-lumpur', threadPoint(KNOT_DEPTHS['kuala-lumpur']), {
-      distance: 5.5,
-      pitch: 0.46,
-      yaw: 0.9,
-    }),
+    ...KL_POSE,
     via: KL_DEPARTURE,
   },
   orbit('epilogue', threadPoint(-22), { distance: 56, pitch: 1.35, yaw: -0.15 }),
