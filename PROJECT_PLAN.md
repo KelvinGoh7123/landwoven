@@ -142,6 +142,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   3. _The clan jetties._ It drifts along the planks between stilt houses.
   4. _Memory on the walls._ It slows past mural planes and rises to the rooftops.
 - **Interactions:** hotspots on a façade detail, a jetty house and a mural. Hover, focus or tap opens a numbered caption. Lanterns respond to pointer movement with a gentle sway.
+- _As implemented (Phase 6I.3):_ the shophouses vary along the street (restrained pastels, three shutter colours, parapet, plain and pilaster fronts, fanlight vents), so neighbouring units always differ, and an integrated road with kerbside drains runs between the rows (DESIGN_SYSTEM.md §9.4).
 
 ### 3.3 Chapter 02: Perak, _The Echoes of Time_
 
@@ -158,6 +159,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   3. _Beneath the limestone._ Cave burials in Bukit Kepala Gajah and Perak Man at Gua Gunung Runtuh, marked as lying beyond the view.
   4. _A landscape of memory._ The 2012 UNESCO inscription and the sites' management.
 - **Interactions:** the Step 4.4 discoveries (above). A pointer-stirred mist was an optional Step 4.3 idea and was not built.
+- _As implemented (Phase 6I.3):_ ten irregular limestone formations (erosion, ledges, forested skirts, a secondary formation beside the largest) on an efficient, tiered valley floor (DESIGN_SYSTEM.md §9.4).
 
 ### 3.4 Chapter 03: Kuala Lumpur, _Between Two Worlds_
 
@@ -177,6 +179,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
   4. _Between two worlds._ A living cultural landscape rather than a static heritage site, its future shared by residents, planners and the city.
 - **Interactions:** the Step 5.4 discoveries: houses that evolve, a village among towers, and keeping a living heritage.
 - **IP note:** the towers are **generic stylised forms**, not replicas of trademarked buildings (no Petronas Towers or Merdeka 118), and the scene shows no signage, sacred buildings or culturally specific ornament.
+- _As implemented (Phase 6I.3):_ a lower, city-facing desktop arrival; twelve composed generic towers with restrained lit windows; refined kampung houses; a river between the kampung and the towers; and five coconut palms (DESIGN_SYSTEM.md §9.4). The 1024–1280px overlap with the text and rail is deferred to Phase 6I.5.
 
 ### 3.5 Epilogue / colophon
 

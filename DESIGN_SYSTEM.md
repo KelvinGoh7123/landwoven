@@ -305,15 +305,15 @@ Every documentary photograph is shown as a museum exhibit (`DocumentaryPlate.tsx
 
 ## 9. 3D art direction
 
-|                  | Penang                              | Perak                                                                                                | Kuala Lumpur                             |
-| ---------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Time of day      | Dusk                                | Misty morning → afternoon                                                                            | Warm late afternoon, cooler city behind  |
-| Key light        | Warm low sun + lantern points       | Low key raking across the valley from the right (warm lit walls, cool shaded walls)                  | Restrained urban light (Step 5.3)        |
-| Fog              | Light, `--pg-indigo`                | Shader distance haze, misty grey-jade from `--pk-pond` (all tiers); ranges step back in paler layers | Light haze, `--kl-night`                 |
-| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass |
-| Signature motion | Lantern sway, water ripples         | Drifting valley mist                                                                                 | Not yet decided (no river)               |
+|                  | Penang                              | Perak                                                                                                | Kuala Lumpur                               |
+| ---------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Time of day      | Dusk                                | Misty morning → afternoon                                                                            | Warm late afternoon, cooler city behind    |
+| Key light        | Warm low sun + lantern points       | Low key raking across the valley from the right (warm lit walls, cool shaded walls)                  | Restrained urban light (Step 5.3)          |
+| Fog              | Light, `--pg-indigo`                | Shader distance haze, misty grey-jade from `--pk-pond` (all tiers); ranges step back in paler layers | Light haze, `--kl-night`                   |
+| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass   |
+| Signature motion | Lantern sway, water ripples         | Drifting valley mist                                                                                 | Not yet decided (a still river since 6I.3) |
 
-Between chapters, the worlds hand over through the gold thread (§9.2). Since Phase 6I.1 each chapter also has its own light rig, fog, mist and backdrop (§9.3), on top of the per-chapter grades above.
+Between chapters, the worlds hand over through the gold thread (§9.2). Since Phase 6I.1 each chapter also has its own light rig, fog, mist and backdrop (§9.3), on top of the per-chapter grades above. Phase 6I.3 refined all three environments and the Kuala Lumpur arrival (§9.4).
 
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Perak limestone (Phase 6):** the limestone towers are the defining feature of the valley.
@@ -322,6 +322,7 @@ Between chapters, the worlds hand over through the gold thread (§9.2). Since Ph
   - They stay clear of the knot and the headings, and the gold thread stays brighter than any limestone.
   - The river centre is a pale sheen between darker banks.
   - Geometry budget: one merged mesh, two draw calls, 1,656 / 3,375 / 6,709 vertices (low / standard / high).
+  - _Since Phase 6I.3:_ ten towers, erosion and a valley floor, still one merged mesh and two draw calls (§9.4).
 - **Thread in 3D:** an emissive gold tube with a soft additive glow (a sprite halo, not bloom on low), which is always the brightest element on screen.
 - **Colour management:** sRGB output with ACES Filmic tone mapping, exposure tuned per chapter, and palette tokens converted from sRGB to linear in `tokens.ts`.
 
@@ -398,7 +399,7 @@ Each chapter has its own atmospheric identity within one restrained art directio
 | Fog                 | Into indigo (toward `--pg-sea`), dissolving the far street          | Gentle jade fog (toward `--pk-cave`) that keeps the far ridges green                                 | Night lifted toward glass; pushes the skyline back from the village         |
 | Low mist / haze     | Ground haze, indigo with a trace of ochre                           | Light green mist in the valley (jade toward limestone, lifted)                                       | Low cool haze between the towers                                            |
 | Backdrop glow       | Ochre–terracotta behind the street; softer on portrait screens      | Faint pond–shaft glow                                                                                | Cool city glow behind the skyline                                           |
-| Environment opacity | 0.76 (was 0.62)                                                     | 0.80 (was 0.68)                                                                                      | 0.72 (was 0.55)                                                             |
+| Environment opacity | 0.76 (was 0.62)                                                     | 0.80 (was 0.68)                                                                                      | 0.72 (was 0.55); 0.88 since Phase 6I.3 (§9.4)                               |
 
 - **Light rig:** still one ambient and one directional light. Their colour, intensity and direction blend each chapter's rig by that world's visibility; whenever no world is visible (the hero, the threshold arcade, the §9.2 thread-only moments, the epilogue) they are exactly the original lights (ambient 0.7, directional 1.4 from [3, 6, 4]), so the thread and the arcade are lit as before.
 - **Grade:** appended to each chapter's own shader grade, before the output: a key-to-fill ratio in the chapter's colours, a faint rim on silhouettes facing the key, distance fog and low mist. It depends only on geometry and the camera (no time, no textures), so scrolling either way lands on the same frame.
@@ -412,6 +413,33 @@ Each chapter has its own atmospheric identity within one restrained art directio
 - **Readability:** no text falls below WCAG AA; the existing text washes carry the contrast (tightest 6.27:1, 6.17:1 before).
 - **Preserved:** §9.2 transitions (thread-only moments pixel-identical), camera, geometry, photography, layout, typography, reduced motion (discrete poses, only the light differs) and the no-WebGL fallback (identical).
 - **Cost:** no extra lights, shadow maps, textures or post-processing. One extra draw call per frame while a world is visible (about 15% more over the journey); the grade adds a few smoothsteps and a `pow` per fragment. Nothing renders while the page is still.
+
+### 9.4 Premium chapter environments (approved, Phase 6I.3)
+
+Direction A, "Refined Miniatures", with selected elements of B, "Cinematic Dioramas": the Kuala Lumpur river and coconut palms, Perak's valley floor and Penang's road surface. Rejected from B: a distant Kuala Lumpur skyline layer, Perak's far ranges and blob groves, and Penang's rear roof row. All values live in the chapter content files (`src/content/penang.ts`, `perak.ts`, `kualaLumpur.ts`, design tokens only); everything stays merged or instanced, so draw calls are unchanged.
+
+- **Penang** (`PENANG_STREET.character`, `shophouseCharacter`, `PENANG_STREET.road`):
+  - Every fourth shophouse is a restrained lime-wash pastel (sea blue, jade or ochre); the others keep the period tones.
+  - Three aged shutter colours (green, blue-grey, ochre-brown) and three upper fronts (a parapet with a raised centre panel, plain, pilasters with capitals) vary in turn, so neighbouring shophouses never share a front or shutters. Generic Straits eclectic forms only: no ornament, motifs or signage.
+  - A louvred fanlight vent over every upper window (all tiers).
+  - A dusk-toned road just below the kerbs with a shallow drain along each, running past both ends of the rows into the depth fades: no slab edge, no exposed end. Street-level shading keeps it dark by design.
+  - Unchanged: the five-foot way, arcade, lighting and street shading.
+- **Perak** (`PERAK_LANDSCAPE.karst`, `.floor`):
+  - Ten limestone towers (was nine): irregular, lopsided plans; vertical erosion channels strongest mid-wall and horizontal ledge bands; wider forested skirts (×1.5) with an uneven foot line, so the bases blend into vegetation; fuller crowns.
+  - Bare rock only on some faces; vegetation hangs down the walls in streaks, with shadowed channels along their edges (one shared noise), so no cliff reads as one uniform pale face.
+  - A smaller secondary formation stands beside the largest tower of the chapter opening.
+  - The valley floor: a gently undulating plain (meadow by the river, woods toward the ranges) under every tower and the river, beyond the far fade, with its own cheap surface kind (one noise lookup). Its grid is halved on standard and high and sampled at a third on low. It hides the old terrain edge under the opening.
+  - Unchanged: the green mist, fog and atmosphere (§9.3); the river haze applies only to the river.
+- **Kuala Lumpur** (`KL_CITY`, `cameraPath.ts`):
+  - Desktop arrival: a lower, city-facing camera (distance 7, pitch 0.24, yaw 0.3) looking slightly upwards (target 0.7 above its orbit point), so the kampung is in the foreground and the tower crowns stay in frame. The departure waypoint keeps the turn towards the epilogue under the §9.2 limit. Portrait compositions are unchanged.
+  - The village sits further left, away from the chapter rail.
+  - Twelve generic towers composed by height (3.4–5.8 units), setbacks (the tallest steps in three times), crowns (flat, stepped, slanted, fin) and façades (curtain, banded, ribbed), grounded by podiums on every tier and a fading paved ground. A restrained scatter of warm lit windows (about 11% of tower panes, 45% of house windows), fixed by position and thinned by haze; never whole lit floors.
+  - Kampung houses: wider eaves, taller roofs, ridge caps and steps on every tier; fascia boards and veranda posts on standard and high.
+  - A river between the kampung and the towers, its banks fading into the ground (never a floating strip), with concrete embankments on standard and high.
+  - Five restrained coconut palms among the houses, taller than the roofs.
+  - Warm timber village against the cool glass skyline; environment opacity 0.88 (was 0.72).
+  - _Known limitation:_ at 1024–1280px the kampung still sits partly behind the text column and the chapter rail; deferred to the Phase 6I.5 overlay redesign.
+- **Performance:** DPR caps (1.0 / 1.25 / 1.25), draw calls and dependencies unchanged; no textures, shadow maps, post-processing or ambient animation. Perak at high is at the top of its 14–15 ms GPU p95 budget (accepted with limited headroom).
 
 ## 10. Signature opening and epilogue (Phase 6)
 
