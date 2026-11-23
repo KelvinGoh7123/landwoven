@@ -46,9 +46,9 @@
  *
  * Everything depends only on the geometry and the camera: the same frame for the same
  * scroll position in either direction. No noise lookups are used by the grade. The one
- * exception is environmental motion (environmentalMotion.ts, `uMotion`): the city's
- * awakening plays once and then settles on exactly this frame, and the river highlight
- * follows the reading phase, so it too is the same either way.
+ * exception is environmental motion (environmentalMotion.ts, `uMotion`): the nightfall
+ * (Phase 7C) and the river highlight follow the camera and the reading phase, so they too
+ * are the same either way, and at dusk (nightfall 0) the frame is exactly this one.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
 import { ENVIRONMENTAL_MOTION } from '../environmentalMotion.ts';
@@ -72,6 +72,7 @@ const tint = (token: ColorToken, amount: number) => {
   return new Color(1, 1, 1).lerp(new Color(c.r / peak, c.g / peak, c.b / peak), amount);
 };
 const L = KL_CITY.lighting;
+const N = KL_CITY.nightfall;
 const keyLength = Math.hypot(...L.key);
 
 const vertexHead = /* glsl */ `#include <common>
@@ -296,10 +297,15 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
       vec2 cellId = vec2(floor(s / bay + 0.5), floor(floorY)) + vec2(klVariant * 13.0, vKlFace.y * 71.0);
       vec2 inCell = vec2(fract(s / bay + 0.5), fract(floorY));
       float pane = step(0.22, inCell.x) * step(inCell.x, 0.78) * step(0.3, inCell.y) * step(inCell.y, 0.78);
-      float on = step(1.0 - ${glsl(S.litPanes)}, klHash(cellId)) * pane * (1.0 - structural);
-      // City awakening (environmentalMotion.ts): during the moment the lit panes come on
-      // one by one; skipped once settled.
-      if (uMotion.w < 0.999) on *= step(klHash(cellId + 7.7), uMotion.w * 1.02);
+      float cell = klHash(cellId);
+      float on = step(1.0 - ${glsl(S.litPanes)}, cell);
+      // Nightfall (Phase 7C, environmentalMotion.ts): further panes come on one by one, each
+      // at its own fixed point of the nightfall, so the same scroll position always shows
+      // the same windows, forwards or backwards; skipped at dusk.
+      if (uMotion.w > 0.001) {
+        on = max(on, step(1.0 - ${glsl(S.litPanes + N.panes)}, cell) * step(klHash(cellId + 7.7), uMotion.w));
+      }
+      on *= pane * (1.0 - structural);
       klLit = on * (0.5 + 0.5 * klHash(cellId + 3.1)) * klDetail(bay, fp * 0.5);
     }
   } else if (klKind == ${SURFACE.concrete}) {
@@ -332,6 +338,12 @@ const lightingBody = () => /* glsl */ `{
 #endif
   outgoingLight = mix(outgoingLight, KL_HAZE, clamp(haze * ${glsl(L.hazeAmount)}, 0.0, 1.0));
 ${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal', height: 'height', selected: 'klTower ? 1.0 : 0.0' })}
+  if (uMotion.w > 0.001) {
+    // Nightfall: the daylit surfaces dim and the house windows warm, so the lights carry
+    // the city and the kampung.
+    outgoingLight *= mix(1.0, ${glsl(N.dim)}, uMotion.w);
+    if (!klTower) klLit *= mix(1.0, ${glsl(N.houseGlow)}, uMotion.w);
+  }
   // Lit windows glow warm, less so through the haze.
   outgoingLight += KL_LIT * klLit * (klTower ? ${glsl(L.litTower)} : ${glsl(L.litHouse)}) * (1.0 - 0.55 * haze);
   if (uMotion.y > 0.5 && klKind == 0 && abs(vKlSurface.y - 8.0) < 0.5) {
@@ -346,6 +358,7 @@ ${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal'
 
 /** onBeforeCompile part for the city's colour pass (combine with the fade). */
 export function withCitySurfaces(shader: WebGLProgramParametersWithUniforms) {
+  shader.uniforms.uMotion = ENVIRONMENTAL_MOTION.uniforms.kl;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', vertexHead)
     .replace('#include <project_vertex>', vertexBody);
@@ -353,32 +366,4 @@ export function withCitySurfaces(shader: WebGLProgramParametersWithUniforms) {
     .replace('#include <common>', fragmentHead())
     .replace('#include <color_fragment>', fragmentBody())
     .replace('#include <opaque_fragment>', lightingBody());
-}
-
-/**
- * City awakening (environmentalMotion.ts): the palms stir once during the moment, in both
- * passes so the depth pre-pass matches; skipped when the pulse is 0. Weight in aSurface.z
- * (0 at the crown, 1 at the tip), each palm's phase (a fraction of a turn) in aSurface.w.
- * `declareSurface`: the depth material has no aSurface attribute of its own.
- */
-export function withPalmStir(declareSurface: boolean) {
-  return (shader: WebGLProgramParametersWithUniforms) => {
-    shader.uniforms.uMotion = ENVIRONMENTAL_MOTION.uniforms.kl;
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        'void main() {',
-        `${declareSurface ? 'attribute vec4 aSurface;\n' : ''}uniform vec4 uMotion;\nvoid main() {`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-  if (uMotion.z > 0.0005 && aSurface.x < 0.5 && abs(aSurface.y - 7.0) < 0.5) {
-    float mvPh = uMotion.w * 14.0 + aSurface.w * 6.2831853;
-    float mvAmp = uMotion.z * aSurface.z;
-    transformed.x += mvAmp * 0.07 * sin(mvPh);
-    transformed.z += mvAmp * 0.045 * sin(mvPh * 0.73 + 1.3);
-    transformed.y -= mvAmp * 0.012 * (0.5 + 0.5 * sin(mvPh * 1.1));
-  }`,
-      );
-  };
 }

@@ -44,10 +44,11 @@ describe('sampleCamera', () => {
     let previous = sampleCamera(0, cameraPoses);
     for (let progress = 0.001; progress <= cameraPoses.length; progress += 0.001) {
       const next = sampleCamera(progress, cameraPoses);
-      // A jump would be whole world units; the longest blend (the epilogue pull-back)
-      // moves well under 0.1 per 0.001 of progress.
-      expect(distance(next.position, previous.position)).toBeLessThan(0.1);
-      expect(distance(next.target, previous.target)).toBeLessThan(0.1);
+      // A jump would be whole world units. The fastest blend is Kuala Lumpur's exit
+      // (Phase 7C), which climbs from the skyline reveal to the departure in about a third
+      // of a section: about 0.13 per 0.001 of progress before the layout is measured.
+      expect(distance(next.position, previous.position)).toBeLessThan(0.15);
+      expect(distance(next.target, previous.target)).toBeLessThan(0.15);
       previous = next;
     }
   });
@@ -93,20 +94,27 @@ describe('sampleCamera', () => {
 
   it('turns gently as it leaves Kuala Lumpur for the epilogue', () => {
     // Degrees the view turns per 0.01 of progress, between the two held poses.
-    const direction = (p: number) => {
-      const { position, target } = sampleCamera(p, cameraPoses);
+    const direction = (p: number, options = {}) => {
+      const { position, target } = sampleCamera(p, cameraPoses, options);
       const d = target.map((value, index) => value - (position[index] ?? 0));
       const length = Math.hypot(...d);
       return d.map((value) => value / length);
     };
-    let steepest = 0;
-    for (let p = 3.5; p < 4.5; p += 0.01) {
-      const [a, b] = [direction(p), direction(p + 0.01)];
-      const dot = a.reduce((sum, value, index) => sum + value * (b[index] ?? 0), 0);
-      steepest = Math.max(steepest, (Math.acos(Math.min(1, dot)) * 180) / Math.PI);
-    }
-    // Without the waypoint it reached about 2.2° per 0.01 just after the held pose.
-    expect(steepest).toBeLessThan(1);
+    const steepest = (from: number, options = {}) => {
+      let most = 0;
+      for (let p = from; p < 4.5; p += 0.01) {
+        const [a, b] = [direction(p, options), direction(p + 0.01, options)];
+        const dot = a.reduce((sum, value, index) => sum + value * (b[index] ?? 0), 0);
+        most = Math.max(most, (Math.acos(Math.min(1, dot)) * 180) / Math.PI);
+      }
+      return most;
+    };
+    // The original flight (no travel: the low tier): without the waypoint it reached
+    // about 2.2° per 0.01 just after the held pose.
+    expect(steepest(3.5, { travel: false })).toBeLessThan(1);
+    // Phase 7C: from the skyline reveal (its fallback milestone) the exit turns from the
+    // skyline towards the departure, at about 2° per 0.01 (about 43° a screen at 1440).
+    expect(steepest(3.71)).toBeLessThan(2.5);
   });
 });
 

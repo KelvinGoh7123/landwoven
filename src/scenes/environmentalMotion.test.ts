@@ -1,12 +1,15 @@
 import { ShaderLib, type WebGLProgramParametersWithUniforms } from 'three';
 import { describe, expect, it } from 'vitest';
+import { cameraPoses } from '../content/cameraPath.ts';
+import { milestoneKey } from '../engine/cameraJourney.ts';
 import {
   createEnvironmentalMotion,
+  klNightfall,
   MOMENT_DURATION,
   type MotionScheduler,
   type WorldVisibility,
 } from './environmentalMotion.ts';
-import { withCitySurfaces, withPalmStir } from './kuala-lumpur/cityMaterial.ts';
+import { withCitySurfaces } from './kuala-lumpur/cityMaterial.ts';
 import { withLandscapeSurfaces } from './perak/landscapeMaterial.ts';
 
 /** A manual clock and frame queue, so the moments run deterministically. */
@@ -42,9 +45,12 @@ function setup() {
   const invalidate = () => {
     renders += 1;
   };
-  const update = (visibility: Partial<WorldVisibility>, { section = 2, enabled = true } = {}) =>
+  const update = (
+    visibility: Partial<WorldVisibility>,
+    { section = 2, enabled = true, nightfall = 0 } = {},
+  ) =>
     motion.update(
-      { section, enabled, visibility: { penang: 0, perak: 0, kl: 0, ...visibility } },
+      { section, enabled, nightfall, visibility: { penang: 0, perak: 0, kl: 0, ...visibility } },
       invalidate,
     );
   return { ...clock, motion, update, renders: () => renders };
@@ -53,9 +59,9 @@ function setup() {
 const values = (u: { value: { toArray(): number[] } }) => u.value.toArray();
 
 describe('environmental motion', () => {
-  it('waits, then plays each moment for its duration and settles on exactly the approved state', () => {
+  it('waits, then plays the Perak moment and settles on exactly the approved state', () => {
     const { motion, update, advance, pending } = setup();
-    const { perak, kl } = motion.uniforms;
+    const { perak } = motion.uniforms;
     update({});
     // Waiting: the mist is thick (settle 0) until Perak is half visible.
     expect(perak.value.w).toBe(0);
@@ -70,15 +76,6 @@ describe('environmental motion', () => {
     // Settled exactly: the shader guards (w ≥ 0.999) skip the mist entirely.
     expect(values(perak)).toEqual([1, 0, 0, 1]);
     expect(motion.isPlaying('perak')).toBe(false);
-    expect(pending()).toBe(0);
-
-    update({ kl: 0.8 }, { section: 3 });
-    advance(MOMENT_DURATION.kl / 2);
-    expect(kl.value.z).toBeGreaterThan(0.9); // the palm stir peaks mid-moment
-    advance(MOMENT_DURATION.kl / 2 + 16);
-    // Windows settled (w = 1), palms at rest (z = 0): both guards skip their work.
-    expect(kl.value.z).toBe(0);
-    expect(kl.value.w).toBe(1);
     expect(pending()).toBe(0);
   });
 
@@ -97,18 +94,17 @@ describe('environmental motion', () => {
 
   it('settles at once when the reader leaves the world part-way, and never replays it', () => {
     const { motion, update, advance, pending, renders } = setup();
-    update({ kl: 0.7 }, { section: 3 });
+    update({ perak: 0.7 });
     advance(1000);
-    expect(motion.uniforms.kl.value.w).toBeLessThan(1);
+    expect(motion.uniforms.perak.value.w).toBeLessThan(1);
     const before = renders();
-    update({ kl: 0.04 }, { section: 3 });
+    update({ perak: 0.04 });
     // Immediately, not on the next frame.
-    expect(motion.uniforms.kl.value.z).toBe(0);
-    expect(motion.uniforms.kl.value.w).toBe(1);
+    expect(values(motion.uniforms.perak)).toEqual([1, 0, 0, 1]);
     expect(pending()).toBe(0);
-    update({ kl: 0.9 }, { section: 3 });
-    expect(motion.isPlaying('kl')).toBe(false);
-    advance(MOMENT_DURATION.kl);
+    update({ perak: 0.9 });
+    expect(motion.isPlaying('perak')).toBe(false);
+    advance(MOMENT_DURATION.perak);
     expect(renders()).toBe(before);
   });
 
@@ -122,12 +118,12 @@ describe('environmental motion', () => {
 
   it('plays on a direct chapter-link arrival, where the world lands at about 0.73 (Phase 6H)', () => {
     const { motion, update, advance } = setup();
-    // The first update after `#kuala-lumpur`: no gradual approach.
-    update({ kl: 0.73 }, { section: 3 });
-    expect(motion.isPlaying('kl')).toBe(true);
+    // The first update after `#perak`: no gradual approach.
     expect(motion.hasPlayed('perak')).toBe(false);
-    advance(MOMENT_DURATION.kl + 32);
-    expect(motion.uniforms.kl.value.w).toBe(1);
+    update({ perak: 0.73 });
+    expect(motion.isPlaying('perak')).toBe(true);
+    advance(MOMENT_DURATION.perak + 32);
+    expect(motion.uniforms.perak.value.w).toBe(1);
   });
 
   it('is off and settled with reduced motion or on the low tier, and stays off for the visit', () => {
@@ -135,7 +131,9 @@ describe('environmental motion', () => {
     const key = update({ penang: 1, perak: 1, kl: 1 }, { enabled: false });
     expect(key).toBe('');
     expect(values(motion.uniforms.perak)).toEqual([1, 0, 0, 1]);
-    expect(motion.uniforms.kl.value.w).toBe(1);
+    // Kuala Lumpur stays at dusk (the approved frame), wherever the camera is.
+    expect(update({ kl: 1 }, { section: 3.7, enabled: false, nightfall: 1 })).toBe('');
+    expect(motion.uniforms.kl.value.w).toBe(0);
     expect(motion.uniforms.kl.value.z).toBe(0);
     // The scroll-tied guards (y < 0.5) skip Penang's light and the river highlight.
     expect(motion.uniforms.penang.value.y).toBe(0);
@@ -145,7 +143,7 @@ describe('environmental motion', () => {
     // Switched on again later (reduced motion turned off): the moments do not appear.
     update({ perak: 1, kl: 1 });
     advance(1000);
-    expect(motion.isPlaying('perak') || motion.isPlaying('kl')).toBe(false);
+    expect(motion.isPlaying('perak')).toBe(false);
     expect(motion.uniforms.perak.value.w).toBe(1);
   });
 
@@ -184,7 +182,7 @@ describe('environmental motion', () => {
   it('renders nothing once every moment has finished (zero idle rendering)', () => {
     const { update, advance, pending, renders } = setup();
     update({ perak: 1, kl: 1 });
-    advance(MOMENT_DURATION.kl + 32);
+    advance(MOMENT_DURATION.perak + 32);
     const settled = renders();
     advance(10_000);
     expect(pending()).toBe(0);
@@ -218,17 +216,84 @@ describe('environmental motion shader guards', () => {
     expect(shader.uniforms.uMotion).toBeDefined();
   });
 
-  it('guards the windows, river highlight and palm stir in Kuala Lumpur (both passes)', () => {
+  it('guards the nightfall and the river highlight in Kuala Lumpur (colour pass only)', () => {
     const colour = standard();
     withCitySurfaces(colour);
-    withPalmStir(false)(colour);
-    expect(colour.fragmentShader).toContain('if (uMotion.w < 0.999)');
+    expect(colour.uniforms.uMotion).toBeDefined();
+    // At dusk (w = 0) the nightfall is skipped: the frame is exactly the approved one.
+    expect(colour.fragmentShader.match(/if \(uMotion\.w > 0\.001\)/g)).toHaveLength(2);
     expect(colour.fragmentShader).toContain('if (uMotion.y > 0.5 && klKind == 0');
-    expect(colour.vertexShader).toContain('if (uMotion.z > 0.0005');
-    // The depth pre-pass declares the attribute itself and moves the fronds identically.
-    const depth = { ...standard(), vertexShader: ShaderLib.depth.vertexShader };
-    withPalmStir(true)(depth);
-    expect(depth.vertexShader).toContain('attribute vec4 aSurface;');
-    expect(depth.vertexShader).toContain('if (uMotion.z > 0.0005');
+    // No vertex animation remains (the palm stir retired with the city awakening).
+    expect(colour.vertexShader).not.toContain('uMotion');
+  });
+});
+
+describe("Kuala Lumpur's nightfall (Phase 7C)", () => {
+  const reveal = cameraPoses[3]!.stations!.at(-1)!;
+  const key = reveal.milestone === 'middle' ? '' : milestoneKey(reveal.milestone);
+
+  it('is dusk through the arrival and night from the skyline reveal, at any layout', () => {
+    const first = cameraPoses[3]!.stations![0]!;
+    const between = first.milestone === 'middle' ? '' : milestoneKey(first.milestone);
+    for (const [b, c] of [
+      [3.5553, 3.589],
+      [3.6567, 3.7219],
+      [3.6746, 3.7412],
+    ] as const) {
+      const milestones = { [between]: b, [key]: c };
+      const start = (3.5 + b) / 2;
+      expect(klNightfall(2.5, milestones)).toBe(0);
+      expect(klNightfall(3.5, milestones)).toBe(0);
+      expect(klNightfall(start, milestones)).toBe(0);
+      expect(klNightfall(c, milestones)).toBe(1);
+      expect(klNightfall(4.4, milestones)).toBe(1);
+      expect(klNightfall((start + c) / 2, milestones)).toBeCloseTo(0.5, 5);
+      // The lights come on mostly between the two stations: about half lit at B.
+      expect(klNightfall(b, milestones)).toBeGreaterThan(0.4);
+      expect(klNightfall(b, milestones)).toBeLessThan(0.7);
+    }
+    // Before the layout is measured: the stations' fallbacks.
+    expect(klNightfall(3.5)).toBe(0);
+    expect(klNightfall(3.71)).toBe(1);
+    // A layout where the first station was dropped (too close to the arrival): from the
+    // arrival to the reveal.
+    expect(klNightfall(3.5, { [between]: 3.49, [key]: 3.6 })).toBe(0);
+    expect(klNightfall(3.55, { [between]: 3.49, [key]: 3.6 })).toBeCloseTo(0.5, 5);
+  });
+
+  it('rises smoothly and monotonically, and depends only on the camera progress', () => {
+    const milestones = { [key]: 3.7 };
+    let previous = 0;
+    // (The first station falls back to its own fraction of the section.)
+    for (let p = 3.4; p <= 3.8; p += 0.001) {
+      const n = klNightfall(p, milestones);
+      expect(n).toBeGreaterThanOrEqual(previous);
+      expect(n - previous).toBeLessThan(0.02);
+      previous = n;
+    }
+  });
+
+  it('follows the camera with no timer, so a direct link lands on the right state', () => {
+    const { motion, update, pending, renders } = setup();
+    // `#kuala-lumpur`: the first update already holds the state for this position.
+    update({ kl: 0.73 }, { section: 3, nightfall: 0 });
+    expect(motion.uniforms.kl.value.w).toBe(0);
+    update({ kl: 1 }, { section: 3.7, nightfall: 1 });
+    expect(motion.uniforms.kl.value.w).toBe(1);
+    // Back again: dusk returns.
+    update({ kl: 1 }, { section: 3.55, nightfall: 0.25 });
+    expect(motion.uniforms.kl.value.w).toBe(0.25);
+    expect(pending()).toBe(0);
+    expect(renders()).toBe(0);
+  });
+
+  it('keys redraws on the nightfall while the city is visible', () => {
+    const { update } = setup();
+    expect(update({ kl: 1 }, { section: 3.6, nightfall: 0.4 })).not.toBe(
+      update({ kl: 1 }, { section: 3.6, nightfall: 0.6 }),
+    );
+    expect(update({ kl: 0 }, { section: 2.6, nightfall: 0.4 })).toBe(
+      update({ kl: 0 }, { section: 2.6, nightfall: 0.6 }),
+    );
   });
 });

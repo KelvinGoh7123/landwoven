@@ -706,9 +706,10 @@ function palm(b: Builder, spec: PalmSpec, detail: Detail) {
     const tip: Point = [top[0] + dx * length, top[1] - 0.2, top[2] + dz * length];
     const wx = -dz * 0.065;
     const wz = dx * 0.065;
-    // Fronds are marked (variant 7) for the palm stir (cityMaterial.ts withPalmStir), with
-    // a stir weight (s: 0 at the crown, 1 at the tip, within a span of 1) and the palm's
-    // phase as a fraction of a turn (v, 0..1).
+    // Fronds are marked (variant 7) with a stir weight (s: 0 at the crown, 1 at the tip,
+    // within a span of 1) and the palm's phase as a fraction of a turn (v, 0..1). They
+    // drove Phase 6I.4's palm stir, retired with the city awakening in Phase 7C; the marks
+    // are kept so the geometry is unchanged.
     const frond = (p: Point, weight: number) => b.vertex(p, T.palmFrond, 1, FROND, weight, seed, 1);
     const base = frond(top, 0);
     const left = frond([mid[0] + wx, mid[1], mid[2] + wz], 0.55);

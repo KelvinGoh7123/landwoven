@@ -233,13 +233,10 @@ describe('plates in the story', () => {
     ] as const) {
       const plate = section.querySelector(`#${id}`)!;
       expect(plate.previousElementSibling).toHaveClass('chapter-section__opening');
-      // Phase 7B: Penang's text-free camera passage sits between its plate and features.
-      const next =
-        section === penang
-          ? plate.nextElementSibling?.nextElementSibling
-          : plate.nextElementSibling;
-      if (section === penang) expect(plate.nextElementSibling).toHaveClass('chapter-passage');
-      expect(next).toHaveClass('features');
+      // Phases 7B and 7C: each chapter's text-free camera passage sits between its plate
+      // and features.
+      expect(plate.nextElementSibling).toHaveClass('chapter-passage');
+      expect(plate.nextElementSibling?.nextElementSibling).toHaveClass('features');
     }
 
     // Perak: directly after Beat 03 "Beneath the limestone", inside the beats grid.

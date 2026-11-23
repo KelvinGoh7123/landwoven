@@ -128,10 +128,11 @@ describe('compatibility journey (one station per chapter)', () => {
     }
   });
 
-  it('changes only Penang when travelling (Phase 7B): every other section is exact', () => {
+  it('changes only Penang and Kuala Lumpur when travelling (Phases 7B, 7C)', () => {
     const plain = withoutStations(cameraPoses);
-    // Up to Penang's arrival, and from Perak's middle on, the journey is the approved one.
-    for (const p of grid.filter((g) => g <= 1.5 || g >= 2.5)) {
+    // Up to Penang's arrival, from Perak's middle to Kuala Lumpur's arrival, and from the
+    // epilogue's start on, the journey is the approved one.
+    for (const p of grid.filter((g) => g <= 1.5 || (g >= 2.5 && g <= 3.5) || g >= 4)) {
       // Same pose and fade; only the internal segment key counts Penang's extra keyframes.
       const unkeyed = ({ position, target, fade }: ReturnType<typeof sampleCamera>) => ({
         position,
@@ -146,6 +147,8 @@ describe('compatibility journey (one station per chapter)', () => {
     expect(milestoneElements(cameraPoses)).toEqual([
       'penang-passage@0.7',
       'penang-features-heading',
+      'kuala-lumpur-passage@0.7',
+      'kuala-lumpur-features-heading',
     ]);
   });
 });

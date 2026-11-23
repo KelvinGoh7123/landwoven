@@ -24,7 +24,12 @@
  *   after the previous keyframe, is dropped (the journey falls back towards the
  *   compatibility path) rather than producing a jump or a reversal.
  */
-import type { CameraMilestone, CameraPose, CameraWaypoint } from '../content/cameraPath.ts';
+import type {
+  CameraMilestone,
+  CameraPose,
+  CameraStation,
+  CameraWaypoint,
+} from '../content/cameraPath.ts';
 
 /**
  * Phase 7B: the flight a section's primary pose would have taken to the next keyframe
@@ -158,12 +163,15 @@ export function journeyKeyframes(
       }
     }
     own.sort((a, b) => a.at - b.at);
-    // Keyframes closer than MIN_GAP: the primary pose wins, otherwise the earlier station.
+    // Keyframes closer than MIN_GAP: the primary pose wins, otherwise the earlier station,
+    // except that a rejoining station (the section's exit) wins over an earlier station
+    // (Phase 7C), so the exit still rejoins on very tall layouts.
     const kept: JourneyKeyframe[] = [];
     for (const keyframe of own) {
       const previous = kept.at(-1);
       if (previous && keyframe.at - previous.at < MIN_GAP) {
-        if (keyframe.primary) kept[kept.length - 1] = keyframe;
+        const exit = !previous.primary && (keyframe.point as CameraStation).rejoin === true;
+        if (keyframe.primary || exit) kept[kept.length - 1] = keyframe;
         continue;
       }
       kept.push(keyframe);
@@ -185,7 +193,11 @@ export function journeyKeyframes(
         },
       };
     }
-    if (pose.via) kept[last] = { ...(kept[last] as JourneyKeyframe), via: pose.via };
+    // A rejoining station keeps its own `via` (Phase 7C): the pose's `via` already shapes
+    // the original flight it rejoins (`rejoin.via`), and applied to the station too it
+    // would send the camera to that waypoint and hold it there before the original flight
+    // arrives (a lurch). Without a rejoin the pose's `via` shapes the flight out, as before.
+    if (pose.via && !rejoins) kept[last] = { ...(kept[last] as JourneyKeyframe), via: pose.via };
     keyframes.push(...kept);
   });
   return keyframes;

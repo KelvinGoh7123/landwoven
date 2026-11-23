@@ -28,7 +28,7 @@ import { KL_CITY } from '../../content/kualaLumpur.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import type { OpacityUniform } from '../stageMaterials.ts';
 import { buildCity } from './city.ts';
-import { withCitySurfaces, withPalmStir } from './cityMaterial.ts';
+import { withCitySurfaces } from './cityMaterial.ts';
 
 const f = (value: number) => value.toFixed(3);
 
@@ -85,7 +85,6 @@ export default function KualaLumpurCity({
     material.onBeforeCompile = (shader) => {
       withCitySurfaces(shader);
       fade(shader);
-      withPalmStir(false)(shader);
     };
     // Depth only, where the city is substantially visible (vertex alpha included, so the
     // faded ground and tower feet never hide the thread). Transparent, so it sorts after
@@ -98,10 +97,7 @@ export default function KualaLumpurCity({
       alphaTest: 0.35,
       forceSinglePass: true,
     });
-    depth.onBeforeCompile = (shader) => {
-      fade(shader);
-      withPalmStir(true)(shader);
-    };
+    depth.onBeforeCompile = (shader) => fade(shader);
     const depthMesh = new Mesh(geometry, depth);
     depthMesh.renderOrder = 1;
     const colourMesh = new Mesh(geometry, material);

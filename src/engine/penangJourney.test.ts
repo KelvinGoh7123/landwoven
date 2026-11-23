@@ -54,9 +54,10 @@ const layouts = [
   { 'penang-passage@0.7': 1.53, 'penang-features-heading': 1.6 },
   { 'penang-passage@0.7': 1.68, 'penang-features-heading': 1.78 },
 ];
-/** The journey without Penang's stations: main's camera (Phase 7A compatibility). */
+/** The journey without Penang's stations (Phase 7A compatibility; Kuala Lumpur's kept). */
 const withoutStations = (poses: readonly CameraPose[]) =>
   poses.map((pose) => {
+    if (pose.section !== 'penang') return pose;
     const plain = { ...pose };
     delete plain.stations;
     return plain;
@@ -168,13 +169,17 @@ describe("Penang's exit rejoins the original flight to Perak", () => {
 
   it('is opt-in: only the rejoining station carries it, and without travel nothing changes', () => {
     expect(stations.filter((s) => s.rejoin)).toEqual([stations[1]]);
-    const keyframes = journeyKeyframes(cameraPoses);
+    const keyframes = journeyKeyframes(cameraPoses).filter((k) => k.section === 1);
     expect(keyframes.filter((k) => k.rejoin).map((k) => k.point)).toEqual([stations[1]]);
     expect(journeyKeyframes(cameraPoses, { travel: false }).some((k) => k.rejoin)).toBe(false);
     for (let p = 0.5; p <= 4.5; p += 0.01) {
-      expect(sampleCamera(p, cameraPoses, { travel: false })).toEqual(
-        sampleCamera(p, withoutStations(cameraPoses)),
-      );
+      // Without travel, no chapter's stations are used (Kuala Lumpur's included).
+      const none = cameraPoses.map((pose) => {
+        const plain = { ...pose };
+        delete plain.stations;
+        return plain;
+      });
+      expect(sampleCamera(p, cameraPoses, { travel: false })).toEqual(sampleCamera(p, none));
     }
   });
 });

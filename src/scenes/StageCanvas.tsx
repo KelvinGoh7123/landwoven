@@ -49,7 +49,7 @@ import { colors, durations } from '../styles/tokens.ts';
 import { shouldPlayOpening } from '../components/story/openingSequence.ts';
 import { ChapterBackdrop, ChapterLights } from './ChapterAtmosphere.tsx';
 import { findTargets, idleSchedule, PREPARE_KEY, startPreparation } from './chapterPreparation.ts';
-import { ENVIRONMENTAL_MOTION } from './environmentalMotion.ts';
+import { ENVIRONMENTAL_MOTION, klNightfall } from './environmentalMotion.ts';
 import {
   createOpacityUniform,
   withFade,
@@ -388,12 +388,14 @@ function CameraRig({
       const { hold } = handover;
       const free = hold === 0 && handover.show === 1;
       // Environmental motion (Phase 6I.4): scroll-tied treatments follow the reading phase,
-      // and redraw only while their world is visible; the moments play once.
+      // and redraw only while their world is visible; Perak's moment plays once. Kuala
+      // Lumpur's nightfall (Phase 7C) follows the camera's progress towards the skyline.
       const motion = ENVIRONMENTAL_MOTION.update(
         {
           section,
           visibility: { penang: visibility[1], perak: visibility[2], kl: visibility[3] },
           enabled: environmentalMotion && !reducedMotion,
+          nightfall: klNightfall(progress, scrollStore.getLayout()?.milestones),
         },
         invalidate,
       );

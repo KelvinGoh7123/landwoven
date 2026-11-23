@@ -200,6 +200,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    * its houses and towers are not identifiable buildings.
    */
   'kuala-lumpur': {
+    passage: true,
     features: { intro: KL_DISCOVERY_INTRO, items: klDiscoveries },
     plate: { photo: kualaLumpurKampungBaru, after: 'lede' },
     memoryPhoto: kualaLumpurSkyline2023,

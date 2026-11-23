@@ -601,6 +601,13 @@ export const KL_CITY = {
     litHouse: 0.42,
   },
   /**
+   * Nightfall (Phase 7C, environmentalMotion.ts): from the arrival (dusk, the approved
+   * frame) to the skyline reveal (night), a further share of tower panes lights up, one
+   * by one at fixed points, never whole floors; the daylit surfaces dim to `dim`; and the
+   * house windows' warm light grows by `houseGlow`.
+   */
+  nightfall: { panes: 0.12, dim: 0.7, houseGlow: 1.6 },
+  /**
    * The city rises after the palette changes to Kuala Lumpur's (the top of section 3;
    * cameraPath.ts, HANDOVER) and dissolves over camera progress 3.75 to 4.2, as the camera
    * rises towards the epilogue (held at 4.5).

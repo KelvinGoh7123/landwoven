@@ -52,7 +52,8 @@ export type CameraMilestone = 'middle' | { element: string; fallback: number; of
 
 /**
  * An additional held viewpoint within a chapter (Phase 7A foundation for the Extended
- * Thread Route). Used by Penang only (Phase 7B proof of concept, `PENANG_STATIONS`).
+ * Thread Route). Used by Penang (Phase 7B, `PENANG_STATIONS`) and Kuala Lumpur (Phase 7C,
+ * `KL_STATIONS`).
  */
 export interface CameraStation extends CameraWaypoint {
   milestone: CameraMilestone;
@@ -314,6 +315,63 @@ const PENANG_STATIONS: readonly CameraStation[] = [
 ];
 
 /**
+ * Kuala Lumpur's travelling camera (Phase 7C, Kampung at Dusk → Between Two Worlds → The
+ * City Awakens). After the unchanged arrival (the primary pose, State A):
+ * - State B, between two worlds: during the text-free passage after the opening plate, the
+ *   camera comes down to about 1.75 units above the ground (just over the house roofs) on
+ *   the thread's side of the kampung, and looks across the roofs to the towers. The
+ *   houses stand in the foreground at their own scale, the towers loom behind them and
+ *   the thread curves in from the lower right between the houses towards the city. It
+ *   keeps about 5 units from the nearest house, so their simplified forms never fill
+ *   the frame (klJourney.test.ts).
+ * - State C, the city awakens: when "Three discoveries from Kampung Baru" reaches the
+ *   reading line, the camera has risen from B and drawn back a little: closer to the
+ *   city than the arrival, the towers rise to the top of the frame over the kampung's
+ *   roofs, with the thread sweeping in from the lower right towards them. Night has
+ *   fallen by then (environmentalMotion.ts, `klNightfall`).
+ * - Exit: from C the camera rises over the thread's side of the kampung (`via`) and
+ *   rejoins the arrival's original flight to the epilogue (`rejoin`), exactly on it from
+ *   the epilogue's start: the epilogue's arrival, deep links and the handover's fades are
+ *   unchanged.
+ * Portrait screens use their own viewpoints (`portrait`): their narrow horizontal view
+ * would otherwise lose the kampung, and at C the discoveries cover the lower half of
+ * the screen, so the camera looks down onto the thread and the village and raises the
+ * skyline into the upper half.
+ */
+const KL_STATIONS: readonly CameraStation[] = [
+  {
+    // B: between two worlds, held towards the end of the text-free passage.
+    milestone: { element: 'kuala-lumpur-passage', offset: 0.7, fallback: 0.64 },
+    position: [1.18, -0.14, -30.84],
+    target: [-1.07, -0.62, -38.5],
+    fade: [1.2, 2.2, 14, 20],
+    portrait: {
+      position: [1, -0.05, -32],
+      target: [-3.2, -1.4, -37],
+      fade: [1.2, 2.2, 14, 20],
+    },
+  },
+  {
+    // C: the city awakens, as the discoveries begin; then the exit.
+    milestone: { element: 'kuala-lumpur-features-heading', fallback: 0.71 },
+    still: true,
+    position: [2.15, 0.98, -29.61],
+    target: [-1.03, -0.87, -36.72],
+    fade: [1.5, 3, 14, 20],
+    portrait: {
+      position: [0.6, 1.4, -31],
+      target: [-2.01, -0.8, -37.11],
+      fade: [1.5, 3, 14, 20],
+    },
+    // Exit: rises over the thread's side of the kampung, turning gently from the skyline
+    // towards the departure, and rejoins the arrival's original flight to the epilogue by
+    // the end of the chapter (klJourney.test.ts).
+    via: { position: [3, 9, -28], target: [-1.2, 0, -42] },
+    rejoin: true,
+  },
+];
+
+/**
  * Poses in section order. Every pose is a three-quarter view from the +x side, so the
  * thread runs diagonally through the right half of the frame and recedes up and to the
  * right, away from the left-hand text column. Small changes in yaw and pitch give each
@@ -333,6 +391,7 @@ export const cameraPoses: readonly CameraPose[] = [
   {
     ...KL_POSE,
     via: KL_DEPARTURE,
+    stations: KL_STATIONS,
   },
   orbit('epilogue', threadPoint(-22), { distance: 56, pitch: 1.35, yaw: -0.15 }),
 ];
