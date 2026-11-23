@@ -474,7 +474,21 @@ The foundation for the Extended Thread Route. It changes nothing on screen yet: 
 - **Static viewpoints:** with reduced motion and on the low tier the camera holds each chapter's primary viewpoint only.
 - **Unchanged:** the chapter handover timing (§9.2), the Living Thread opening (§10.2.2), the epilogue handover (§10.7) and the portrait compositions (§9.1).
 - **Shader preparation:** chapters' shader programs are compiled in idle time before they first appear (never during the opening or a handover, not on the low tier), so a chapter usually arrives without a hitch. This has no visual effect.
-- **Not yet decided (Phase 7B):** the Penang stations and their story anchors, how phones (the portrait hold) treat extra stations, and any change to the handover windows.
+- **Decided in Phase 7B (§9.7):** Penang's stations, anchors and portrait stations. The handover windows are unchanged.
+
+### 9.7 Penang immersive journey (approved, Phase 7B + 7B.1)
+
+Penang is the first chapter in which the camera travels inside the chapter. Values live in `src/content/cameraPath.ts` (`PENANG_STATIONS`) and `src/content/penang.ts`.
+
+- **A, architectural arrival:** the established three-quarter view of the street, unchanged.
+- **B, kerb-level passage:** a text-free passage after the opening plate (`round(80svh, 1px)` on desktop, `round(60svh, 1px)` below 64rem) carries the camera down to the kerb of the far row, at about eye height, looking down the colonnade; the thread and the Penang knot lead on to the right.
+- **C, heritage detail:** the camera travels on along the street and, as "Three features of the shophouse street" reaches the reading line, frames the five-foot way obliquely: pillars and capitals, framed shopfronts and lamplit transoms, shutters in their reveals. It does not drift.
+- **Exit:** from C the camera lifts out of the street and rejoins the established flight to Perak, exactly on it from Perak's top: Perak's arrival, chapter links and the handover (§9.2) are unchanged.
+- **Phones:** slightly higher portrait viewpoints, since a phone's tall field of view exaggerates eye level and the text covers more of the frame.
+- **Reduced motion, low tier, no WebGL:** static viewpoints (on desktop with reduced motion, C appears as a still from its anchor) and no passage scroll. Switching travel on or off keeps the reader's place.
+- **Architecture and materials (7B.1):** a five-foot way about 1.5 m deep with a beam, cross beams and timber joists; stepped pillar capitals and plinths; shutters set back in framed reveals with deep sills and hoods; framed shop doors with louvred transoms and granite steps; deeper eaves and a jointed granite kerb; procedural plaster streaks, timber grain, tile courses, varied floor tiles and granite; shade under every projection; a deeper walkway shade with warm spill; and warm lamplight between the transom slats as the street's dusk accent. Generic Straits shophouse forms only: no ornament, signage or specific building.
+- **Cost:** the street stays four draw calls, with no new passes, textures, dependencies or assets.
+- **Accepted limitations:** a repetitive stylised rhythm, the knot partly clipped in B, little thread in C, an exit faster than the other transitions, a short hold at C and limited desktop-high GPU headroom (PROJECT_STATUS.md, Phase 7 log).
 
 ## 10. Signature opening and epilogue (Phase 6)
 
