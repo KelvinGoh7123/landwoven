@@ -465,6 +465,17 @@ One restrained treatment per chapter, chosen from two prototyped directions (A, 
 - **Rendering:** demand rendering is kept. A moment requests frames only while it plays. A chapter's reading phase joins the Stage's redraw key only while that chapter's world is visible, so scrolling where nothing moves renders no more frames than before. After a moment settles, idle rendering is zero.
 - **Budget:** no new assets, dependencies, programs, passes or geometry. The palm fronds and the river reuse existing vertices, marked in `aSurface`. The mist opening costs about 0.2–0.3 ms GPU time while it plays (desktop high, integrated GPU), and the settled scenes cost nothing extra.
 
+### 9.6 Camera journey foundation (approved, Phase 7A)
+
+The foundation for the Extended Thread Route. It changes nothing on screen yet: every chapter keeps its single approved camera pose.
+
+- **Stations:** a chapter may later hold more than one camera position. Each station is tied to an explicit story element (a beat, discovery or plate, by id) and is held when the reading line reaches that element, so the camera arrives with the text that names what it shows. Each has a fallback position within its chapter until the layout is measured.
+- **Motion between stations:** the same eased flight as between chapters (§9.2), continuous and reversible with the scroll. No pinning, scroll hijacking, added scroll length or timed camera moves.
+- **Static viewpoints:** with reduced motion and on the low tier the camera holds each chapter's primary viewpoint only.
+- **Unchanged:** the chapter handover timing (§9.2), the Living Thread opening (§10.2.2), the epilogue handover (§10.7) and the portrait compositions (§9.1).
+- **Shader preparation:** chapters' shader programs are compiled in idle time before they first appear (never during the opening or a handover, not on the low tier), so a chapter usually arrives without a hitch. This has no visual effect.
+- **Not yet decided (Phase 7B):** the Penang stations and their story anchors, how phones (the portrait hold) treat extra stations, and any change to the handover windows.
+
 ## 10. Signature opening and epilogue (Phase 6)
 
 The journey opens and closes on the same dark ink ground, so the gold thread reads as light from the first screen to the last. This section records what is implemented (`src/components/story/Hero.tsx`, `FirstThread.tsx`, `firstThread.ts`, `Epilogue.tsx`, `WovenMemory.tsx`, `wovenMemory.ts`, `src/styles/layout.css`, and for the 3D side of the opening `src/content/opening.ts` and `src/scenes/threadOpening.ts`). It uses only the existing tokens.
