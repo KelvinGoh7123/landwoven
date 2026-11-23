@@ -103,7 +103,7 @@ Every `bg`/`fg` pair is an approved AA text pair (§2.3). **Accents are not auto
 - Body text needs 4.5:1 or better, and large text (24px+, or 18.66px+ bold) needs 3:1 or better.
 - Approved text pairs: `ink/paper`, `paper/ink`, `bone/ink`, `paper/kl-night`, `paper/pg-indigo`, `paper/pk-cave`, `ink/pk-limestone`, `ink/kl-dome`.
 - `--thread-gold` and `--mist` are **not** for body text on `--paper`. They're for accents and large type on dark only.
-- Text over the 3D Canvas always sits on a scrim (`--scrim` gradient) or a solid panel, never directly on moving imagery.
+- Text over the 3D Canvas always sits on a scrim (`--scrim` gradient) or a solid panel, never directly on moving imagery. _Since Phase 6I.5, on desktop:_ a feathered column wash or veil (§11) in place of rectangular panels.
 - These pairs are enforced by `src/styles/contrast.test.ts`.
 
 ---
@@ -248,6 +248,8 @@ Chapter openings and story-beat headings make a once-only entrance the first tim
 
 **Phase 1 implementation notes (approved deviations).** The Header is a solid sticky bar: wordmark, an inline chapter list from `lg` (1024px) and the Motion switch; the menu dialog and transparent-over-Canvas behaviour arrive with the Canvas. Below `lg`, the ChapterRail becomes a bottom bar and is the only chapter navigation. Rail labels are always visible rather than on hover. The rail is one Tab stop (roving tabindex). Its active state is a filled knot plus an underline in `--chapter-fg`, with `aria-current="step"`; gold is decorative only.
 
+**Phase 6I.5 (approved):** the desktop vertical rail is retired. From 64rem the Header's chapter list is the only chapter navigation, and below 64rem the ChapterRail's bottom bar is, so exactly one chapter navigation is present at every width and text size (§11).
+
 ### Focus indicator (approved)
 
 All focusable elements share one global `:focus-visible` style (`src/styles/globals.css`, tokens in `focus` in `tokens.ts`):
@@ -294,7 +296,7 @@ Every documentary photograph is shown as a museum exhibit (`DocumentaryPlate.tsx
   | Chapter-opening plate            | As above, then 42rem from 80rem                                       | `OPENING_PLATE_SIZES` |
   | Discovery panel (`plate--panel`) | 20rem, then 24rem from 64rem; mat `--space-1`, `--space-2` from 40rem | `PANEL_PLATE_SIZES`   |
   | Epilogue memory                  | Its column (§10.5)                                                    | `MEMORY_SIZES`        |
-  - Below 80rem a 42rem opening plate would reach the chapter rail and cover most of the scene, so it stays at 34rem there.
+  - Below 80rem a 42rem opening plate would reach the chapter rail and cover most of the scene, so it stays at 34rem there. _(The desktop rail was retired in Phase 6I.5; the plate sizes are unchanged.)_
   - No new image files were made. The 480, 800 and 1200px WebP files serve every width, and at 1× every plate requests the same file as before Phase 6G.
   - _Accepted trade-off:_ on 2× screens 80rem and wider, a 42rem opening plate is about 1,296 device pixels wide, so its 1200px file is upscaled by about 7%. Before, the plate was about 1,036 device pixels wide. A 1600px file was not added.
 
@@ -439,7 +441,7 @@ Direction A, "Refined Miniatures", with selected elements of B, "Cinematic Diora
   - A river between the kampung and the towers, its banks fading into the ground (never a floating strip), with concrete embankments on standard and high.
   - Five restrained coconut palms among the houses, taller than the roofs.
   - Warm timber village against the cool glass skyline; environment opacity 0.88 (was 0.72).
-  - _Known limitation:_ at 1024–1280px the kampung still sits partly behind the text column and the chapter rail; deferred to the Phase 6I.5 overlay redesign.
+  - _Known limitation:_ at 1024–1280px the kampung still sits partly behind the text column and the chapter rail; deferred to the Phase 6I.5 overlay redesign. _Phase 6I.5:_ the rail is gone, but the text column still overlaps part of the kampung; a KL-only lens shift would clip the knot, so an aspect-banded KL keyframe is deferred as a separate camera task.
 - **Performance:** DPR caps (1.0 / 1.25 / 1.25), draw calls and dependencies unchanged; no textures, shadow maps, post-processing or ambient animation. Perak at high is at the top of its 14–15 ms GPU p95 budget (accepted with limited headroom).
 
 ### 9.5 Environmental motion (approved, Phase 6I.4)
@@ -526,12 +528,12 @@ The hero's woven SVG thread becomes the 3D thread: on desktop the two read as on
 - **Composition, top to bottom:** the "Epilogue" eyebrow; the headline; a knot rule (a 16rem gold line fading at both ends, with a diamond knot); a short reflection (`--step-1`, at most 40ch); the three memories under the `WovenMemory` arrival; the closing knot; the tagline; "Return to the Beginning"; and the colophon, "Sources and Image Credits" (§10.9).
 - **Headline:** "Three places. One woven story.", one sentence to a line with the second in italic, at `clamp(--step-5, 8vw, --step-6)` with display leading. It is the largest type after the wordmark.
 - **Memory labels:** the chapter numeral (Fraunces italic, `--step-4`), the place (mono caps) and the chapter title (Fraunces italic, `--step-1`). Each label is an `<h3>`, and each memory has an open knot on the thread (an ink-filled diamond outlined in `--thread-gold-bright`).
-- **Tagline:** _Every Land Has a Story._, Fraunces italic at `--step-4`. **Return to the Beginning** shares the call-to-action style and is a plain link to `#hero`.
+- **Tagline:** _Every Land Has a Story._, Fraunces italic at `--step-4` (since Phase 6I.5, `clamp(--step-4, 6vw, --step-6)` as the final frame, §11). **Return to the Beginning** shares the call-to-action style and is a plain link to `#hero`.
 
 ### 10.4 The `WovenMemory` motif and the closing knot
 
 - **Arrival:** the plied gold thread arrives from the upper right, where the 3D thread leaves the Kuala Lumpur journey, and runs back along the top of the memories. Over each memory one ply leaves it and drops to that memory's knot (Kuala Lumpur first, then Perak, then Penang), so the single cord resolves into three strands: the opening reversed, without repeating its shape.
-- **Close:** below the memories the three strands gather again into the closing knot above the tagline. The closing knot is filled (a gold centre inside the outlined diamond), where the memory knots are open: the journey tied off. It is drawn in CSS, so it keeps its shape while the drawing stretches.
+- **Close:** below the memories the three strands gather again into the closing knot above the tagline (since Phase 6I.5 joined to the tagline by a fine gold line, §11). The closing knot is filled (a gold centre inside the outlined diamond), where the memory knots are open: the journey tied off. It is drawn in CSS, so it keeps its shape while the drawing stretches.
 - **Drawing:** each part has two static drawings, and CSS shows one. The row drawing (1200 × 120 user units) stretches across the triptych (`preserveAspectRatio="none"`, non-scaling strokes), and its drops line up with the columns because the column gap (`MEMORY_GAP`, 4%) is shared with the layout. In the stacked and row layouts the column drawing sweeps the thread down to the left edge, where it becomes the gold rule running past the memories, and the close sweeps that rule back to the centre knot. Plies are a step heavier than the opening's (a 10px underlay at 16%, then 2.2px, 1.8px at 90% and 1.5px at 80%), so the cord still reads as twisted at phone width.
 - Both motifs are purely decorative: `aria-hidden`, not focusable, with no text, and ordinary SVG, so they show with or without WebGL. Nothing animates.
 
@@ -607,11 +609,28 @@ The colophon closes the epilogue as a quiet editorial research archive: quieter 
   - "Project information" follows as a centred closing statement: its label between two hairlines, the first paragraph in Fraunces italic `--step-1` and the disclaimer smaller in bone.
 - **Links:** every colophon link is external. It opens a new tab, says so to screen readers, keeps the standard focus indicator (§8) and thickens its gold underline on hover.
 - **Responsive behaviour:**
-  - The colophon is a size container, so its layouts follow its own width (after the desktop rail's reserve) in rem, and therefore the reader's text size.
+  - The colophon is a size container, so its layouts follow its own width in rem, and therefore the reader's text size.
   - Long titles and URLs wrap (`overflow-wrap: anywhere`).
   - Verified with no horizontal overflow or clipped text at 1440, 1024, 768, 390 and 320px, at 200% text (Chromium and Firefox), with reduced motion and without WebGL.
-- **Desktop chapter rail (from 64rem, where scroll-driven animations are supported):**
+- **Desktop chapter rail (historical, Phase 6; removed in Phase 6I.5 with the rail itself):**
   - The rail recedes as the colophon rises into view (a `--colophon` view timeline, `cover 20vh` to `cover 50vh`), and returns on scrolling back up. It is CSS only, with no scroll listeners.
   - Once faded it is also `visibility: hidden`, so it leaves the Tab order. The header's chapter links remain, and a rail that already holds focus stays as it is.
   - It changes opacity only, so it also applies under reduced motion. The rail is unchanged in every story section, and the bottom chapter bar below 64rem is unaffected.
   - Without support (currently Firefox), the rail stays visible.
+
+## 11. Premium composition (approved, Phase 6I.5)
+
+The story layer's composition over the Stage. CSS only (`src/styles/layout.css`); the scenes, shaders, camera path, Kuala Lumpur knot framing, 3D handover timing and the Living Thread join are unchanged.
+
+- **One chapter navigation:** from 64rem the Header's chapter list; below 64rem the bottom chapter bar. Both switch at the same rem breakpoint, so the choice follows the reader's text size (200% text at 1440px gets the bar). The desktop vertical rail is `display: none` from 64rem, out of the Tab order and the accessibility tree; its wash and the colophon recede animation were removed. The braid labels in the opening are decorative, not links.
+- **Scene reserve:** `--scene-reserve` (12rem, formerly `--rail-reserve`) keeps the hero and chapters clear of the scene at the right. The epilogue and footer are shifted back by half of it, so they are centred in the window.
+- **Feathered text backgrounds (desktop):**
+  - _Chapter openings_ (numeral, title, lede, provisional note) have no box. They sit on one soft column wash in the chapter colour (`.stage::after`, a horizontal gradient at 84% → 74% → 30% → 0 across the text column), which follows the centred column on wide screens. It is not used on the opening palette.
+  - _Beats, discoveries and plate texts_ sit on a **veil**: a pseudo-element at `z-index: -1` at the earlier 85%/88% strength, feathered 4rem past each edge with an intersected mask, so it has no rectangular edge and never dims a neighbour or a photograph.
+  - The hero, epilogue and colophon scrims (§10.6) are unchanged. Below 64rem the composition is unchanged (§9.1), apart from the numerals and the epilogue close.
+  - Settled contrast in headless Chromium: at least 6.86:1 everywhere (the same minimum as before, at the Penang beats; AA needs 4.5:1).
+- **Chapter-opening copy:** the lede is capped at 34rem on desktop, so the scene owns the right.
+- **Outlined chapter numerals:** the ghost numerals are stroked (`-webkit-text-stroke: max(1px, 0.012em)` in `--chapter-fg`, opacity 0.72), the same in every chapter and at every width. Only the stroke changes, so metrics do not move while fonts load; without stroke support the numeral stays solid. They remain `aria-hidden`.
+- **Epilogue composition:** no full-width hairline at its top (it read as a page break); 1.5× section space above the eyebrow after Kuala Lumpur.
+- **Closing thread:** the closing knot (1rem → 1.375rem) stays on its strands. A fine gold line leaves its lower point and fades as it descends (`--close-drop`, `clamp(4rem, 16svh, 9rem)`) to the tagline, set at `clamp(--step-4, 6vw, --step-6)` with "Return to the Beginning" below and generous space before the colophon. Ordinary flow: no pinning, timing or audio; the same under reduced motion and without WebGL.
+- **Known limitations:** the Kuala Lumpur kampung is still partly behind the text column at 1024–1280px (§9.4); the 768px portrait openings keep their 6F directional feathers, with a faint lighter band behind the Penang title; the stroke weight and the veil masks are verified only in Chromium (check on real Safari and Firefox).

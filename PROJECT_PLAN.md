@@ -180,6 +180,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - **Interactions:** the Step 5.4 discoveries: houses that evolve, a village among towers, and keeping a living heritage.
 - **IP note:** the towers are **generic stylised forms**, not replicas of trademarked buildings (no Petronas Towers or Merdeka 118), and the scene shows no signage, sacred buildings or culturally specific ornament.
 - _As implemented (Phase 6I.3):_ a lower, city-facing desktop arrival; twelve composed generic towers with restrained lit windows; refined kampung houses; a river between the kampung and the towers; and five coconut palms (DESIGN_SYSTEM.md §9.4). The 1024–1280px overlap with the text and rail is deferred to Phase 6I.5.
+- _Phase 6I.5:_ the rail overlap is gone with the desktop rail; the text-column overlap at 1024–1280px remains, deferred to an aspect-banded KL camera keyframe (a KL-only lens shift would clip the knot).
 
 ### 3.5 Epilogue / colophon
 
@@ -190,6 +191,7 @@ The full specification is in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 - **Header:** the wordmark (which links to the top) and a menu with the chapter list, about and colophon.
 - **ChapterRail:** a vertical rail on desktop and a bottom progress bar on mobile. It shows the chapter numerals with an active fill, uses `<nav aria-label="Chapters">` with `aria-current="step"`, and is fully keyboard-operable.
+  - _As implemented (Phase 6I.5):_ the desktop vertical rail is retired. From 64rem the Header's chapter list is the single chapter navigation; below 64rem the bottom bar is (DESIGN_SYSTEM.md §11).
 - **Toggles:** Sound (off by default) and Motion (reduced or full, which starts from the OS preference).
 - **SkipLink** to the main content.
 
@@ -264,6 +266,20 @@ Each phase runs on its own branch. At the end of each phase I report: **(1)** th
 | 5   | `feat/phase-5-kuala-lumpur`   | Kampung Baru village and skyline blockout (5.1), vernacular and high-rise materials (5.2), urban lighting and depth (5.3), sourced heritage beats and accessible discoveries (5.4), epilogue braid                                                                                                                                             | Within budget; continuous flight across all chapters                                      |
 | 6   | `feat/phase-6-polish`         | Perf pass, axe and manual a11y audit, no-WebGL fallback including the Penang and Perak posters (deferred from Phases 3 and 4), audio, OG and meta, `deploy.yml`, README finalised                                                                                                                                                              | Lighthouse targets met; deploy workflow ready (run only with approval)                    |
 
+### 6.1 Phase 7 direction (approved 2026-11-23, not started)
+
+Approved as a direction only; each step needs its own approval. Details: `PROJECT_STATUS.md`, "Approved future direction: Phase 7".
+
+- **Scope B: Extended Thread Route:** the camera travels along the gold thread through more than one position per chapter.
+- **7A (first):** the cold shader-compilation investigation, accessibility-test stabilisation and a backward-compatible multi-position camera foundation.
+- **7B:** a Penang-only travelling-camera prototype.
+- **Perak:** an interpretive open-air Kota Tampan workshop, not a burial or cave-interior reconstruction.
+- Material-colour exploration is permitted, subject to visual and readability review.
+- **Low tier:** static viewpoints rather than travelling animation.
+- The Kuala Lumpur dusk-to-night scroll treatment is deferred to the Kuala Lumpur phase.
+- Two additional licensed photographs may be researched later (none downloaded now; any added must be logged in `ASSETS_LICENSES.md`).
+- Further chapters require separate visual and performance approval.
+
 ---
 
 ## 7. Testing, Git workflow, CI and deployment
@@ -321,3 +337,4 @@ Scripts: `dev`, `build`, `preview`, `tokens`, `tokens:check`, `format`, `format:
 - Perak setting: the **Lenggong Valley** (**approved** 2026-11-10, after Step 4.1). It supersedes the original Kinta Valley concept (karst towers, a cave light shaft, a tin dredge on a mining pond and old-town arches). Kinta's tin-mining history is not part of this chapter and is not mixed into the Lenggong story; it may return only as a separate future concept.
 - Kuala Lumpur setting: **Kampung Baru** and the surrounding modern skyline (**approved** 2026-11-11, after Step 5.1). It supersedes the original concept (the muddy confluence at water level, colonial-Moorish arcades and domes at blue hour, and a crane up into a night skyline with flickering windows). The city's wider history, including the confluence its name refers to, is not modelled in 3D and appears in the story only where it is clearly marked as beyond the scene.
 - Author name and portfolio links: **placeholders** until provided.
+- Phase 7 direction: **Scope B, Extended Thread Route**, Phase 7A first, then a Penang-only Phase 7B proof of concept (**approved** 2026-11-23 as a direction; not started, §6.1).
