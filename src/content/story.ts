@@ -51,6 +51,12 @@ export interface ChapterContent {
   memoryPhoto?: Photograph;
   /** True while the chapter's scene and story are still in development (shows the note). */
   provisional?: boolean;
+  /**
+   * Phase 7B: a text-free camera passage after the opening plate (`#<chapter>-passage`,
+   * layout.css `.chapter-passage`). It has height only while the camera travels, so
+   * reduced motion, the low tier and the no-WebGL fallback add no scroll.
+   */
+  passage?: boolean;
 }
 
 export const PROVISIONAL_NOTE =
@@ -74,6 +80,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    * lime wash. Beat 03 is marked as lying beyond the street shown in the scene.
    */
   penang: {
+    passage: true,
     features: { intro: HERITAGE_INTRO, items: penangFeatures },
     plate: { photo: penangShophouses, after: 'lede' },
     memoryPhoto: penangStreetJunction,

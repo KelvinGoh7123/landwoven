@@ -66,15 +66,28 @@ export const PENANG_STREET = {
   /** Ground storey including the five-foot way; upper storeys. */
   groundStorey: 0.75,
   upperStorey: 0.62,
-  /** Depth of the five-foot way behind the pillar line. */
-  walkwayDepth: 0.28,
+  /**
+   * Depth of the five-foot way behind the pillar line: about 1.5 m, the walkway's
+   * namesake "five feet" (Phase 7B.1; was 0.28, which read as a shallow ledge at kerb level).
+   */
+  walkwayDepth: 0.38,
   /** Depth of the building mass (its rear is never in view). */
   depth: 1.6,
-  roof: { rise: 0.31, eave: 0.08 },
-  pillar: 0.08,
-  window: { height: 0.34, widthShare: 0.5, sill: 0.15 },
+  /** The eave oversails the façade enough to read as a sheltering overhang (was 0.08). */
+  roof: { rise: 0.31, eave: 0.12 },
+  /** Square brick-and-plaster pillar of the five-foot way (was 0.08). */
+  pillar: 0.095,
+  window: { height: 0.34, widthShare: 0.5, sill: 0.12 },
   /** Plaster surround around each opening, and the projecting sill below a window. */
   surround: 0.018,
+  /**
+   * Depth (Phase 7B.1): how far window and door frames stand proud of the wall plane the
+   * shutters close in, so each opening reads as a reveal rather than a flat panel; and the
+   * walkway's ceiling structure, a beam over the pillars and timber joists across it.
+   */
+  reveal: 0.034,
+  walkwayBeam: { height: 0.07, depth: 0.12 },
+  joists: { perUnit: 3, size: 0.026 },
   door: { widthShare: 0.36, height: 0.5 },
   /** Ground-floor windows either side of the door (shuttered, with a low sill). */
   shopWindow: { widthShare: 0.18, height: 0.32, sill: 0.14 },
@@ -121,7 +134,7 @@ export const PENANG_STREET = {
     ] as const satisfies readonly ToneMix[],
     fronts: ['parapet', 'plain', 'pilasters'] as const,
     parapet: { height: 0.2, panel: 0.08, panelShare: 0.38 },
-    fanlight: { height: 0.055, gap: 0.05 },
+    fanlight: { height: 0.055, gap: 0.04 },
     /** Lightness spread from unit to unit (was 0.045). */
     lightness: 0.07,
   },
@@ -174,12 +187,16 @@ export const PENANG_STREET = {
     warmAmount: 0.75,
     coolAmount: 0.4,
     /** Brightness of fully lit surfaces relative to the shared lighting. */
-    keyGain: 1.22,
+    keyGain: 1.32,
     /** Brightness inside the five-foot way at the shopfront, and at wall bases. */
-    recess: 0.62,
+    recess: 0.5,
     contact: 0.82,
+    /** Brightness on the undersides of eaves, sills and other projections (Phase 7B.1). */
+    underside: 0.55,
+    /** Lamplight through the louvred transoms over the shop doors (Phase 7B.1). */
+    lamp: 0.85,
     /** Warm spill from the shopfronts (standard and high). */
-    spill: 0.55,
+    spill: 0.95,
     /** Warm edge on roofs and gables facing the key (high). */
     edge: 0.5,
     /** Aerial depth: how far distant façades ease towards the sky colour, and its level. */

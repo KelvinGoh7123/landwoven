@@ -26,6 +26,21 @@
  */
 import type { CameraMilestone, CameraPose, CameraWaypoint } from '../content/cameraPath.ts';
 
+/**
+ * Phase 7B: the flight a section's primary pose would have taken to the next keyframe
+ * (CameraStation.rejoin). The sampler blends a rejoining station's own flight into it,
+ * reaching it exactly at `end`, the section's end.
+ */
+export interface JourneyRejoin {
+  /** The primary pose's keyframe position (shifted progress) and viewpoint. */
+  at: number;
+  point: CameraWaypoint;
+  /** The section's own departure waypoint (CameraPose.via), if any. */
+  via?: CameraWaypoint;
+  /** Shifted progress of the section's end (section + 0.5). */
+  end: number;
+}
+
 export interface JourneyKeyframe {
   /** Shifted camera progress: progress - 0.5 (a pose at its section's middle sits at k). */
   at: number;
@@ -36,6 +51,8 @@ export interface JourneyKeyframe {
   section: number;
   /** Whether this is the section's primary pose. */
   primary: boolean;
+  /** Phase 7B: set on a section's last keyframe when it is a station that rejoins. */
+  rejoin?: JourneyRejoin;
 }
 
 export interface JourneyOptions {
@@ -58,6 +75,22 @@ export const EDGE_MARGIN = 0.02;
 export const MIN_GAP = 0.02;
 
 /**
+ * The key a milestone is measured under (ScrollLayout.milestones): the element id, with
+ * `@offset` when the point lies part-way down the element (Phase 7B).
+ */
+export function milestoneKey(milestone: { element: string; offset?: number }): string {
+  return milestone.offset ? `${milestone.element}@${milestone.offset}` : milestone.element;
+}
+
+/** The element id and offset (fraction of its height) a milestone key refers to. */
+export function parseMilestoneKey(key: string): { element: string; offset: number } {
+  const at = key.lastIndexOf('@');
+  if (at < 0) return { element: key, offset: 0 };
+  const offset = Number(key.slice(at + 1));
+  return { element: key.slice(0, at), offset: Number.isFinite(offset) ? offset : 0 };
+}
+
+/**
  * A milestone's shifted position within section k: exactly k for 'middle' (no arithmetic,
  * so compatibility is exact), otherwise its measured camera progress, or its fallback
  * fraction of the section, minus 0.5. NaN when it lies outside the section.
@@ -68,7 +101,7 @@ export function milestoneAt(
   milestones?: Readonly<Record<string, number>>,
 ): number {
   if (milestone === undefined || milestone === 'middle') return section;
-  const measured = milestones?.[milestone.element];
+  const measured = milestones?.[milestoneKey(milestone)];
   const progress = Number.isFinite(measured)
     ? (measured as number)
     : section + Math.min(1, Math.max(0, milestone.fallback));
@@ -76,11 +109,11 @@ export function milestoneAt(
   return inside ? progress - 0.5 : Number.NaN;
 }
 
-/** Every story element id the journey's milestones refer to (for measurement). */
+/** Every milestone key the journey refers to (for measurement; see milestoneKey). */
 export function milestoneElements(poses: readonly CameraPose[]): string[] {
   const ids = new Set<string>();
   const add = (m: CameraMilestone | undefined) => {
-    if (m && m !== 'middle') ids.add(m.element);
+    if (m && m !== 'middle') ids.add(milestoneKey(m));
   };
   for (const pose of poses) {
     add(pose.milestone);
@@ -137,6 +170,21 @@ export function journeyKeyframes(
     }
     // The pose's departure waypoint belongs to the section's last keyframe.
     const last = kept.length - 1;
+    const primary = kept.find((keyframe) => keyframe.primary) as JourneyKeyframe;
+    const rejoins = (pose.stations ?? []).some(
+      (station) => station.rejoin && station === kept[last]?.point,
+    );
+    if (rejoins) {
+      kept[last] = {
+        ...(kept[last] as JourneyKeyframe),
+        rejoin: {
+          at: primary.at,
+          point: primary.point,
+          ...(pose.via ? { via: pose.via } : {}),
+          end: section + 0.5,
+        },
+      };
+    }
     if (pose.via) kept[last] = { ...(kept[last] as JourneyKeyframe), via: pose.via };
     keyframes.push(...kept);
   });

@@ -82,9 +82,17 @@ const grid = (() => {
   return values;
 })();
 
+/** The journey without Phase 7B's Penang stations: the approved pre-7B camera. */
+const withoutStations = (poses: readonly CameraPose[]): CameraPose[] =>
+  poses.map((pose) => {
+    const plain = { ...pose };
+    delete plain.stations;
+    return plain;
+  });
+
 describe('compatibility journey (one station per chapter)', () => {
   it('puts one primary keyframe at the middle of every section, with the existing waypoints', () => {
-    const keyframes = journeyKeyframes(cameraPoses);
+    const keyframes = journeyKeyframes(cameraPoses, { travel: false });
     expect(keyframes.map((k) => [k.at, k.section, k.primary])).toEqual([
       [0, 0, true],
       [1, 1, true],
@@ -93,25 +101,52 @@ describe('compatibility journey (one station per chapter)', () => {
       [4, 4, true],
     ]);
     expect(keyframes.map((k) => k.via)).toEqual(cameraPoses.map((pose) => pose.via));
-    expect(milestoneElements(cameraPoses)).toEqual([]);
+    const plain = journeyKeyframes(withoutStations(cameraPoses));
+    expect(plain.map((k) => [k.at, k.section, k.primary, k.via])).toEqual(
+      keyframes.map((k) => [k.at, k.section, k.primary, k.via]),
+    );
   });
 
   it('reproduces the pre-Phase-7A camera exactly, on desktop and every portrait blend', () => {
     for (const factor of [0, 0.25, 0.6, 1]) {
       const poses = posesForComposition(factor);
+      const plain = withoutStations(poses);
       for (const p of grid) {
-        expect(sampleCamera(p, poses)).toEqual(referenceSample(p, poses));
-        expect(sampleCamera(p, poses, { travel: false })).toEqual(referenceSample(p, poses));
-        expect(sampleCamera(p, poses, { discrete: true })).toEqual(referenceSample(p, poses, true));
+        expect(sampleCamera(p, plain)).toEqual(referenceSample(p, plain));
+        // Without travel (low tier) and under reduced motion, Penang's stations are ignored.
+        expect(sampleCamera(p, poses, { travel: false })).toEqual(referenceSample(p, plain));
+        expect(sampleCamera(p, poses, { discrete: true })).toEqual(referenceSample(p, plain, true));
       }
     }
   });
 
   it('ignores measured milestones no station refers to', () => {
     const milestones = { 'penang-beat-1': 1.7 };
+    const plain = withoutStations(cameraPoses);
     for (const p of [0.2, 1.3, 1.75, 2.5, 3.9]) {
-      expect(sampleCamera(p, cameraPoses, { milestones })).toEqual(referenceSample(p, cameraPoses));
+      expect(sampleCamera(p, plain, { milestones })).toEqual(referenceSample(p, plain));
     }
+  });
+
+  it('changes only Penang when travelling (Phase 7B): every other section is exact', () => {
+    const plain = withoutStations(cameraPoses);
+    // Up to Penang's arrival, and from Perak's middle on, the journey is the approved one.
+    for (const p of grid.filter((g) => g <= 1.5 || g >= 2.5)) {
+      // Same pose and fade; only the internal segment key counts Penang's extra keyframes.
+      const unkeyed = ({ position, target, fade }: ReturnType<typeof sampleCamera>) => ({
+        position,
+        target,
+        fade,
+      });
+      expect([p, unkeyed(sampleCamera(p, cameraPoses))]).toEqual([
+        p,
+        unkeyed(referenceSample(p, plain)),
+      ]);
+    }
+    expect(milestoneElements(cameraPoses)).toEqual([
+      'penang-passage@0.7',
+      'penang-features-heading',
+    ]);
   });
 });
 

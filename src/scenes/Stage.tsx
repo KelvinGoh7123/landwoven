@@ -11,7 +11,8 @@
  * - `data-quality` names the rendering tier (engine/quality.ts) whenever 3D is in use. It
  *   is chosen once per visit and only affects pixel density and geometry detail.
  */
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useLayoutEffect, useState, type ReactNode } from 'react';
+import { applyCameraTravel } from '../app/cameraTravel.ts';
 import { useMotionPreference } from '../app/MotionPreference.tsx';
 import {
   QUALITY,
@@ -76,6 +77,14 @@ export function Stage() {
   const [state, setState] = useState<StageState>(initialState);
   const { reducedMotion } = useMotionPreference();
   const fail = () => setState('fallback');
+  // Phase 7B: the camera passages take their height only while the camera can travel.
+  // Decided before the first paint, so a deep link lands on the final layout.
+  const travel =
+    state !== 'fallback' && tier !== null && QUALITY[tier].cameraTravel && !reducedMotion;
+  useLayoutEffect(() => {
+    applyCameraTravel(travel);
+  }, [travel]);
+  useLayoutEffect(() => () => applyCameraTravel(false), []);
 
   return (
     <div

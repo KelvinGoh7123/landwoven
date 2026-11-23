@@ -13,7 +13,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect } from 'react';
 import { cameraPoses, PORTRAIT_COMPOSITION } from '../content/cameraPath.ts';
-import { milestoneElements } from './cameraJourney.ts';
+import { milestoneElements, parseMilestoneKey } from './cameraJourney.ts';
 import { viewportComposition } from './cameraPath.ts';
 import {
   buildCameraTimeline,
@@ -68,13 +68,23 @@ function measureTimeline(
   arrivals: readonly number[],
 ): TimelineKnot[] {
   const factor = viewportComposition();
-  if (factor === 0) return [];
+  // Phase 7B: a camera passage, while it has height (data-camera-travel).
+  const passages = boxes.map(({ id }) => {
+    const rect = document
+      .getElementById(id)
+      ?.querySelector('.chapter-passage')
+      ?.getBoundingClientRect();
+    return rect && rect.height > 0 ? { top: rect.top + window.scrollY, height: rect.height } : null;
+  });
+  if (factor === 0 && !passages.some(Boolean)) return [];
   const sections: TimelineSection[] = boxes.map(({ id, top, height }, index) => {
+    const passage = passages[index];
+    const withPassage = passage ? { passage } : {};
     // Below 64rem the Stage is hidden behind the opening, so the flight to the first
     // chapter can begin with the page itself.
     if (index === 0) return { top, height, arrival: window.innerHeight / 2 };
     const arrival = arrivals[index] ?? Number.NaN;
-    if (Number.isNaN(arrival)) return { top, height };
+    if (Number.isNaN(arrival)) return { top, height, ...withPassage };
     const features = document
       .getElementById(id)
       ?.querySelector('.features')
@@ -83,6 +93,7 @@ function measureTimeline(
       top,
       height,
       arrival,
+      ...withPassage,
       ...(features ? { holdThrough: features.bottom + window.scrollY } : {}),
     };
   });
@@ -95,7 +106,8 @@ const NO_MILESTONES: Readonly<Record<string, number>> = Object.freeze({});
 
 /**
  * Camera progress at which the reading line reaches the top of each milestone element
- * (Phase 7A, engine/cameraJourney.ts): the element's document top, mapped through section
+ * (Phase 7A, engine/cameraJourney.ts), or a point part-way down it (`id@offset`, a
+ * fraction of its height; Phase 7B): the document position, mapped through section
  * progress and the camera timeline exactly as the reading line is, so a station is held
  * when its text arrives at every screen size. Missing elements are left out (their
  * stations use their fallback).
@@ -107,11 +119,13 @@ export function measureMilestones(
 ): Readonly<Record<string, number>> {
   if (ids.length === 0) return NO_MILESTONES;
   const found: Record<string, number> = {};
-  for (const id of ids) {
-    const el = document.getElementById(id);
+  for (const key of ids) {
+    const { element, offset } = parseMilestoneKey(key);
+    const el = document.getElementById(element);
     if (!el) continue;
-    const line = el.getBoundingClientRect().top + window.scrollY;
-    found[id] = cameraProgressAt(line, sectionProgress(line, boxes).progress, timeline);
+    const rect = el.getBoundingClientRect();
+    const line = rect.top + (offset ? offset * rect.height : 0) + window.scrollY;
+    found[key] = cameraProgressAt(line, sectionProgress(line, boxes).progress, timeline);
   }
   return found;
 }

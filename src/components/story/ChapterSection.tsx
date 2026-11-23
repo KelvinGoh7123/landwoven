@@ -42,6 +42,11 @@ export function ChapterSection({
         />
       ) : null}
 
+      {content.passage ? (
+        // Text-free scroll for the camera's passage (Phase 7B); empty, so hidden from AT.
+        <div id={`${chapter.id}-passage`} className="chapter-passage" aria-hidden="true" />
+      ) : null}
+
       {content.features ? (
         <HeritageFeatures
           idPrefix={chapter.id}

@@ -143,9 +143,12 @@ function buildStreet(detail: QualitySettings['penang']) {
     const pillar = (z: number) => {
       box(-p / 2, S.groundStorey / 2, z, [p, S.groundStorey, p], trim);
       if (detail.facadeDetail) {
-        // A plain square cap under the beam and a base block: no carved brackets.
-        box(-p / 2, S.groundStorey - 0.018, z, [p + 0.03, 0.036, p + 0.03], trim);
-        box(-p / 2, 0.03, z, [p + 0.022, 0.06, p + 0.022], trim);
+        // A plain stepped capital under the beam and a plinth: no carved brackets.
+        const capital = S.groundStorey - S.walkwayBeam.height;
+        box(-p / 2, capital - 0.016, z, [p + 0.034, 0.032, p + 0.034], trim);
+        box(-p / 2, capital - 0.042, z, [p + 0.016, 0.02, p + 0.016], trim);
+        box(-p / 2, 0.045, z, [p + 0.026, 0.09, p + 0.026], trim);
+        box(-p / 2, 0.096, z, [p + 0.012, 0.014, p + 0.012], trim);
       }
     };
     const gable = (z: number, top: number) =>
@@ -252,25 +255,68 @@ function buildStreet(detail: QualitySettings['penang']) {
         const h = sill + S.window.height / 2;
         for (let bay = 0; bay < unit.bays; bay += 1) {
           const zc = z0 - (bay + 0.5) * bayWidth;
+          // Shutters close flush with the wall plane; with façade detail the frame stands
+          // proud of them (Phase 7B.1), so they sit back in a reveal.
+          const leafU = detail.facadeDetail ? 0.007 : 0.012;
           const leafSize: Part['size'] = [0.016, S.window.height, windowWidth / 2 - 0.006];
           if (detail.shutterLeaves === 2) {
-            box(0.012, h, zc + windowWidth / 4, leafSize, shutter, SURFACE.louvre);
-            box(0.012, h, zc - windowWidth / 4, leafSize, shutter, SURFACE.louvre);
+            box(leafU, h, zc + windowWidth / 4, leafSize, shutter, SURFACE.louvre);
+            box(leafU, h, zc - windowWidth / 4, leafSize, shutter, SURFACE.louvre);
           } else {
-            box(0.012, h, zc, [0.016, S.window.height, windowWidth], shutter, SURFACE.louvre);
+            box(leafU, h, zc, [0.016, S.window.height, windowWidth], shutter, SURFACE.louvre);
           }
           // A louvred fanlight vent over the window (Phase 6I.3).
+          const fan = sill + S.window.height + CH.fanlight.gap;
           box(
-            0.01,
-            sill + S.window.height + CH.fanlight.gap,
+            leafU - 0.002,
+            fan,
             zc,
             [0.014, CH.fanlight.height, windowWidth],
             door,
             SURFACE.louvre,
           );
           if (detail.facadeDetail) {
-            box(0.005, h, zc, [0.01, S.window.height + s * 2, windowWidth + s * 2], trim);
-            box(0.016, sill - s - 0.01, zc, [0.032, 0.02, windowWidth + s * 2 + 0.024], trim);
+            // One framed opening for window and fanlight: jambs, a transom between them and a
+            // head, all standing `reveal` proud of the shutters, a deep sill and a small
+            // hood moulding over the head that throws a line of shade.
+            const R = S.reveal;
+            const f = s * 1.5;
+            const head = fan + CH.fanlight.height / 2;
+            const jambH = head - sill;
+            for (const side of [-1, 1]) {
+              box(
+                R / 2,
+                sill + jambH / 2,
+                zc + side * (windowWidth / 2 + f / 2),
+                [R, jambH, f],
+                trim,
+              );
+            }
+            box(R / 2, head + f / 2, zc, [R, f, windowWidth + f * 2], trim);
+            box(
+              R / 2 - 0.006,
+              sill + S.window.height + CH.fanlight.gap / 2 - 0.02,
+              zc,
+              [R - 0.012, 0.016, windowWidth],
+              trim,
+            );
+            box(
+              R / 2 + 0.006,
+              sill - 0.012,
+              zc,
+              [R + 0.012, 0.024, windowWidth + f * 2 + 0.026],
+              trim,
+            );
+            // Under the eave the cornice already shelters the top storey's openings.
+            if (storey < unit.storeys - 1) {
+              box(
+                R / 2 + 0.008,
+                head + f + 0.011,
+                zc,
+                [R + 0.016, 0.022, windowWidth + f * 2 + 0.03],
+                trim,
+              );
+            }
           }
         }
       }
@@ -288,6 +334,33 @@ function buildStreet(detail: QualitySettings['penang']) {
       );
 
       if (detail.facadeDetail) {
+        // The five-foot way's structure (Phase 7B.1): a deep beam carried by the pillars
+        // under the upper façade, a cross beam on each party wall, and with street detail
+        // timber joists spanning the walkway, so its ceiling reads as built, not as the
+        // flat underside of a block.
+        const B = S.walkwayBeam;
+        box(-B.depth / 2, S.groundStorey - B.height / 2, zMid, [B.depth, B.height, w], trim);
+        box(
+          -S.walkwayDepth / 2,
+          S.groundStorey - B.height * 0.4,
+          z0,
+          [S.walkwayDepth, B.height * 0.8, 0.05],
+          trim,
+        );
+        if (detail.streetDetail) {
+          const J = S.joists;
+          const span = S.walkwayDepth - B.depth;
+          for (let k = 1; k <= J.perUnit; k += 1) {
+            box(
+              -B.depth - span / 2,
+              S.groundStorey - J.size / 2,
+              z0 - (k * w) / (J.perUnit + 1),
+              [span, J.size, J.size],
+              door,
+              SURFACE.boards,
+            );
+          }
+        }
         // String course over the walkway, cornice under the eave, pilaster on the party
         // wall, and a timber fascia board along the eave.
         box(0.008, S.groundStorey + 0.022, zMid, [0.05, 0.045, w], trim);
@@ -329,19 +402,58 @@ function buildStreet(detail: QualitySettings['penang']) {
             SURFACE.boards,
           );
           box(
-            shopFront + 0.012,
+            shopFront + 0.018,
             S.shopWindow.sill - 0.01,
             zc,
-            [0.024, 0.02, shopWidth + 0.03],
+            [0.036, 0.022, shopWidth + 0.03],
+            trim,
+          );
+          box(
+            shopFront + S.reveal / 2,
+            S.shopWindow.sill + S.shopWindow.height + 0.012,
+            zc,
+            [S.reveal, 0.024, shopWidth + 0.03],
             trim,
           );
         }
+        // The doorway (Phase 7B.1): a framed opening standing proud of the door, a louvred
+        // transom vent over it and a low granite threshold step onto the walkway.
+        const R = S.reveal;
+        const f = s * 1.6;
+        const transom = 0.07;
+        const openH = S.door.height + transom + 0.012;
+        for (const side of [-1, 1]) {
+          box(
+            shopFront + R / 2,
+            openH / 2,
+            zMid + side * (doorWidth / 2 + f / 2),
+            [R, openH, f],
+            trim,
+          );
+        }
+        box(shopFront + R / 2, openH + f / 2, zMid, [R, f, doorWidth + f * 2], trim);
         box(
-          shopFront + 0.004,
-          (S.door.height + s) / 2,
+          shopFront + R / 2 - 0.004,
+          S.door.height + 0.006,
           zMid,
-          [0.008, S.door.height + s, doorWidth + s * 2],
+          [R - 0.008, 0.012, doorWidth],
           trim,
+        );
+        box(
+          shopFront + 0.006,
+          S.door.height + 0.012 + transom / 2,
+          zMid,
+          [0.012, transom, doorWidth],
+          door,
+          SURFACE.vent,
+        );
+        box(
+          shopFront + 0.045,
+          0.05,
+          zMid,
+          [0.09, 0.02, doorWidth + f * 2 + 0.02],
+          kerb,
+          SURFACE.stone,
         );
         box(
           -S.walkwayDepth / 2 + 0.01,
@@ -351,7 +463,7 @@ function buildStreet(detail: QualitySettings['penang']) {
           floor,
           SURFACE.floor,
         );
-        box(0, 0.025, zMid, [0.04, 0.05, w], kerb);
+        box(0.01, 0.025, zMid, [0.06, 0.05, w], kerb, SURFACE.stone);
         prism(
           -S.depth / 2,
           top + S.roof.rise - 0.012,

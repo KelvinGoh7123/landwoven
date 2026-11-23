@@ -40,7 +40,7 @@ import {
 import { KL_CITY } from '../content/kualaLumpur.ts';
 import { PENANG_STREET } from '../content/penang.ts';
 import { PERAK_LANDSCAPE } from '../content/perak.ts';
-import { journeyKeyframes, segmentAt, type JourneyOptions } from './cameraJourney.ts';
+import { journeyKeyframes, milestoneAt, segmentAt, type JourneyOptions } from './cameraJourney.ts';
 import type { ScrollLayout } from './scrollStore.ts';
 
 export interface SampledPose {
@@ -88,6 +88,24 @@ function ordered([a, b, c, d]: FadeWindow): FadeWindow {
   return [a, nearEnd, farStart, Math.max(d, farStart + 0.01)];
 }
 
+/** The last `still` station of section `index` whose milestone (shifted) is at or before x. */
+function stillAt(
+  poses: readonly CameraPose[],
+  index: number,
+  x: number,
+  milestones: JourneyOptions['milestones'],
+): { point: CameraWaypoint; key: string } | null {
+  let best: { point: CameraWaypoint; key: string; at: number } | null = null;
+  for (const [i, station] of ((poses[index] as CameraPose).stations ?? []).entries()) {
+    if (!station.still) continue;
+    const at = milestoneAt(station.milestone, index, milestones);
+    if (Number.isFinite(at) && at <= x && (!best || at >= best.at)) {
+      best = { point: station, key: `still-${index}-${i}`, at };
+    }
+  }
+  return best;
+}
+
 const held = (pose: CameraPose, key: string): SampledPose => ({
   position: pose.position,
   target: pose.target,
@@ -98,7 +116,7 @@ const held = (pose: CameraPose, key: string): SampledPose => ({
 export function sampleCamera(
   progress: number,
   poses: readonly CameraPose[],
-  options: { discrete?: boolean } & JourneyOptions = {},
+  options: { discrete?: boolean; stills?: boolean } & JourneyOptions = {},
 ): SampledPose {
   const count = poses.length;
   if (count === 0) throw new Error('sampleCamera needs at least one pose');
@@ -107,6 +125,12 @@ export function sampleCamera(
   // Reduced motion holds each section's primary pose, never a station.
   if (options.discrete) {
     const index = Math.min(count - 1, Math.max(0, Math.floor(p)));
+    // Phase 7B: with `stills`, a station marked `still` replaces the primary viewpoint, as
+    // a cut without movement, once its milestone is reached.
+    if (options.stills) {
+      const still = stillAt(poses, index, p - 0.5, options.milestones);
+      if (still) return held({ ...(poses[index] as CameraPose), ...still.point }, still.key);
+    }
     return held(poses[index] as CameraPose, `pose-${index}`);
   }
 
@@ -119,12 +143,40 @@ export function sampleCamera(
   const from = keyframes[index] as typeof first;
   const to = keyframes[index + 1] as typeof first;
   const t = smoothstep((x - from.at) / (to.at - from.at));
-  const via = from.via;
+  const rejoin = from.rejoin;
+  if (!rejoin)
+    return { ...flight(from.point, to.point, t, from.via), key: `blend-${index}-${t.toFixed(4)}` };
+  // Phase 7B: a rejoining station leaves on the flight the section's primary pose would
+  // have taken (same arithmetic as without stations) and is exactly on it from the
+  // section's end. Until then it flies (eased, through its `via`) to where that flight
+  // will be at the end, blended into it by the same easing: it leaves the station at rest
+  // and meets the original flight with the original's velocity. Scroll position only.
+  const original = (at: number) =>
+    flight(rejoin.point, to.point, smoothstep((at - rejoin.at) / (to.at - rejoin.at)), rejoin.via);
+  const end = Math.min(rejoin.end, to.at);
+  if (x >= end) return { ...original(x), key: `rejoined-${index}-${x.toFixed(5)}` };
+  const s = smoothstep((x - from.at) / (end - from.at));
+  const own = flight(from.point, original(end), s, from.via);
+  const now = original(x);
   return {
-    position: blend(from.point.position, to.point.position, t, via?.position),
-    target: blend(from.point.target, to.point.target, t, via?.target),
-    fade: ordered(blend(fadeFor(from.point), fadeFor(to.point), t, via && fadeFor(via))),
-    key: `blend-${index}-${t.toFixed(4)}`,
+    position: blend(own.position, now.position, s),
+    target: blend(own.target, now.target, s),
+    fade: ordered(blend(own.fade, now.fade, s)),
+    key: `rejoin-${index}-${x.toFixed(5)}`,
+  };
+}
+
+/** The flight between two keyframes at eased t (optionally through `via`). */
+function flight(
+  a: CameraWaypoint,
+  b: CameraWaypoint,
+  t: number,
+  via?: CameraWaypoint,
+): Omit<SampledPose, 'key'> {
+  return {
+    position: blend(a.position, b.position, t, via?.position),
+    target: blend(a.target, b.target, t, via?.target),
+    fade: ordered(blend(fadeFor(a), fadeFor(b), t, via && fadeFor(via))),
   };
 }
 

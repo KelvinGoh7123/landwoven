@@ -42,16 +42,17 @@ export interface CameraWaypoint {
  * Where in its section a camera station is held (Phase 7A, engine/cameraJourney.ts):
  * - `'middle'`: when the reading line is at the middle of the section (every pose before
  *   Phase 7A, and still the default).
- * - `{ element, fallback }`: when the reading line reaches the top of the story element
- *   with this id (a beat, a discovery, a plate), so the camera arrives with the text that
- *   names what it shows. `fallback` (a fraction of the section, 0–1) is used until the
- *   layout has been measured, or if the element is missing.
+ * - `{ element, fallback, offset? }`: when the reading line reaches the top of the story
+ *   element with this id (a beat, a discovery, a plate), so the camera arrives with the
+ *   text that names what it shows. `offset` (Phase 7B) moves the point down the element by
+ *   that fraction of its height (0 top, 1 bottom). `fallback` (a fraction of the section,
+ *   0–1) is used until the layout has been measured, or if the element is missing.
  */
-export type CameraMilestone = 'middle' | { element: string; fallback: number };
+export type CameraMilestone = 'middle' | { element: string; fallback: number; offset?: number };
 
 /**
  * An additional held viewpoint within a chapter (Phase 7A foundation for the Extended
- * Thread Route). Not used yet: every chapter currently has its single primary pose.
+ * Thread Route). Used by Penang only (Phase 7B proof of concept, `PENANG_STATIONS`).
  */
 export interface CameraStation extends CameraWaypoint {
   milestone: CameraMilestone;
@@ -59,6 +60,18 @@ export interface CameraStation extends CameraWaypoint {
   via?: CameraWaypoint;
   /** The station on portrait screens, blended in by the portrait factor; desktop if absent. */
   portrait?: CameraWaypoint;
+  /**
+   * Phase 7B: under reduced motion on desktop, shown as a still (a cut, never a flight)
+   * from its milestone; otherwise reduced motion keeps the primary viewpoint.
+   */
+  still?: boolean;
+  /**
+   * Phase 7B: for a section's last station. Its flight out of the section is blended,
+   * progressively, into the flight the section's primary pose would have taken, and has
+   * fully rejoined it at the section's end, so from the next section's start the camera is
+   * exactly the journey without stations (the next chapter's arrival is unchanged).
+   */
+  rejoin?: boolean;
 }
 
 export interface CameraPose extends CameraWaypoint {
@@ -244,6 +257,63 @@ function orbit(
 }
 
 /**
+ * Penang's travelling camera (Phase 7B proof of concept, approved for the feature branch
+ * only). After the unchanged architectural arrival (the primary pose, State A):
+ * - State B, the five-foot way: during the text-free passage after the opening plate, the
+ *   camera descends to the kerb of the far row, at about eye height (2 m at the street's
+ *   scale of about 4 m to a unit), just outside the pillar line, and looks down the street
+ *   (Phase 7B.1): the colonnade recedes in one-point perspective, with lamplit transoms in
+ *   the walkway's shade, and the thread and the Penang knot lead on to the right. It stays
+ *   outside the walkway (0.38 deep) and 0.3 clear of the row (penangJourney.test.ts).
+ * - State C, heritage detail: B travels on along the street, so the camera keeps moving
+ *   forwards, and when "Three features of the shophouse street" reaches the reading line it
+ *   looks obliquely along the far row's five-foot way at about 1.5 units: the pillars and
+ *   their capitals, framed shopfronts, louvred shutters in their reveals and the thread
+ *   in the foreground, the three features the discoveries name. It does not drift: a
+ *   drift kept the camera in the street longer and made the exit hurried (Phase 7B review,
+ *   Alternative C). Holding C earlier was measured and rejected: without more scroll it
+ *   only moves the rush from the exit into the B → C move.
+ * - Exit: from C the camera lifts gently out of the street (`via`), never through or close to
+ *   either row, and rejoins the original arrival-to-Perak flight (`rejoin`), exactly on
+ *   it from Perak's start: Perak's arrival, deep links and the handover's fades are
+ *   unchanged.
+ * Portrait screens use slightly higher viewpoints (`portrait`): a phone's wide vertical
+ * field of view exaggerates an eye-level view, and the text covers most of the frame.
+ */
+const PENANG_STATIONS: readonly CameraStation[] = [
+  {
+    // B: the five-foot way, held towards the end of the text-free passage.
+    milestone: { element: 'penang-passage', offset: 0.7, fallback: 0.58 },
+    position: [-1.55, -1.56, -7.6],
+    target: [-1.1, -1.8, -13.8],
+    fade: [0.2, 0.45, 7, 12],
+    portrait: {
+      position: [-1.4, -1.42, -7.3],
+      target: [-1.55, -1.76, -13.6],
+      fade: [0.3, 0.6, 7, 12],
+    },
+  },
+  {
+    // C: heritage detail, as the discoveries begin; then the exit.
+    milestone: { element: 'penang-features-heading', fallback: 0.68 },
+    still: true,
+    position: [-0.85, -1.45, -10.2],
+    target: [-2.0, -1.92, -12.9],
+    fade: [0.3, 0.6, 6, 10],
+    portrait: {
+      position: [-0.75, -1.32, -9.9],
+      target: [-1.95, -1.68, -12.7],
+      fade: [0.3, 0.6, 5.5, 9],
+    },
+    // Exit: lifts out of the street in front of the near row's end, keeping clear of every
+    // shophouse (penangJourney.test.ts), and rejoins the arrival's original flight to
+    // Perak by the end of the chapter, so Perak's arrival is exactly as on main.
+    via: { position: [0.2, -0.2, -10.75], target: [-1.2, -1.8, -14] },
+    rejoin: true,
+  },
+];
+
+/**
  * Poses in section order. Every pose is a three-quarter view from the +x side, so the
  * thread runs diagonally through the right half of the frame and recedes up and to the
  * right, away from the left-hand text column. Small changes in yaw and pitch give each
@@ -255,7 +325,10 @@ export const cameraPoses: readonly CameraPose[] = [
     ...orbit('hero', threadPoint(-1), { distance: 9, pitch: 0.3, yaw: 0.9 }),
     via: THRESHOLD_ENTRANCE,
   },
-  orbit('penang', threadPoint(KNOT_DEPTHS.penang), { distance: 5.5, pitch: 0.42, yaw: 0.85 }),
+  {
+    ...orbit('penang', threadPoint(KNOT_DEPTHS.penang), { distance: 5.5, pitch: 0.42, yaw: 0.85 }),
+    stations: PENANG_STATIONS,
+  },
   orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 5.5, pitch: 0.5, yaw: 1.05 }),
   {
     ...KL_POSE,

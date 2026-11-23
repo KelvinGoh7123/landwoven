@@ -105,3 +105,64 @@ describe('portrait camera timeline', () => {
     expect(buildCameraTimeline([{ top: 0, height: 0 }], 1, 0.5)).toEqual([]);
   });
 });
+
+describe('camera passage (Phase 7B)', () => {
+  // A desktop page as it was, and the same page with an 800px passage inside chapter 1
+  // (below its arrival hold), so everything after it moves down by 800px.
+  const X = 800;
+  const desktop: TimelineSection[] = [
+    { top: 0, height: 900 },
+    { top: 900, height: 2800 },
+    { top: 3700, height: 2900 },
+    { top: 6600, height: 3000 },
+    { top: 9600, height: 2000 },
+  ];
+  const passageTop = 900 + 1500;
+  const withPassage: TimelineSection[] = desktop.map((s, i) =>
+    i === 1
+      ? { ...s, height: s.height + X, passage: { top: passageTop, height: X } }
+      : i > 1
+        ? { ...s, top: s.top + X }
+        : s,
+  );
+  const progressAt = (page: TimelineSection[], line: number, factor = 0) =>
+    cameraProgressAt(
+      line,
+      sectionProgress(
+        line,
+        page.map((s, i) => ({ id: `s${i}`, top: s.top, height: s.height })),
+      ).progress,
+      buildCameraTimeline(page, factor, 0.5),
+    );
+
+  it('keeps the arrival exactly: the camera reaches the chapter as it did without it', () => {
+    for (let line = 0; line <= 900 + 1400; line += 37) {
+      expect(progressAt(withPassage, line)).toBeCloseTo(progressAt(desktop, line), 12);
+    }
+    expect(progressAt(withPassage, 900 + 1400)).toBeCloseTo(1.5, 12);
+  });
+
+  it('spreads the rest of the chapter evenly to its end, and leaves other sections alone', () => {
+    expect(progressAt(withPassage, 900 + 1400 + (1400 + X) / 2)).toBeCloseTo(1.75, 12);
+    expect(progressAt(withPassage, 3700 + X)).toBeCloseTo(2, 12);
+    // Every later section is plain section progress, shifted by the passage.
+    for (let line = 3700; line < 11600; line += 113) {
+      expect(progressAt(withPassage, line + X)).toBe(progressAt(desktop, line));
+    }
+  });
+
+  it('on portrait screens, holds the arrival until the passage, then travels', () => {
+    const phone = withPassage.map((s, i) => (i > 0 && i < 4 ? { ...s, arrival: s.top + 357 } : s));
+    phone[0] = { ...phone[0]!, arrival: 450 };
+    expect(progressAt(phone, 900 + 357, 1)).toBeCloseTo(1.5, 9);
+    expect(progressAt(phone, passageTop, 1)).toBeCloseTo(1.5, 9);
+    expect(progressAt(phone, passageTop + X / 2, 1)).toBeGreaterThan(1.5);
+  });
+
+  it('has no effect while the passage has no height (reduced motion, low tier, no WebGL)', () => {
+    const collapsed = desktop.map((s, i) =>
+      i === 1 ? { ...s, passage: { top: 2400, height: 0 } } : s,
+    );
+    expect(buildCameraTimeline(collapsed, 0, 0.5)).toEqual([]);
+  });
+});

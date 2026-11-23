@@ -1011,6 +1011,35 @@
     border-block-start: var(--line-hairline) solid var(--hairline-color);
   }
 
+  /*
+   * Phase 7B: Penang's text-free camera passage (content/cameraPath.ts, PENANG_STATIONS).
+   * Height only while the camera travels (Stage.tsx sets data-camera-travel), so reduced
+   * motion, the low tier and the no-WebGL fallback add no scroll. Shorter on phones.
+   * Never transitioned: the reduced-motion rule (globals.css) gives every element a 0.01ms
+   * transition, and the height must change at once for cameraTravel.ts to keep the
+   * reader's place when reduced motion is switched off.
+   */
+  .chapter-passage {
+    block-size: 0;
+    transition: none;
+  }
+
+  /*
+   * Rounded to whole pixels: a fractional height (e.g. 0.8 × 768px) would move everything
+   * after it by a fraction of a pixel and re-rasterise the text (round() where supported).
+   */
+  :root[data-camera-travel] .chapter-passage {
+    block-size: 80svh;
+    block-size: round(80svh, 1px);
+  }
+
+  @media (width < 64rem) {
+    :root[data-camera-travel] .chapter-passage {
+      block-size: 60svh;
+      block-size: round(60svh, 1px);
+    }
+  }
+
   .chapter-section__opening {
     display: grid;
     align-content: center;

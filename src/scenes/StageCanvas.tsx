@@ -351,6 +351,8 @@ function CameraRig({
       // travel (and reduced motion) hold each chapter's primary viewpoint.
       const pose = sampleCamera(progress, posesForComposition(composition), {
         discrete: reducedMotion,
+        // Phase 7B: on desktop, reduced motion cuts to a chapter's `still` stations.
+        stills: cameraTravel && composition === 0,
         travel: cameraTravel,
         milestones: scrollStore.getLayout()?.milestones,
       });

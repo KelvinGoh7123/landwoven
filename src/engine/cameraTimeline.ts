@@ -41,6 +41,16 @@ export interface TimelineSection {
    * discoveries), so a discovery is read against a still establishing view.
    */
   holdThrough?: number;
+  /**
+   * Phase 7B: a chapter's text-free camera passage (document lines; `.chapter-passage`),
+   * while it has height. The chapter's arrival keeps exactly the timing it had without the
+   * passage: on desktop the pose is still reached where the middle of the chapter was
+   * (`top + (height - passage) / 2`), and everything after maps evenly onto the rest of the
+   * chapter, through which the camera travels between its stations. On portrait screens
+   * the arrival hold ends where the passage begins, so the camera travels through the
+   * passage and the stations after it instead of holding through the discoveries.
+   */
+  passage?: { top: number; height: number };
 }
 
 /** [reading line (document px), camera progress]. */
@@ -48,9 +58,41 @@ export type TimelineKnot = readonly [line: number, progress: number];
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+const passageOf = (section: TimelineSection) =>
+  section.passage && section.passage.height > 0 ? section.passage : null;
+
+/** Where a section's pose is held on desktop: its middle, as if it had no passage. */
+const desktopHold = (section: TimelineSection) =>
+  section.top + (section.height - (passageOf(section)?.height ?? 0)) / 2;
+
+/** Only strictly increasing knots; otherwise none (section progress). */
+function ordered(knots: TimelineKnot[]): TimelineKnot[] {
+  for (let i = 1; i < knots.length; i += 1) {
+    if (!((knots[i] as TimelineKnot)[0] > (knots[i - 1] as TimelineKnot)[0])) return [];
+  }
+  return knots;
+}
+
 /**
- * The timeline's knots, or none when the map is plain section progress (factor 0, too
- * few sections, or a layout that would not give strictly increasing knots).
+ * Desktop (factor 0) with a camera passage: knots only across the chapters that have one,
+ * so every other section keeps plain section progress exactly.
+ */
+function desktopPassageKnots(sections: readonly TimelineSection[]): TimelineKnot[] {
+  const knots: TimelineKnot[] = [];
+  sections.forEach((section, index) => {
+    if (!passageOf(section) || index === 0 || index === sections.length - 1) return;
+    const previous = knots.at(-1);
+    if (!previous || previous[0] < section.top) knots.push([section.top, index]);
+    knots.push([desktopHold(section), index + 0.5]);
+    knots.push([section.top + section.height, index + 1]);
+  });
+  return ordered(knots);
+}
+
+/**
+ * The timeline's knots, or none when the map is plain section progress (factor 0 without
+ * a camera passage, too few sections, or a layout that would not give strictly increasing
+ * knots).
  */
 export function buildCameraTimeline(
   sections: readonly TimelineSection[],
@@ -58,10 +100,11 @@ export function buildCameraTimeline(
   holdUntil: number,
 ): TimelineKnot[] {
   const f = Math.min(1, Math.max(0, factor));
-  if (f === 0 || sections.length < 3 || sections.some((s) => !(s.height > 0))) return [];
+  if (sections.length < 3 || sections.some((s) => !(s.height > 0))) return [];
+  if (f === 0) return sections.some(passageOf) ? desktopPassageKnots(sections) : [];
 
   const holds = sections.map((section, index) => {
-    const mid = section.top + section.height / 2;
+    const mid = desktopHold(section);
     if (index === 0 && section.arrival !== undefined) {
       const held = lerp(mid, Math.min(mid, Math.max(section.top, section.arrival)), f);
       return { start: held, end: held };
@@ -69,6 +112,12 @@ export function buildCameraTimeline(
     const chapter = index > 0 && index < sections.length - 1 && section.arrival !== undefined;
     if (!chapter) return { start: mid, end: mid };
     const arrival = section.arrival as number;
+    const passage = passageOf(section);
+    if (passage) {
+      // Hold until the passage begins; the stations after it take over (Phase 7B).
+      const until = Math.min(section.top + section.height, Math.max(arrival, passage.top));
+      return { start: lerp(mid, arrival, f), end: lerp(mid, until, f) };
+    }
     const end = Math.min(
       section.top + section.height,
       Math.max(arrival, section.top + section.height * holdUntil, section.holdThrough ?? 0),
@@ -89,10 +138,7 @@ export function buildCameraTimeline(
   });
 
   // A layout that does not give strictly increasing lines falls back to section progress.
-  for (let i = 1; i < knots.length; i += 1) {
-    if (!((knots[i] as TimelineKnot)[0] > (knots[i - 1] as TimelineKnot)[0])) return [];
-  }
-  return knots;
+  return ordered(knots);
 }
 
 /**

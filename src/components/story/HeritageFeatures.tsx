@@ -103,7 +103,13 @@ export function HeritageFeatures({
   }, [openId]);
 
   return (
-    <div ref={section} className="features" role="group" aria-labelledby={headingId}>
+    <div
+      ref={section}
+      id={`${idPrefix}-features`}
+      className="features"
+      role="group"
+      aria-labelledby={headingId}
+    >
       <p className="eyebrow features__eyebrow">{intro.eyebrow}</p>
       <h3 id={headingId} className="features__heading">
         {intro.heading}

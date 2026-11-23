@@ -7,7 +7,13 @@
  * - louvre: horizontal slats on timber shutters;
  * - boards: vertical boarding on timber doors;
  * - tile: V-tile ribs running down terracotta roofs, with gentle weathering;
- * - floor: a clay tile grid on the five-foot way.
+ * - floor: a clay tile grid on the five-foot way, each tile slightly different;
+ * - stone: granite kerbs and thresholds, speckled, in jointed lengths;
+ * - vent: a louvred transom over a shop door, with lamplight showing between its slats.
+ *
+ * Phase 7B.1 adds close-range character where the camera now goes: rain streaks under
+ * the plaster's projections, timber grain and leaf-to-leaf variation on shutters, tile
+ * courses on the roofs and recessed shade on everything set back in a reveal.
  *
  * Fine patterns fade out with distance from the camera, so they never shimmer when small
  * on screen.
@@ -44,7 +50,15 @@ import {
   type OpacityUniform,
 } from '../stageMaterials.ts';
 
-export const SURFACE = { plaster: 0, louvre: 1, boards: 2, tile: 3, floor: 4 } as const;
+export const SURFACE = {
+  plaster: 0,
+  louvre: 1,
+  boards: 2,
+  tile: 3,
+  floor: 4,
+  stone: 5,
+  vent: 6,
+} as const;
 export type Surface = (typeof SURFACE)[keyof typeof SURFACE];
 
 const vertexHead = /* glsl */ `#include <common>
@@ -100,24 +114,40 @@ const fragmentBody = /* glsl */ `#include <color_fragment>
   float height = p.y - STREET_GROUND;
   float shade = 1.0;
   if (vSurface < 0.5) {
-    // Lime-wash plaster: broad, soft mottling and a damp plinth.
-    shade *= 0.93 + 0.11 * streetNoise(p * 7.0) + 0.04 * detail * (streetNoise(p * 31.0) - 0.5);
-    shade *= mix(0.8, 1.0, smoothstep(0.02, 0.3, height));
+    // Lime-wash plaster: broad, soft mottling, a damp plinth and faint rain streaks
+    // (long in y, narrow across the wall).
+    shade *= 0.93 + 0.11 * streetNoise(p * 7.0) + 0.05 * detail * (streetNoise(p * 31.0) - 0.5);
+    shade *= mix(0.78, 1.0, smoothstep(0.02, 0.32, height));
+    float streak = streetNoise(vec3(p.x * 38.0, p.y * 2.2, p.z * 38.0));
+    shade *= 1.0 - 0.09 * detail * smoothstep(0.55, 0.9, streak);
   } else if (vSurface < 1.5) {
-    // Louvred timber shutters.
-    shade *= 1.0 - 0.3 * detail * streetLine(p.y, 0.026, 0.16);
+    // Louvred timber shutters, set back in their reveals: darker, with grain and each
+    // leaf a slightly different weathered tone.
+    shade *= 1.0 - 0.34 * detail * streetLine(p.y, 0.026, 0.16);
+    shade *= 0.86 + 0.16 * streetHash(floor(p * vec3(9.0, 3.0, 9.0)) + 3.0);
+    shade *= 0.95 + 0.07 * detail * streetNoise(p * vec3(70.0, 6.0, 70.0));
   } else if (vSurface < 2.5) {
-    // Timber boarded door leaves.
-    shade *= 1.0 - 0.22 * detail * streetLine(p.z, 0.04, 0.08);
+    // Timber boarded doors and joists, with grain along the boards.
+    shade *= 1.0 - 0.24 * detail * streetLine(p.z, 0.04, 0.08);
+    shade *= 0.92 + 0.12 * streetNoise(p * vec3(40.0, 5.0, 12.0));
   } else if (vSurface < 3.5) {
-    // V-tile courses down the roof slope, and uneven weathering.
+    // V-tile ribs down the roof slope, courses across it, and uneven weathering.
     float rib = 0.5 + 0.5 * cos(p.z * 6.2831853 / 0.06);
     shade *= mix(1.0, 0.84 + 0.16 * rib, detail);
-    shade *= 0.92 + 0.12 * streetNoise(p * vec3(3.0, 3.0, 1.2));
-  } else {
-    // Clay floor tiles.
+    shade *= 1.0 - 0.16 * detail * streetLine(p.y, 0.032, 0.12);
+    shade *= 0.9 + 0.16 * streetNoise(p * vec3(3.0, 3.0, 1.2));
+  } else if (vSurface < 4.5) {
+    // Clay floor tiles, each a little different, with darker joints.
     float grid = max(streetLine(p.x, 0.07, 0.07), streetLine(p.z, 0.07, 0.07));
-    shade *= 1.0 - 0.2 * detail * grid;
+    shade *= 1.0 - 0.24 * detail * grid;
+    shade *= 0.86 + 0.24 * streetHash(vec3(floor(p.xz / 0.07), 7.0));
+  } else if (vSurface > 5.5) {
+    // Transom vent: dark slats (the lamplight between them is added after lighting).
+    shade *= 0.55;
+  } else {
+    // Granite: speckle and joints between lengths.
+    shade *= 0.9 + 0.14 * streetNoise(p * 90.0) * detail + 0.05 * streetNoise(p * 9.0);
+    shade *= 1.0 - 0.3 * detail * streetLine(p.z, 0.22, 0.03);
   }
   diffuseColor.rgb *= shade;
 }`;
@@ -192,6 +222,9 @@ const lightingBody = /* glsl */ `{
   outgoingLight *= mix(vec3(1.0), coolTint * ${glslFloat(LIGHT.recess)}, recess);
   // Contact shading where walls and pillars meet the ground.
   outgoingLight *= mix(${glslFloat(LIGHT.contact)}, 1.0, smoothstep(0.0, 0.12, height));
+  // Undersides of projections (eaves, sills, hoods, beams) out in the open fall into
+  // shade, so every overhang draws a line of shadow under it (Phase 7B.1).
+  outgoingLight *= mix(1.0, ${glslFloat(LIGHT.underside)}, smoothstep(0.4, 0.9, -n.y) * (1.0 - walkway));
 
 #if STREET_LIGHTING >= 1
   // Warm spill from the shopfronts onto the walkway floor and the soffit above it.
@@ -199,6 +232,12 @@ const lightingBody = /* glsl */ `{
     * max(1.0 - smoothstep(0.0, 0.5, height), step(0.5, -n.y));
   outgoingLight += warmTint * diffuseColor.rgb * spill * ${glslFloat(LIGHT.spill)};
 #endif
+
+  // Lamplight from inside the shops, showing between the slats of the door transoms: the
+  // dusk street's warm accents at walkway level (Phase 7B.1).
+  if (vSurface > 5.5) {
+    outgoingLight += warmTint * ${glslFloat(LIGHT.lamp)} * (1.0 - streetLine(p.y, 0.017, 0.22));
+  }
 
 #if STREET_LIGHTING >= 2
   // Faint warm edge on roof slopes and gables that face the key.

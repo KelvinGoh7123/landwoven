@@ -114,4 +114,18 @@ describe('measureMilestones (Phase 7A)', () => {
     ] as const;
     expect(measureMilestones(['beat-2'], sections, knots)['beat-2']).toBeCloseTo(1.575, 10);
   });
+
+  it('measures a point part-way down an element (`id@offset`, Phase 7B)', () => {
+    const passage = document.createElement('div');
+    passage.id = 'passage';
+    document.body.append(passage);
+    vi.spyOn(passage, 'getBoundingClientRect').mockReturnValue({
+      top: 1000,
+      height: 400,
+    } as DOMRect);
+    // 1000 + 0.75 × 400 = 1300, i.e. 500 of section 1's 1200 → 1 + 500 / 1200.
+    const found = measureMilestones(['passage@0.75', 'passage'], sections, []);
+    expect(found['passage@0.75']).toBeCloseTo(1 + 500 / 1200, 12);
+    expect(found['passage']).toBeCloseTo(1 + 200 / 1200, 12);
+  });
 });
