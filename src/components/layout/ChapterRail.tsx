@@ -7,9 +7,9 @@ const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight']);
 const PREV_KEYS = new Set(['ArrowUp', 'ArrowLeft']);
 
 /**
- * ChapterRail (PROJECT_PLAN.md §3.6, DESIGN_SYSTEM.md §8).
- * Desktop (≥ lg): a vertical rail of numerals and place names on a gold thread.
- * Mobile (< lg): a compact bottom bar above the safe-area inset.
+ * ChapterRail (PROJECT_PLAN.md §3.6, DESIGN_SYSTEM.md §8): the chapter navigation below
+ * lg, a compact bottom bar above the safe-area inset. From lg it is not rendered (CSS
+ * display: none, Phase 6I.5): the header's chapter list is the one chapter navigation there.
  *
  * Keyboard: the rail is one Tab stop (roving tabindex). Arrow keys move focus between
  * chapters, Home/End jump to the ends, Enter follows the link. The active chapter is

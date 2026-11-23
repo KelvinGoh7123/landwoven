@@ -5,7 +5,7 @@
  * ordinary opening, with no empty space.
  */
 import type { Page } from '@playwright/test';
-import { expect, openStory, railLink, test } from './fixtures.ts';
+import { expect, openStory, chapterLink, test } from './fixtures.ts';
 
 const CHAPTERS = ['penang', 'perak', 'kuala-lumpur'] as const;
 /** The ordinary gap between the title block and the introduction (--space-6). */
@@ -52,7 +52,7 @@ test.describe('portrait phones', () => {
     }
     // A chapter link lands on the composed opening: the title at the top, the
     // introduction starting within the first screen, above the chapter bar.
-    await railLink(page, 'Chapter 02 Perak').click();
+    await chapterLink(page, 'Chapter 02 Perak').click();
     await expect(page).toHaveURL(/#perak$/);
     await expect
       .poll(() =>

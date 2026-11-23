@@ -138,7 +138,7 @@ test.describe('768px: chapter alignment through the font swap', () => {
     const release = await holdFonts(page);
     await openStory(page);
     await page
-      .getByRole('navigation', { name: 'Chapters' })
+      .getByRole('navigation', { name: /^(Primary|Chapters)$/ })
       .getByRole('link', { name: /Perak/ })
       .click();
     await expect(page).toHaveURL(/#perak$/);
@@ -150,7 +150,7 @@ test.describe('768px: chapter alignment through the font swap', () => {
   test('Back before the fonts arrive is left to the browser', async ({ page }) => {
     const release = await holdFonts(page);
     await openStory(page);
-    const chapters = page.getByRole('navigation', { name: 'Chapters' });
+    const chapters = page.getByRole('navigation', { name: /^(Primary|Chapters)$/ });
     await chapters.getByRole('link', { name: /Perak/ }).click();
     await expect(page).toHaveURL(/#perak$/);
     await chapters.getByRole('link', { name: /Kuala Lumpur/ }).click();

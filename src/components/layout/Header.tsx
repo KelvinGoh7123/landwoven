@@ -8,7 +8,8 @@ import { ChapterLink } from './ChapterLink.tsx';
 /**
  * Site header (DESIGN_SYSTEM.md §8): wordmark linking to the start, the chapter list and
  * the Motion toggle. Below `lg` the chapter list lives in the bottom ChapterRail instead,
- * so a phone never shows two copies of the same navigation.
+ * and from `lg` the rail is not rendered, so no screen shows two copies of the same
+ * navigation.
  */
 export function Header({ activeChapter }: { activeChapter: ChapterId | null }) {
   return (

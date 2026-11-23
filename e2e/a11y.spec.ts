@@ -4,7 +4,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openStory, railLink, test } from './fixtures.ts';
+import { expect, openStory, chapterLink, test } from './fixtures.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -28,7 +28,7 @@ test('desktop: dark opening palette has no axe WCAG A/AA violations', async ({ p
 
 test('desktop: dark Perak palette has no axe WCAG A/AA violations', async ({ page }) => {
   await openStory(page);
-  await railLink(page, 'Chapter 02 Perak').click();
+  await chapterLink(page, 'Chapter 02 Perak').click();
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'perak');
   expect(await violations(page)).toEqual([]);
 });

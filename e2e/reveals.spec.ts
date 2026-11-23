@@ -95,7 +95,7 @@ test.describe('editorial reveals', () => {
   test('chapter links and Back/Forward never leave content hidden in view', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openStory(page);
-    const rail = page.getByRole('navigation', { name: 'Chapters' });
+    const rail = page.getByRole('navigation', { name: 'Primary' });
     await rail.getByRole('link', { name: /Kuala Lumpur/ }).click();
     await expect(page).toHaveURL(/#kuala-lumpur$/);
     await expect.poll(() => hiddenInView(page), { timeout: 5000 }).toEqual([]);

@@ -13,7 +13,7 @@ async function firstScreen(page: Page) {
     const box = (el: Element | null) => el?.getBoundingClientRect();
     const header = box(document.querySelector('header'))!;
     const rail = document.querySelector('.chapter-rail');
-    // The rail is a bottom bar below lg; from lg it is a vertical rail at the right edge.
+    // The rail is a bottom bar below lg; from lg it is not rendered (zero-size box).
     const railBox = box(rail);
     const bottom = railBox && railBox.width >= innerWidth - 1 ? railBox.top : innerHeight;
     const parts = ['.hero__title', '.hero__tagline', '.first-thread', '.hero__begin'].map(

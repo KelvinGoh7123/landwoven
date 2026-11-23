@@ -9,7 +9,7 @@
   /* Component sizes (not design tokens: they are derived from the type and space scales). */
   --header-h: 4rem;
   --rail-bar-h: 4rem;
-  --rail-reserve: 12rem;
+  --scene-reserve: 12rem;
   --target-min: 44px; /* WCAG 2.5.8 minimum is 24px; the design system asks for 44px. */
   --hairline-color: color-mix(in oklab, currentColor 30%, transparent);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -318,52 +318,15 @@
     }
   }
 
-  /* Desktop: vertical rail of knots on a gold thread, at the right edge. */
+  /*
+   * Desktop (Phase 6I.5): the header's chapter list is the one chapter navigation, so the
+   * rail is not rendered at all from 64rem (display: none removes it from the Tab order
+   * and the accessibility tree, not just from view). The header list appears at exactly
+   * the same breakpoint, so one chapter navigation is present at every width and text size.
+   */
   @media (width >= 64rem) {
     .chapter-rail {
-      inset-inline-end: var(--gutter);
-      inset-block-start: 50%;
-      translate: 0 -50%;
-    }
-
-    .chapter-rail__list {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-4);
-    }
-
-    /* The thread: decorative, runs through the centres of the knots. */
-    .chapter-rail__list::before {
-      content: '';
-      position: absolute;
-      inset-block: var(--space-5);
-      inset-inline-start: calc(0.25rem + var(--line-thread) / 2);
-      inline-size: var(--line-thread);
-      background-color: var(--thread-gold);
-    }
-
-    .chapter-link--rail {
-      position: relative;
-      gap: var(--space-3);
-    }
-
-    /*
-     * Readability wash: the 3D thread and arcade can pass behind the rail. A soft
-     * radial wash of the current --chapter-bg (mixed in sRGB so it matches the page
-     * exactly) fades them out behind the labels. It has no edge to read as a panel, is
-     * decorative only, and leaves the rail's own gold thread and focus rings untouched.
-     */
-    .chapter-rail::before {
-      content: '';
-      position: absolute;
-      z-index: -1;
-      inset: calc(-1 * var(--space-7)) calc(-1 * var(--space-6));
-      background: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--chapter-bg) 90%, transparent) 55%,
-        transparent
-      );
-      pointer-events: none;
+      display: none;
     }
   }
 
@@ -374,11 +337,21 @@
     z-index: var(--z-content);
   }
 
-  /* Keep content and footer links clear of the fixed vertical rail. */
+  /*
+   * Desktop: the hero and the chapters keep a reserve at the right, where the scene is
+   * composed (the opening's thread and every chapter's world sit there). The epilogue and
+   * the footer are centred compositions with no scene beside them, so they are moved back
+   * by half the reserve, which centres them in the window (Phase 6I.5).
+   */
   @media (width >= 64rem) {
     .site-main,
     .site-footer {
-      padding-inline-end: var(--rail-reserve);
+      padding-inline-end: var(--scene-reserve);
+    }
+
+    .epilogue,
+    .site-footer__inner {
+      translate: calc(var(--scene-reserve) / 2) 0;
     }
   }
 
@@ -402,6 +375,33 @@
     inset: 0;
     z-index: var(--z-stage);
     pointer-events: none;
+  }
+
+  /*
+   * The chapter column wash (Phase 6I.5, desktop): a soft fall-off of the chapter colour
+   * from the text column's leading edge, strongest under the introduction's measure
+   * (34rem) and the title, and gone well before the scene's space at the right. It follows the centred
+   * text column on wide screens. Not on the opening (ink), where the hero is composed
+   * around the thread; decorative, above the canvas and below the story.
+   */
+  @media (width >= 64rem) {
+    :root:not([data-palette='opening']) .stage::after {
+      --column-start: calc(
+        max(0px, (100% - var(--scene-reserve) - var(--container-max)) / 2) + var(--gutter)
+      );
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to right,
+        color-mix(in oklab, var(--chapter-bg) 84%, transparent) 0,
+        color-mix(in oklab, var(--chapter-bg) 80%, transparent) calc(var(--column-start) + 30rem),
+        color-mix(in oklab, var(--chapter-bg) 74%, transparent) calc(var(--column-start) + 36rem),
+        color-mix(in oklab, var(--chapter-bg) 30%, transparent) calc(var(--column-start) + 42rem),
+        transparent calc(var(--column-start) + 50rem)
+      );
+      pointer-events: none;
+    }
   }
 
   /* The canvas fades in once the first frame exists (instant under reduced motion). */
@@ -480,23 +480,15 @@
    * It applies only within its section and is already complete at the section's edge, so
    * nothing jumps when the palette changes. It does not apply under reduced motion, because
    * there the camera jumps straight to its overview, and the instant handover above stays.
-   * - Colophon: the desktop chapter rail recedes as the colophon rises into view, so the
-   *   close reads as a page of its own, and returns on scrolling back up. Once faded it is
-   *   also hidden (out of the Tab order); the header's chapter links stay, and a focused
-   *   rail stays as it is. It changes opacity only, so it also applies under reduced motion.
    * Without support (or with JavaScript off) the rules above apply as they are.
    */
   @supports (animation-timeline: view()) {
     :root {
-      timeline-scope: --memories, --colophon;
+      timeline-scope: --memories;
     }
 
     .epilogue__memories {
       view-timeline: --memories block;
-    }
-
-    .colophon {
-      view-timeline: --colophon block;
     }
 
     @media (width >= 64rem) {
@@ -510,29 +502,6 @@
         animation-timeline: --memories;
         animation-range: cover 10vh cover 40vh;
       }
-
-      .chapter-rail {
-        animation-name: rail-recede;
-        animation-duration: auto;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: --colophon;
-        animation-range: cover 20vh cover 50vh;
-      }
-
-      .chapter-rail:focus-within {
-        animation: none;
-      }
-    }
-  }
-
-  @keyframes rail-recede {
-    from {
-      opacity: 1;
-    }
-    to {
-      visibility: hidden;
-      opacity: 0;
     }
   }
 
@@ -576,6 +545,25 @@
     inline-size: fit-content;
     background-color: var(--scrim-color);
     box-shadow: 0 0 var(--space-5) var(--space-4) var(--scrim-color);
+  }
+
+  /*
+   * Desktop editorial backgrounds (Phase 6I.5): no hard-edged panels over the scenes.
+   *
+   * - Chapter openings (numeral, title, introduction): one soft column wash on the Stage
+   *   (`.stage::after`, below), which follows the text column and fades out well before
+   *   the scene's own space at the right, so the opening reads as words in the world's
+   *   atmosphere rather than stacked boxes.
+   * - Beats, discoveries and plate texts, which can sit anywhere over the scene: a veil
+   *   (at the end of this file, after the rules it replaces).
+   * The hero, the epilogue and the colophon keep the scrims above (their scene is the
+   * opening thread, or none). Below 64rem the composed portrait openings keep theirs.
+   */
+  @media (width >= 64rem) {
+    :where(.chapter-title__numeral, .chapter-title__heading, .chapter-section__lede, .provisional) {
+      background-color: transparent;
+      box-shadow: none;
+    }
   }
 
   /* --------------------------------------------------------------- hero */
@@ -1034,6 +1022,13 @@
     max-inline-size: var(--measure);
     margin-block-start: var(--space-6);
     font-size: var(--step-1);
+  }
+
+  /* Desktop: a narrower introduction, so the scene owns the right of the opening. */
+  @media (width >= 64rem) {
+    .chapter-section__lede {
+      max-inline-size: min(var(--measure), 34rem);
+    }
   }
 
   /* Provisional marker: fg text (AA), gold thread on the leading edge (decorative). */
@@ -1591,8 +1586,8 @@
 
   /*
    * Chapter-opening plates: wider on large desktops, where the composition leaves the
-   * room. Below 80rem a 42rem plate would reach the chapter rail and cover most of the
-   * scene beside it, so it keeps the 34rem column.
+   * room. Below 80rem a 42rem plate would reach into the scene's reserve and cover most
+   * of the scene beside it, so it keeps the 34rem column.
    */
   @media (width >= 80rem) {
     .plate--opening {
@@ -1634,13 +1629,22 @@
    * from 40rem it sits beside it (editorial rows); in both the thread is a gold rule
    * beside the memories. From 72rem they form a triptych under the thread.
    */
+  /*
+   * The epilogue follows Kuala Lumpur without a rule across the page (Phase 6I.5): the
+   * handover is the thread's and the palette's, so a hairline would only read as a page
+   * break. A little more air above the title lets the city's last beat and the epilogue's
+   * opening be seen apart; the 3D handover is timed from the palette change, not from this
+   * spacing.
+   */
   .epilogue {
+    /* The closing knot, and the drop from it to the tagline (the closing frame, below). */
+    --close-knot: 1.375rem;
+    --close-drop: clamp(4rem, 16svh, 9rem);
     display: grid;
     justify-items: center;
     max-inline-size: var(--container-max);
     margin-inline: auto;
-    padding: var(--space-section) var(--gutter);
-    border-block-start: var(--line-hairline) solid var(--hairline-color);
+    padding: calc(var(--space-section) * 1.5) var(--gutter) var(--space-section);
     text-align: center;
   }
 
@@ -1978,9 +1982,26 @@
    * the memory knots are open (the journey tied off), just above the tagline.
    */
   .epilogue__close {
-    --close-knot: 1rem;
     position: relative;
     padding-block-end: var(--space-4);
+  }
+
+  /*
+   * Below the knot (Phase 6I.5): the thread continues from the knot's lower point as one
+   * fine gold line, fading as it reaches the tagline: the journey tied off and handed to
+   * the closing words. Decorative.
+   */
+  .epilogue__close::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(100% - var(--space-4) + var(--close-knot) * 0.7071);
+    inset-inline-start: calc(50% - var(--line-thread) / 2);
+    inline-size: var(--line-thread);
+    block-size: calc(
+      var(--close-drop) + var(--space-4) - var(--close-knot) * 0.7071 - var(--space-3)
+    );
+    background: linear-gradient(to bottom, var(--thread-gold), transparent);
+    pointer-events: none;
   }
 
   .epilogue__close::after {
@@ -1998,23 +2019,30 @@
     rotate: 45deg;
   }
 
+  /*
+   * The closing frame (Phase 6I.5): the thread leaves the closing knot as one fine gold
+   * line and descends to the tagline, which is set large, with the way back beneath it and
+   * open space after, so the end reads as a final frame of its own before the sources. It
+   * is ordinary flow: nothing is pinned, timed or waited for; under reduced motion and
+   * without WebGL it is the same.
+   */
   .epilogue__tagline {
-    margin-block-start: var(--space-5);
+    margin-block-start: var(--close-drop);
     font-family: var(--font-display);
-    font-size: var(--step-4);
+    font-size: clamp(var(--step-4), 6vw, var(--step-6));
     font-style: italic;
     line-height: var(--leading-heading);
     text-wrap: balance;
   }
 
   .epilogue__return {
-    margin-block-start: var(--space-6);
+    margin-block: var(--space-7) clamp(6rem, 28svh, 16rem);
   }
 
   /*
    * The colophon (sources and image credits): a quiet research archive after the way back.
    * The introduction is centred like the epilogue above it; the records are set left for
-   * reading. Its layouts follow its own width (a container, so the desktop rail's reserve
+   * reading. Its layouts follow its own width (a container, so the desktop scene reserve
    * counts) in rem, so they follow the reader's text size. Long titles and URLs wrap.
    * Gold is kept to a short thread, the chapter numerals (large type on ink), separators and
    * link underlines; the text is paper and bone on ink (approved AA pairs).
@@ -2358,6 +2386,20 @@
     letter-spacing: var(--tracking-display);
   }
 
+  /*
+   * The ghost numeral (Phase 6I.5): the chapter number as an outlined index mark, quieter
+   * than the title it introduces. Decorative (aria-hidden, so no contrast requirement); the
+   * outline follows the glyphs, so nothing moves as the web font arrives or the screen
+   * resizes. Browsers without text stroke keep the solid numeral.
+   */
+  @supports (-webkit-text-stroke: 1px) {
+    .chapter-title__numeral {
+      color: transparent;
+      -webkit-text-stroke: max(1px, 0.012em) var(--chapter-fg);
+      opacity: 0.72;
+    }
+  }
+
   .chapter-title__heading {
     display: flex;
     flex-direction: column;
@@ -2662,5 +2704,59 @@
   .motion-toggle[aria-checked='true'] .motion-toggle__thumb {
     translate: 0.8125rem -50%;
     background-color: currentColor;
+  }
+
+  /*
+   * The desktop veil (Phase 6I.5): beats, discoveries and plate texts can sit anywhere over
+   * the scene, so they keep their own protection: the same wash at full strength under the
+   * text, feathered beyond its edges in both directions (a mask) so it has no rectangular
+   * edge. It is a pseudo-element at z-index -1, which lands in <main>'s stacking context:
+   * under every story element, so one block's veil never dims another's text (or a plate's
+   * photograph), and above the fixed Stage. The hero, epilogue and colophon keep their
+   * scrims; below 64rem the composed portrait openings keep theirs.
+   */
+  @media (width >= 64rem) {
+    .beat,
+    .features,
+    .plate:not(.plate--panel, .plate--memory) .plate__head,
+    .plate:not(.plate--panel, .plate--memory) .plate__caption {
+      --veil-reach: var(--space-7);
+      position: relative;
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    .features {
+      --veil-color: var(--features-wash);
+    }
+
+    .beat::before,
+    .features::before,
+    .plate:not(.plate--panel, .plate--memory) .plate__head::before,
+    .plate:not(.plate--panel, .plate--memory) .plate__caption::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: calc(-1 * var(--veil-reach));
+      background-color: var(--veil-color, var(--scrim-color));
+      box-shadow: none;
+      mask-image:
+        linear-gradient(
+          to right,
+          transparent,
+          var(--ink) var(--veil-reach),
+          var(--ink) calc(100% - var(--veil-reach)),
+          transparent
+        ),
+        linear-gradient(
+          to bottom,
+          transparent,
+          var(--ink) var(--veil-reach),
+          var(--ink) calc(100% - var(--veil-reach)),
+          transparent
+        );
+      mask-composite: intersect;
+      pointer-events: none;
+    }
   }
 }

@@ -33,5 +33,9 @@ export async function openStory(page: Page, hash = ''): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-motion', /^(full|reduced)$/);
 }
 
-export const railLink = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Chapters' }).getByRole('link', { name });
+/**
+ * A link in the chapter navigation shown at the current width: the header's list from
+ * 64rem, the bottom chapter bar below (only one is rendered at a time, Phase 6I.5).
+ */
+export const chapterLink = (page: Page, name: string | RegExp) =>
+  page.getByRole('navigation', { name: /^(Primary|Chapters)$/ }).getByRole('link', { name });

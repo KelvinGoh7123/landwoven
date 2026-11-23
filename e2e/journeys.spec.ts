@@ -3,7 +3,7 @@
  * Unit tests (Vitest) cover component contracts; these cover what jsdom cannot:
  * real layout, scrolling, focus rendering, history and media preferences.
  */
-import { expect, openStory, railLink, test } from './fixtures.ts';
+import { expect, openStory, chapterLink, test } from './fixtures.ts';
 
 test('loads the production page under /landwoven/ with every story section and its fonts', async ({
   page,
@@ -40,11 +40,14 @@ test('chapter links update the hash, focus and active chapter, and follow back/f
   await expect(page).toHaveURL(/\/landwoven\/#perak$/);
   await expect(page.locator('#perak')).toBeFocused();
   await expect(page.locator('#perak h2')).toBeInViewport();
-  await expect(railLink(page, 'Chapter 02 Perak')).toHaveAttribute('aria-current', 'step');
+  await expect(chapterLink(page, 'Chapter 02 Perak')).toHaveAttribute('aria-current', 'step');
 
   await primary.getByRole('link', { name: 'Chapter 03 Kuala Lumpur' }).click();
   await expect(page).toHaveURL(/#kuala-lumpur$/);
-  await expect(railLink(page, 'Chapter 03 Kuala Lumpur')).toHaveAttribute('aria-current', 'step');
+  await expect(chapterLink(page, 'Chapter 03 Kuala Lumpur')).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
   await expect(page.locator('[aria-current="step"]')).toHaveCount(2); // header + rail, one chapter
   // aria-current updates on hashchange, before the smooth scroll ends. Wait until the
   // chapter has settled at its anchor so Back can't interrupt the scroll mid-way.
@@ -60,15 +63,18 @@ test('chapter links update the hash, focus and active chapter, and follow back/f
 
   await page.goBack();
   await expect(page).toHaveURL(/#perak$/);
-  await expect(railLink(page, 'Chapter 02 Perak')).toHaveAttribute('aria-current', 'step');
+  await expect(chapterLink(page, 'Chapter 02 Perak')).toHaveAttribute('aria-current', 'step');
   await expect(page.locator('#perak h2')).toBeInViewport();
 
   await page.goForward();
   await expect(page).toHaveURL(/#kuala-lumpur$/);
-  await expect(railLink(page, 'Chapter 03 Kuala Lumpur')).toHaveAttribute('aria-current', 'step');
+  await expect(chapterLink(page, 'Chapter 03 Kuala Lumpur')).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
 });
 
-test('keyboard: skip link, logical Tab order, rail arrow keys and visible focus', async ({
+test('keyboard: skip link, logical Tab order, header chapters and visible focus', async ({
   page,
 }) => {
   await openStory(page);
@@ -91,11 +97,12 @@ test('keyboard: skip link, logical Tab order, rail arrow keys and visible focus'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
 
-  // From the top: header, primary chapters, motion switch, then the rail as ONE stop.
+  // From the top: header, the chapters, motion switch, then the opening's call to explore.
+  // From 64rem the header's list is the only chapter navigation (no rail, Phase 6I.5).
   await page.locator('body').focus();
   await openStory(page);
   const order: string[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 7; i++) {
     await page.keyboard.press('Tab');
     order.push(await focusedName());
   }
@@ -106,14 +113,56 @@ test('keyboard: skip link, logical Tab order, rail arrow keys and visible focus'
     'Chapter 02 Perak',
     'Chapter 03 Kuala Lumpur',
     'Reduce motion',
-    'Chapter 01 Penang', // rail
     'Explore the Stories',
   ]);
+  await expect(page.getByRole('navigation', { name: 'Chapters' })).toBeHidden();
 
-  await railLink(page, 'Chapter 01 Penang').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(railLink(page, 'Chapter 02 Perak')).toBeFocused();
+  await page.keyboard.press('Shift+Tab'); // back to the switch
+  await page.keyboard.press('Shift+Tab'); // the header's Kuala Lumpur
+  await page.keyboard.press('Shift+Tab'); // and Perak
+  await expect(chapterLink(page, 'Chapter 02 Perak')).toBeFocused();
   expect(await outline()).toBe('solid 2px');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#perak$/);
+  await expect(page.locator('#perak')).toBeFocused();
+  await expect(chapterLink(page, 'Chapter 02 Perak')).toHaveAttribute('aria-current', 'step');
+});
+
+test('exactly one chapter navigation at every width, with the active chapter marked', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [768, 1024],
+    [1024, 768],
+    [1280, 800],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('about:blank'); // a fresh load at each width
+    await openStory(page, '#kuala-lumpur');
+    const header = page.getByRole('navigation', { name: 'Primary' });
+    const bar = page.getByRole('navigation', { name: 'Chapters' });
+    const visible = [await header.isVisible(), await bar.isVisible()];
+    expect(visible, `${width}px`).toEqual(width >= 1024 ? [true, false] : [false, true]);
+    await expect(chapterLink(page, 'Chapter 03 Kuala Lumpur')).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+  }
+});
+
+test('below 64rem the chapter bar is one Tab stop, moved through with the arrow keys', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await openStory(page);
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
+  await chapterLink(page, 'Chapter 01 Penang').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(chapterLink(page, 'Chapter 02 Perak')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#perak$/);
   await expect(page.locator('#perak')).toBeFocused();
@@ -137,7 +186,7 @@ test.describe('mobile (360px)', () => {
     expect(barBox && Math.round(barBox.y + barBox.height)).toBe(740);
     const barTop = barBox?.y ?? 0;
 
-    await railLink(page, 'Chapter 03 Kuala Lumpur').tap();
+    await chapterLink(page, 'Chapter 03 Kuala Lumpur').tap();
     await expect(page).toHaveURL(/#kuala-lumpur$/);
     await expect(page.locator('#kuala-lumpur')).toBeFocused();
     // Smooth scroll settles with the heading fully visible between header and bar.
@@ -183,7 +232,7 @@ test.describe('reduced motion', () => {
     await expect(html).toHaveAttribute('data-motion', 'reduced');
     await expect(html).toHaveCSS('scroll-behavior', 'auto');
 
-    await railLink(page, 'Chapter 01 Penang').click();
+    await chapterLink(page, 'Chapter 01 Penang').click();
     await expect(page).toHaveURL(/#penang$/);
     await expect(page.locator('#penang')).toBeFocused();
     await expect(page.locator('#penang h2')).toBeInViewport(); // instant jump, no smooth scroll
@@ -234,7 +283,7 @@ test('palette swaps keep chapter text readable at every frame (regression)', asy
   // chapter are dark → dark and may blend.
   expect(await minContrastDuring('.hero__begin')).toBeGreaterThanOrEqual(4.5);
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
-  expect(await minContrastDuring('.chapter-rail a[href="#perak"]')).toBeGreaterThanOrEqual(4.5);
+  expect(await minContrastDuring('.site-header__nav a[href="#perak"]')).toBeGreaterThanOrEqual(4.5);
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'perak');
 });
 
@@ -253,7 +302,7 @@ test('3D stage loads lazily without blocking the story, and falls back cleanly w
     await expect(canvas).toHaveCount(1);
     await expect(canvas).toHaveCSS('pointer-events', 'none');
   }
-  await railLink(page, 'Chapter 02 Perak').click(); // fails if the canvas intercepts it
+  await chapterLink(page, 'Chapter 02 Perak').click(); // fails if the canvas intercepts it
   await expect(page.locator('#perak')).toBeFocused();
   await page.close();
 
@@ -277,7 +326,7 @@ test('3D stage loads lazily without blocking the story, and falls back cleanly w
   await expect(noGl.getByTestId('stage')).toHaveAttribute('data-state', 'fallback');
   await expect(noGl.locator('.stage canvas')).toHaveCount(0);
   await expect(noGl.locator('.stage svg')).toHaveCount(1);
-  await railLink(noGl, 'Chapter 01 Penang').click();
+  await chapterLink(noGl, 'Chapter 01 Penang').click();
   await expect(noGl.locator('#penang')).toBeFocused();
   expect(chunkRequests).toEqual([]);
   await noGl.close();
