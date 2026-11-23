@@ -195,9 +195,10 @@ The Fraunces `SOFT` axis is intentionally **not** used. It ships only in Fontsou
 **Rules**
 
 - Text reveals use opacity combined with an 8–16px translate or a line mask (clip-path), and are staggered 60ms per line.
-- Camera motion is always scroll-scrubbed and damped, **never autoplayed** beyond ambient idle motion (such as lanterns or water).
+- Camera motion is always scroll-scrubbed and damped, **never autoplayed**.
+- Scene motion (Phase 6I.4, §9.5) is either tied to the reading position or a single finite moment that plays once and settles. There is no continuous ambient or looping scene motion, and nothing renders once the scene is still.
 - No bounce or overshoot, and no motion faster than 200ms on large elements.
-- **Reduced motion:** all transforms become opacity crossfades at 200ms or less; the camera snaps to the per-beat keyframes; ambient scene motion freezes; and the thread draws appear already complete.
+- **Reduced motion:** all transforms become opacity crossfades at 200ms or less; the camera snaps to the per-beat keyframes; environmental scene motion is off and every scene shows its settled frame (§9.5); and the thread draws appear already complete.
 
 ### 6.1 Editorial reveals (approved, Phase 6E)
 
@@ -305,15 +306,15 @@ Every documentary photograph is shown as a museum exhibit (`DocumentaryPlate.tsx
 
 ## 9. 3D art direction
 
-|                  | Penang                              | Perak                                                                                                | Kuala Lumpur                               |
-| ---------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Time of day      | Dusk                                | Misty morning → afternoon                                                                            | Warm late afternoon, cooler city behind    |
-| Key light        | Warm low sun + lantern points       | Low key raking across the valley from the right (warm lit walls, cool shaded walls)                  | Restrained urban light (Step 5.3)          |
-| Fog              | Light, `--pg-indigo`                | Shader distance haze, misty grey-jade from `--pk-pond` (all tiers); ranges step back in paler layers | Light haze, `--kl-night`                   |
-| Materials        | Matte painted plaster, clay, timber | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass   |
-| Signature motion | Lantern sway, water ripples         | Drifting valley mist                                                                                 | Not yet decided (a still river since 6I.3) |
+|                  | Penang                                                 | Perak                                                                                                | Kuala Lumpur                                                      |
+| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Time of day      | Dusk                                                   | Misty morning → afternoon                                                                            | Warm late afternoon, cooler city behind                           |
+| Key light        | Warm low sun + lantern points                          | Low key raking across the valley from the right (warm lit walls, cool shaded walls)                  | Restrained urban light (Step 5.3)                                 |
+| Fog              | Light, `--pg-indigo`                                   | Shader distance haze, misty grey-jade from `--pk-pond` (all tiers); ranges step back in paler layers | Light haze, `--kl-night`                                          |
+| Materials        | Matte painted plaster, clay, timber                    | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass                          |
+| Signature motion | Light passage along the façades, tied to scroll (§9.5) | Mist opening, once (§9.5)                                                                            | City awakening, once, and a river highlight tied to scroll (§9.5) |
 
-Between chapters, the worlds hand over through the gold thread (§9.2). Since Phase 6I.1 each chapter also has its own light rig, fog, mist and backdrop (§9.3), on top of the per-chapter grades above. Phase 6I.3 refined all three environments and the Kuala Lumpur arrival (§9.4).
+Between chapters, the worlds hand over through the gold thread (§9.2). Since Phase 6I.1 each chapter also has its own light rig, fog, mist and backdrop (§9.3), on top of the per-chapter grades above. Phase 6I.3 refined all three environments and the Kuala Lumpur arrival (§9.4), and Phase 6I.4 added restrained environmental motion (§9.5).
 
 - **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Perak limestone (Phase 6):** the limestone towers are the defining feature of the valley.
@@ -440,6 +441,27 @@ Direction A, "Refined Miniatures", with selected elements of B, "Cinematic Diora
   - Warm timber village against the cool glass skyline; environment opacity 0.88 (was 0.72).
   - _Known limitation:_ at 1024–1280px the kampung still sits partly behind the text column and the chapter rail; deferred to the Phase 6I.5 overlay redesign.
 - **Performance:** DPR caps (1.0 / 1.25 / 1.25), draw calls and dependencies unchanged; no textures, shadow maps, post-processing or ambient animation. Perak at high is at the top of its 14–15 ms GPU p95 budget (accepted with limited headroom).
+
+### 9.5 Environmental motion (approved, Phase 6I.4)
+
+One restrained treatment per chapter, chosen from two prototyped directions (A, tied to scroll; B, a finite moment): Penang A, Perak B, and Kuala Lumpur B with A's river. Each lives in the chapter's existing shaders behind a uniform guard, driven by one `vec4` uniform per chapter (`src/scenes/environmentalMotion.ts`). When a treatment is off or finished, its shader work is skipped and the scene draws exactly the approved §9.4 frame.
+
+| Chapter      | Treatment                                                                                | Driver                                                       | Duration |
+| ------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------- |
+| Penang       | **Light Passage:** a soft warm lift glides along the upper façades                       | Reading phase (scroll); deterministic forwards and backwards | —        |
+| Perak        | **Mist Opening:** the valley mist starts thicker and opens onto the approved composition | Once, when the world first reaches half visibility           | 4.8 s    |
+| Kuala Lumpur | **City Awakening:** lit windows come on in sequence while the palms stir once            | Once, when the world first reaches half visibility           | 5.6 s    |
+| Kuala Lumpur | **River highlight:** one warm highlight glides down the river (the only river animation) | Reading phase (scroll)                                       | —        |
+
+**Rules**
+
+- **Restraint:** no continuous mist movement, repeated window flicker, palm sway tied to scroll, second river animation, haze added to Penang or Penang arrival moment. Intensities are the validated ones and must not be raised without review.
+- **Trigger:** a moment starts when its world reaches **0.5** visibility, low enough for a chapter-link arrival (the world lands at about 0.73 during the §9.2 handover), so it plays on arrival rather than later, on a return.
+- **Once per visit:** reverse scrolling, returning, chapter links, Back/Forward and resizing never restart a moment.
+- **Interruption:** leaving the world mid-moment (below 0.05 visibility) settles it at once on the approved frame.
+- **Gating:** off on the low tier (`QualitySettings.environmentalMotion`) and with reduced motion. Every scene then shows its settled frame, and the scroll-tied treatments are off. Once off, it stays off for the visit (as the §10.2.2 opening does), so a later preference change never makes a settled scene go misty.
+- **Rendering:** demand rendering is kept. A moment requests frames only while it plays. A chapter's reading phase joins the Stage's redraw key only while that chapter's world is visible, so scrolling where nothing moves renders no more frames than before. After a moment settles, idle rendering is zero.
+- **Budget:** no new assets, dependencies, programs, passes or geometry. The palm fronds and the river reuse existing vertices, marked in `aSurface`. The mist opening costs about 0.2–0.3 ms GPU time while it plays (desktop high, integrated GPU), and the settled scenes cost nothing extra.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
