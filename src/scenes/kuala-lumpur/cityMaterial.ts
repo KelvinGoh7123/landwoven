@@ -44,11 +44,14 @@
  *   (all tiers). Which windows are lit depends only on their position, so the pattern is
  *   fixed.
  *
- * Everything depends only on the geometry and the camera: no time, no animation, the
- * same frame for the same scroll position in either direction. No noise lookups are used
- * by the grade.
+ * Everything depends only on the geometry and the camera: the same frame for the same
+ * scroll position in either direction. No noise lookups are used by the grade. The one
+ * exception is environmental motion (environmentalMotion.ts, `uMotion`): the city's
+ * awakening plays once and then settles on exactly this frame, and the river highlight
+ * follows the reading phase, so it too is the same either way.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { ENVIRONMENTAL_MOTION } from '../environmentalMotion.ts';
 import { KL_ATMOSPHERE } from '../../content/atmosphere.ts';
 import { KL_CITY } from '../../content/kualaLumpur.ts';
 import type { ToneMix } from '../../content/perak.ts';
@@ -88,6 +91,7 @@ const fragmentHead = () => /* glsl */ `#include <common>
 #define KL_CONCRETE ${vec3(mixTone(KL_CITY.tones.concrete))}
 #define KL_WEATHERED ${vec3(mixTone(KL_CITY.tones.weathered))}
 #define KL_GROUND ${glsl(KL_CITY.groundY)}
+uniform vec4 uMotion;
 #define KL_KEY vec3(${L.key.map((v) => glsl(v / keyLength)).join(', ')})
 #define KL_VILLAGE_WARM ${vec3(tint('kl-tungsten', L.villageWarm).multiplyScalar(L.villageKeyGain))}
 #define KL_VILLAGE_COOL ${vec3(tint('kl-glass', L.villageCool).multiplyScalar(L.villageShadeGain))}
@@ -293,6 +297,9 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
       vec2 inCell = vec2(fract(s / bay + 0.5), fract(floorY));
       float pane = step(0.22, inCell.x) * step(inCell.x, 0.78) * step(0.3, inCell.y) * step(inCell.y, 0.78);
       float on = step(1.0 - ${glsl(S.litPanes)}, klHash(cellId)) * pane * (1.0 - structural);
+      // City awakening (environmentalMotion.ts): during the moment the lit panes come on
+      // one by one; skipped once settled.
+      if (uMotion.w < 0.999) on *= step(klHash(cellId + 7.7), uMotion.w * 1.02);
       klLit = on * (0.5 + 0.5 * klHash(cellId + 3.1)) * klDetail(bay, fp * 0.5);
     }
   } else if (klKind == ${SURFACE.concrete}) {
@@ -327,6 +334,13 @@ const lightingBody = () => /* glsl */ `{
 ${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal', height: 'height', selected: 'klTower ? 1.0 : 0.0' })}
   // Lit windows glow warm, less so through the haze.
   outgoingLight += KL_LIT * klLit * (klTower ? ${glsl(L.litTower)} : ${glsl(L.litHouse)}) * (1.0 - 0.55 * haze);
+  if (uMotion.y > 0.5 && klKind == 0 && abs(vKlSurface.y - 8.0) < 0.5) {
+    // River highlight (environmentalMotion.ts): the only river animation, one soft warm
+    // highlight that glides down the river with the reading phase (river vertices only).
+    float mvBand = mix(3.0, -15.0, clamp(uMotion.x, 0.0, 1.0));
+    float mvGlint = exp(-pow((vKlWorld.x - mvBand) / 1.5, 2.0));
+    outgoingLight += KL_LIT * mvGlint * 0.48 * (0.65 + 0.35 * sin(vKlWorld.x * 7.0 + vKlWorld.z * 13.0));
+  }
 }
 #include <opaque_fragment>`;
 
@@ -339,4 +353,32 @@ export function withCitySurfaces(shader: WebGLProgramParametersWithUniforms) {
     .replace('#include <common>', fragmentHead())
     .replace('#include <color_fragment>', fragmentBody())
     .replace('#include <opaque_fragment>', lightingBody());
+}
+
+/**
+ * City awakening (environmentalMotion.ts): the palms stir once during the moment, in both
+ * passes so the depth pre-pass matches; skipped when the pulse is 0. Weight in aSurface.z
+ * (0 at the crown, 1 at the tip), each palm's phase (a fraction of a turn) in aSurface.w.
+ * `declareSurface`: the depth material has no aSurface attribute of its own.
+ */
+export function withPalmStir(declareSurface: boolean) {
+  return (shader: WebGLProgramParametersWithUniforms) => {
+    shader.uniforms.uMotion = ENVIRONMENTAL_MOTION.uniforms.kl;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        'void main() {',
+        `${declareSurface ? 'attribute vec4 aSurface;\n' : ''}uniform vec4 uMotion;\nvoid main() {`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+  if (uMotion.z > 0.0005 && aSurface.x < 0.5 && abs(aSurface.y - 7.0) < 0.5) {
+    float mvPh = uMotion.w * 14.0 + aSurface.w * 6.2831853;
+    float mvAmp = uMotion.z * aSurface.z;
+    transformed.x += mvAmp * 0.07 * sin(mvPh);
+    transformed.z += mvAmp * 0.045 * sin(mvPh * 0.73 + 1.3);
+    transformed.y -= mvAmp * 0.012 * (0.5 + 0.5 * sin(mvPh * 1.1));
+  }`,
+      );
+  };
 }

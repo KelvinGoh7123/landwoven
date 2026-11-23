@@ -304,6 +304,11 @@ const POSTS: Surface = {
   roles: [ROLE.footing, ROLE.footing, ROLE.footing, ROLE.footing],
 };
 const TIMBER: Surface = { kind: SURFACE.timber };
+// Environmental motion markers (environmentalMotion.ts) on plain surfaces; the fragment
+// shader ignores a plain variant, so they draw exactly as before.
+const TURN = Math.PI * 2;
+const FROND: Surface = { kind: SURFACE.plain, variant: 7 };
+const WATER: Surface = { kind: SURFACE.plain, variant: 8 };
 const CONCRETE: Surface = { kind: SURFACE.concrete };
 
 /** Posts under a raised floor, on a grid of `columns` across by `rows` along. */
@@ -631,7 +636,7 @@ function river(b: Builder, detail: Detail) {
     const { x, z, nx, nz, fade, wobble } = sample(i / samples);
     const row = across.map(([offset, colour, alpha, lift]) => {
       const o = Math.abs(offset) <= half ? offset * wobble : offset;
-      return b.vertex([x + nx * o, G + lift, z + nz * o], colour, alpha * fade);
+      return b.vertex([x + nx * o, G + lift, z + nz * o], colour, alpha * fade, WATER);
     });
     if (previous) {
       for (let k = 0; k < across.length - 1; k += 1) {
@@ -670,6 +675,8 @@ function river(b: Builder, detail: Detail) {
  * little from the top and droop to their tips.
  */
 function palm(b: Builder, spec: PalmSpec, detail: Detail) {
+  // Each palm stirs out of step with the others: its x position (× 2.3 rad), as a turn.
+  const seed = ((((spec.x * 2.3) % TURN) + TURN) % TURN) / TURN;
   const [lx, lz] = spec.lean;
   const top: Point = [spec.x + lx, G + spec.height, spec.z + lz];
   const r0 = 0.028;
@@ -699,10 +706,14 @@ function palm(b: Builder, spec: PalmSpec, detail: Detail) {
     const tip: Point = [top[0] + dx * length, top[1] - 0.2, top[2] + dz * length];
     const wx = -dz * 0.065;
     const wz = dx * 0.065;
-    const base = b.vertex(top, T.palmFrond);
-    const left = b.vertex([mid[0] + wx, mid[1], mid[2] + wz], T.palmFrond);
-    const right = b.vertex([mid[0] - wx, mid[1], mid[2] - wz], T.palmFrond);
-    const end = b.vertex(tip, T.palmFrond);
+    // Fronds are marked (variant 7) for the palm stir (cityMaterial.ts withPalmStir), with
+    // a stir weight (s: 0 at the crown, 1 at the tip, within a span of 1) and the palm's
+    // phase as a fraction of a turn (v, 0..1).
+    const frond = (p: Point, weight: number) => b.vertex(p, T.palmFrond, 1, FROND, weight, seed, 1);
+    const base = frond(top, 0);
+    const left = frond([mid[0] + wx, mid[1], mid[2] + wz], 0.55);
+    const right = frond([mid[0] - wx, mid[1], mid[2] - wz], 0.55);
+    const end = frond(tip, 1);
     b.tri(base, left, right);
     b.tri(left, end, right);
   }

@@ -30,9 +30,12 @@
  * `PERAK_DETAIL` (1 low, 2 standard, 3 high) adds layers; every tier shows the same
  * forms. Fine patterns fade out by their size on screen (`fwidth`), so they never
  * shimmer when far away or at low pixel density. Everything depends only on world
- * position and the camera: no time, no animation, identical scrolling either way.
+ * position and the camera, identical scrolling either way. The one exception is the mist
+ * opening (environmentalMotion.ts, `uMotion`), which plays once and then settles on
+ * exactly this frame.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { ENVIRONMENTAL_MOTION } from '../environmentalMotion.ts';
 import { PERAK_ATMOSPHERE } from '../../content/atmosphere.ts';
 import { PERAK_LANDSCAPE, type ToneMix } from '../../content/perak.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
@@ -77,6 +80,7 @@ const fragmentHead = () => /* glsl */ `#include <common>
 #define PK_WARM_LIGHT ${vec3(tint('pk-shaft', A.warmAmount).multiplyScalar(A.keyGain))}
 #define PK_COOL_LIGHT ${vec3(tint('pk-jade', A.coolAmount).multiplyScalar(A.shadeGain))}
 #define PK_HAZE ${vec3(mixTone(A.haze))}
+uniform vec4 uMotion;
 #define PK_GROUND ${glsl(PERAK_LANDSCAPE.groundY)}
 varying vec2 vPkSurface;
 varying vec3 vPkWorld;
@@ -190,6 +194,14 @@ const lightingBody = /* glsl */ `{
   haze *= ${glsl(A.hazeAmount)} * (pkKind > 1.5 && pkKind < 2.5 ? ${glsl(A.riverHaze)} : 1.0);
   outgoingLight = mix(outgoingLight, PK_HAZE, clamp(haze, 0.0, 1.0));
 ${cinematicGrade(PERAK_ATMOSPHERE.grade, { world: 'pkP', normal: 'worldNormal', height: 'height', selected: 'pkBare' })}
+  if (uMotion.w < 0.999) {
+    // Mist opening (environmentalMotion.ts): the valley mist starts thicker and opens to
+    // reveal the limestone, once; settled (w = 1) it is skipped: exactly the approved frame.
+    float mvWave = 0.5 + 0.5 * sin(pkP.x * 0.45 + pkP.z * 0.18 - uMotion.x * 9.0);
+    float mvOpen = (1.0 - uMotion.w) * 0.55 * (1.0 - smoothstep(0.0, 3.4, height))
+      * smoothstep(4.0, 9.0, length(vViewPosition)) * (0.7 + 0.3 * mvWave);
+    outgoingLight = mix(outgoingLight, PK_HAZE, clamp(mvOpen, 0.0, 0.85));
+  }
 }
 #include <opaque_fragment>`;
 
@@ -203,4 +215,5 @@ export function withLandscapeSurfaces(shader: WebGLProgramParametersWithUniforms
     .replace('#include <color_fragment>', fragmentBody)
     .replace('#include <normal_fragment_maps>', normalBody)
     .replace('#include <opaque_fragment>', lightingBody);
+  shader.uniforms.uMotion = ENVIRONMENTAL_MOTION.uniforms.perak;
 }

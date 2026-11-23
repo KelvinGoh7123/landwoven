@@ -29,9 +29,11 @@
  *   an indigo fill, fog and a low ground haze (all tiers), and a faint rim (standard
  *   and high).
  * Everything depends only on geometry and the camera, so it is identical scrolling
- * forwards or backwards.
+ * forwards or backwards; the light passage (environmentalMotion.ts, `uMotion`) follows
+ * the reading phase, so it is too.
  */
 import { Color, type WebGLProgramParametersWithUniforms } from 'three';
+import { ENVIRONMENTAL_MOTION } from '../environmentalMotion.ts';
 import { PENANG_ATMOSPHERE } from '../../content/atmosphere.ts';
 import { PENANG_STREET } from '../../content/penang.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
@@ -162,6 +164,7 @@ const lightingHead = /* glsl */ `
 #define STREET_COOL ${glslColor(LIGHT.cool)}
 #define STREET_SKY ${glslColor(PENANG_STREET.materials.sky)}
 uniform float uStreetFeature;
+uniform vec4 uMotion;
 ${rowFrameGlsl()}`;
 
 const lightingBody = /* glsl */ `{
@@ -221,6 +224,13 @@ const lightingBody = /* glsl */ `{
   float haze = smoothstep(uFade.y, mix(uFade.z, uFade.w, 0.5), viewDistance);
   outgoingLight = mix(outgoingLight, STREET_SKY * ${glslFloat(LIGHT.skyLevel)}, haze * ${glslFloat(LIGHT.haze)});
 ${cinematicGrade(PENANG_ATMOSPHERE.grade, { world: 'p', normal: 'n', height: 'height', selected: '0.0' })}
+  if (uMotion.y > 0.5) {
+    // Light passage (environmentalMotion.ts): a warm passage of light along the upper
+    // façades, following the reading phase (guarded: no work when off).
+    float mvBand = mix(-5.0, -21.0, clamp(uMotion.x, 0.0, 1.0));
+    float mvFacade = smoothstep(0.3, 0.8, abs(n.x)) * smoothstep(0.35, 1.1, height);
+    outgoingLight *= 1.0 + warmTint * (exp(-pow((p.z - mvBand) / 2.4, 2.0)) * mvFacade * 1.15);
+  }
 }
 #include <opaque_fragment>`;
 
@@ -249,6 +259,7 @@ export function streetSurfaces(
     }
     shader.fragmentShader = fragment;
     shader.uniforms.uStreetFeature = feature;
+    shader.uniforms.uMotion = ENVIRONMENTAL_MOTION.uniforms.penang;
     applyFade(shader);
   };
 }

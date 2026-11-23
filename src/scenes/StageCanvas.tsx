@@ -48,6 +48,7 @@ import { scrollStore } from '../engine/scrollStore.ts';
 import { colors, durations } from '../styles/tokens.ts';
 import { shouldPlayOpening } from '../components/story/openingSequence.ts';
 import { ChapterBackdrop, ChapterLights } from './ChapterAtmosphere.tsx';
+import { ENVIRONMENTAL_MOTION } from './environmentalMotion.ts';
 import {
   createOpacityUniform,
   withFade,
@@ -285,6 +286,7 @@ function Threshold({
  */
 function CameraRig({
   reducedMotion,
+  environmentalMotion,
   fade,
   threshold,
   penang,
@@ -293,6 +295,8 @@ function CameraRig({
   opening,
 }: {
   reducedMotion: boolean;
+  /** The tier allows environmental motion (QualitySettings). */
+  environmentalMotion: boolean;
   fade: FadeUniform;
   threshold: OpacityUniform;
   penang: OpacityUniform;
@@ -372,9 +376,19 @@ function CameraRig({
       const handover = wide ? handoverAt(scrolled) : narrowing ? HIDDEN_ON_HERO : FREE;
       const { hold } = handover;
       const free = hold === 0 && handover.show === 1;
+      // Environmental motion (Phase 6I.4): scroll-tied treatments follow the reading phase,
+      // and redraw only while their world is visible; the moments play once.
+      const motion = ENVIRONMENTAL_MOTION.update(
+        {
+          section,
+          visibility: { penang: visibility[1], perak: visibility[2], kl: visibility[3] },
+          enabled: environmentalMotion && !reducedMotion,
+        },
+        invalidate,
+      );
       const key = `${pose.key}@${composition}|${visibility.map((v) => v.toFixed(4)).join()}|${
         free ? 'free' : window.scrollY
-      }`;
+      }|${motion}`;
       if (key === lastKey && !force) return;
       lastKey = key;
       camera.position.set(...pose.position);
@@ -417,7 +431,21 @@ function CameraRig({
       observer?.disconnect();
       unsubscribe();
     };
-  }, [camera, invalidate, reducedMotion, fade, threshold, penang, perak, kl, opening]);
+  }, [
+    camera,
+    invalidate,
+    reducedMotion,
+    environmentalMotion,
+    fade,
+    threshold,
+    penang,
+    perak,
+    kl,
+    opening,
+  ]);
+
+  // A moment still playing as the Stage goes stops requesting frames.
+  useEffect(() => () => ENVIRONMENTAL_MOTION.cancel(), []);
 
   useFrame((state) => {
     const { width, height } = state.size;
@@ -499,6 +527,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
       <ChapterBackdrop chapters={ATMOSPHERES} visibility={worlds} />
       <CameraRig
         reducedMotion={reducedMotion}
+        environmentalMotion={quality.environmentalMotion}
         fade={fade}
         threshold={threshold}
         penang={penang}

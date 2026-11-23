@@ -31,6 +31,13 @@ export interface QualitySettings {
    * A compile-time define, so tiers differ only in shader work, never in passes.
    */
   cinematicRim: boolean;
+  /**
+   * Environmental motion (Phase 6I.4, scenes/environmentalMotion.ts): Penang's light
+   * passage, Perak's mist opening and Kuala Lumpur's awakening and river highlight.
+   * Standard and high only; the low tier keeps the static scenes. Uniform-guarded shader
+   * work only, never passes or geometry.
+   */
+  environmentalMotion: boolean;
   /** Woven thread: tube segments per curve sample, and sides around each ply. */
   thread: { segmentsPerSample: number; radialSegments: number };
   /** Chapter knots (torus knot): segments along and around the tube. */
@@ -97,6 +104,7 @@ export interface QualitySettings {
 export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
   low: {
     cinematicRim: false,
+    environmentalMotion: false,
     dprCap: 1,
     thread: { segmentsPerSample: 1, radialSegments: 4 },
     knot: { tubularSegments: 48, radialSegments: 4 },
@@ -119,6 +127,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
   },
   standard: {
     cinematicRim: true,
+    environmentalMotion: true,
     dprCap: 1.25,
     thread: { segmentsPerSample: 1.5, radialSegments: 5 },
     knot: { tubularSegments: 72, radialSegments: 6 },
@@ -141,6 +150,7 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
   },
   high: {
     cinematicRim: true,
+    environmentalMotion: true,
     dprCap: 1.25,
     thread: { segmentsPerSample: 2, radialSegments: 5 },
     knot: { tubularSegments: 96, radialSegments: 6 },

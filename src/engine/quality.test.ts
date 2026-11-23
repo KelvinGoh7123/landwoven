@@ -50,6 +50,12 @@ describe('QUALITY settings', () => {
     expect(QUALITY.high.cinematicRim).toBe(true);
   });
 
+  it('keeps the low tier static: environmental motion on standard and high only (Phase 6I.4)', () => {
+    expect(QUALITY.low.environmentalMotion).toBe(false);
+    expect(QUALITY.standard.environmentalMotion).toBe(true);
+    expect(QUALITY.high.environmentalMotion).toBe(true);
+  });
+
   it('never increases cost from high to standard to low, and keeps every part renderable', () => {
     const cost = (tier: (typeof QUALITY_TIERS)[number]) => {
       const q = QUALITY[tier];
