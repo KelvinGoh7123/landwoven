@@ -13,6 +13,7 @@
  * Both update only inside frames the stage already renders (frameloop "demand"); neither
  * requests frames of its own.
  */
+import { PREPARE_KEY } from './chapterPreparation.ts';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
@@ -173,6 +174,7 @@ export function ChapterBackdrop({ chapters, visibility }: AtmosphereProps) {
       frustumCulled={false}
       renderOrder={-10}
       visible={false}
+      userData={{ [PREPARE_KEY]: 'shared' }}
     />
   );
 }

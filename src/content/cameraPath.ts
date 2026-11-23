@@ -38,14 +38,45 @@ export interface CameraWaypoint {
   fade?: FadeWindow;
 }
 
+/**
+ * Where in its section a camera station is held (Phase 7A, engine/cameraJourney.ts):
+ * - `'middle'`: when the reading line is at the middle of the section (every pose before
+ *   Phase 7A, and still the default).
+ * - `{ element, fallback }`: when the reading line reaches the top of the story element
+ *   with this id (a beat, a discovery, a plate), so the camera arrives with the text that
+ *   names what it shows. `fallback` (a fraction of the section, 0–1) is used until the
+ *   layout has been measured, or if the element is missing.
+ */
+export type CameraMilestone = 'middle' | { element: string; fallback: number };
+
+/**
+ * An additional held viewpoint within a chapter (Phase 7A foundation for the Extended
+ * Thread Route). Not used yet: every chapter currently has its single primary pose.
+ */
+export interface CameraStation extends CameraWaypoint {
+  milestone: CameraMilestone;
+  /** Shapes the flight from this station to the next keyframe (passed half way). */
+  via?: CameraWaypoint;
+  /** The station on portrait screens, blended in by the portrait factor; desktop if absent. */
+  portrait?: CameraWaypoint;
+}
+
 export interface CameraPose extends CameraWaypoint {
   /** Story section id this pose belongs to. */
   section: string;
   /**
-   * Optional point the camera passes through on its way to the next pose, reached exactly
-   * at the boundary between the two sections. It shapes the path; it is never held.
+   * Optional point the camera passes through on its way to the next section's first
+   * keyframe, reached half way through that flight (with one station per section, exactly
+   * at the boundary between the two sections). It shapes the path; it is never held.
    */
   via?: CameraWaypoint;
+  /**
+   * Phase 7A: where the pose (the section's primary viewpoint) is held; 'middle' if absent.
+   * Reduced motion and tiers without camera travel hold only primary viewpoints.
+   */
+  milestone?: CameraMilestone;
+  /** Phase 7A: further stations within the section, travelled through in milestone order. */
+  stations?: readonly CameraStation[];
 }
 
 /** Depth (z) of each chapter knot along the thread. */

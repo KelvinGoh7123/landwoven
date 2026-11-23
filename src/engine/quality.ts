@@ -38,6 +38,19 @@ export interface QualitySettings {
    * work only, never passes or geometry.
    */
   environmentalMotion: boolean;
+  /**
+   * Chapter preparation (Phase 7A, scenes/chapterPreparation.ts): compile each chapter's
+   * shader programs in idle time before its first visible frame. Standard and high only;
+   * the low tier keeps compiling on arrival, exactly as before.
+   */
+  prepareChapters: boolean;
+  /**
+   * Travelling camera (Phase 7A foundation for the Extended Thread Route,
+   * engine/cameraJourney.ts): whether a chapter's extra camera stations are flown
+   * through. The low tier holds each chapter's primary viewpoint instead. With today's
+   * compatibility journey (one station per chapter) both give the same camera.
+   */
+  cameraTravel: boolean;
   /** Woven thread: tube segments per curve sample, and sides around each ply. */
   thread: { segmentsPerSample: number; radialSegments: number };
   /** Chapter knots (torus knot): segments along and around the tube. */
@@ -105,6 +118,8 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
   low: {
     cinematicRim: false,
     environmentalMotion: false,
+    prepareChapters: false,
+    cameraTravel: false,
     dprCap: 1,
     thread: { segmentsPerSample: 1, radialSegments: 4 },
     knot: { tubularSegments: 48, radialSegments: 4 },
@@ -128,6 +143,8 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
   standard: {
     cinematicRim: true,
     environmentalMotion: true,
+    prepareChapters: true,
+    cameraTravel: true,
     dprCap: 1.25,
     thread: { segmentsPerSample: 1.5, radialSegments: 5 },
     knot: { tubularSegments: 72, radialSegments: 6 },
@@ -151,6 +168,8 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
   high: {
     cinematicRim: true,
     environmentalMotion: true,
+    prepareChapters: true,
+    cameraTravel: true,
     dprCap: 1.25,
     thread: { segmentsPerSample: 2, radialSegments: 5 },
     knot: { tubularSegments: 96, radialSegments: 6 },

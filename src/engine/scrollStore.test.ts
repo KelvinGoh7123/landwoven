@@ -31,4 +31,18 @@ describe('scrollStore', () => {
     expect(scrollStore.getLayout()?.tops).toEqual([0, 1100]);
     unsubscribe();
   });
+
+  it('tells the camera when a measured camera milestone moves (Phase 7A), and only then', () => {
+    const layout = { tops: [0, 1000], arrivals: [Number.NaN, 1357], viewport: 844 };
+    scrollStore.setLayout({ ...layout, milestones: { 'beat-2': 1.7 } });
+    const listener = vi.fn();
+    const unsubscribe = scrollStore.subscribeProgress(listener);
+    scrollStore.setLayout({ ...layout, milestones: { 'beat-2': 1.7 } });
+    expect(listener).not.toHaveBeenCalled();
+    scrollStore.setLayout({ ...layout, milestones: { 'beat-2': 1.72 } });
+    expect(listener).toHaveBeenCalledTimes(1);
+    scrollStore.setLayout({ ...layout, milestones: {} });
+    expect(listener).toHaveBeenCalledTimes(2);
+    unsubscribe();
+  });
 });

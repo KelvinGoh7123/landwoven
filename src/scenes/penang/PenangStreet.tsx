@@ -11,6 +11,7 @@
  * and the street's opacity follows scroll progress through the same fade uniforms as the
  * thread. It loads as its own chunk and disposes its GPU resources on unmount.
  */
+import { PREPARE_KEY } from '../chapterPreparation.ts';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
@@ -513,7 +514,7 @@ export default function PenangStreet({
   });
 
   return (
-    <group ref={group} visible={false}>
+    <group ref={group} visible={false} userData={{ [PREPARE_KEY]: 'penang' }}>
       {street.meshes.map((mesh, index) => (
         <primitive key={index} object={mesh} />
       ))}

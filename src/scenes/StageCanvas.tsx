@@ -48,6 +48,7 @@ import { scrollStore } from '../engine/scrollStore.ts';
 import { colors, durations } from '../styles/tokens.ts';
 import { shouldPlayOpening } from '../components/story/openingSequence.ts';
 import { ChapterBackdrop, ChapterLights } from './ChapterAtmosphere.tsx';
+import { findTargets, idleSchedule, PREPARE_KEY, startPreparation } from './chapterPreparation.ts';
 import { ENVIRONMENTAL_MOTION } from './environmentalMotion.ts';
 import {
   createOpacityUniform,
@@ -57,6 +58,7 @@ import {
 } from './stageMaterials.ts';
 import {
   createThreadOpeningUniforms,
+  DRAWN,
   FREE,
   handoverAt,
   measureJoin,
@@ -260,7 +262,7 @@ function Threshold({
   const onBeforeCompile = useMemo(() => withFade(fade, opacity), [fade, opacity]);
 
   return (
-    <group ref={group} visible={false}>
+    <group ref={group} visible={false} userData={{ [PREPARE_KEY]: 'shared' }}>
       {arches.map(({ position, rotationY }, index) => (
         <mesh key={index} geometry={geometry} position={position} rotation={[0, rotationY, 0]}>
           <meshStandardMaterial
@@ -287,6 +289,7 @@ function Threshold({
 function CameraRig({
   reducedMotion,
   environmentalMotion,
+  cameraTravel,
   fade,
   threshold,
   penang,
@@ -297,6 +300,8 @@ function CameraRig({
   reducedMotion: boolean;
   /** The tier allows environmental motion (QualitySettings). */
   environmentalMotion: boolean;
+  /** The tier travels through chapter stations (QualitySettings, Phase 7A). */
+  cameraTravel: boolean;
   fade: FadeUniform;
   threshold: OpacityUniform;
   penang: OpacityUniform;
@@ -342,8 +347,12 @@ function CameraRig({
       const section = scrollStore.getProgress();
       const progress = reducedMotion ? section : scrollStore.getCameraProgress();
       const composition = viewportComposition();
+      // Phase 7A: stations are held at measured story milestones; tiers without camera
+      // travel (and reduced motion) hold each chapter's primary viewpoint.
       const pose = sampleCamera(progress, posesForComposition(composition), {
         discrete: reducedMotion,
+        travel: cameraTravel,
+        milestones: scrollStore.getLayout()?.milestones,
       });
       // The worlds hand over around each palette change (Phase 6H), timed by the reading
       // line, so they can change while the camera holds still.
@@ -436,6 +445,7 @@ function CameraRig({
     invalidate,
     reducedMotion,
     environmentalMotion,
+    cameraTravel,
     fade,
     threshold,
     penang,
@@ -490,6 +500,38 @@ function OpeningDriver({
   return null;
 }
 
+/**
+ * Compiles each chapter's shader programs in idle time before its first visible frame
+ * (Phase 7A, chapterPreparation.ts). Waits while the opening plays on an unscrolled hero
+ * and while any world is part-way through a handover. Renders nothing.
+ */
+function ChapterPreparation({
+  enabled,
+  opening,
+  opacities,
+}: {
+  enabled: boolean;
+  opening: ThreadOpeningUniforms;
+  opacities: readonly OpacityUniform[];
+}) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  useEffect(() => {
+    if (!enabled) return;
+    const playing = () => opening.front.value !== DRAWN || opening.glintGain.value > 0;
+    return startPreparation({
+      targets: () => findTargets(scene),
+      isBusy: () =>
+        (playing() && window.scrollY < 1) ||
+        opacities.some(({ value }) => value > 0.001 && value < 0.999),
+      compile: (object) => gl.compileAsync(object, camera, scene),
+      schedule: idleSchedule,
+    });
+  }, [enabled, gl, scene, camera, opening, opacities]);
+  return null;
+}
+
 export default function StageCanvas({ reducedMotion, quality, onReady, onFail }: StageCanvasProps) {
   const fade = useMemo<FadeUniform>(() => ({ value: new Vector4(0.8, 2.6, 20, 32) }), []);
   const threshold = useMemo(() => createOpacityUniform(), []);
@@ -498,6 +540,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
   const kl = useMemo(() => createOpacityUniform(), []);
   const worlds = useMemo(() => [penang, perak, kl], [penang, perak, kl]);
   const opening = useMemo(() => createThreadOpeningUniforms(), []);
+  const handovers = useMemo(() => [threshold, penang, perak, kl], [threshold, penang, perak, kl]);
 
   return (
     <Canvas
@@ -528,6 +571,7 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
       <CameraRig
         reducedMotion={reducedMotion}
         environmentalMotion={quality.environmentalMotion}
+        cameraTravel={quality.cameraTravel}
         fade={fade}
         threshold={threshold}
         penang={penang}
@@ -536,6 +580,11 @@ export default function StageCanvas({ reducedMotion, quality, onReady, onFail }:
         opening={opening}
       />
       <OpeningDriver opening={opening} reducedMotion={reducedMotion} />
+      <ChapterPreparation
+        enabled={quality.prepareChapters}
+        opening={opening}
+        opacities={handovers}
+      />
       <Thread fade={fade} opening={opening} detail={quality} />
       <Threshold fade={fade} opacity={threshold} detail={quality} />
       <Suspense fallback={null}>

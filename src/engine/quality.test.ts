@@ -54,6 +54,12 @@ describe('QUALITY settings', () => {
     expect(QUALITY.low.environmentalMotion).toBe(false);
     expect(QUALITY.standard.environmentalMotion).toBe(true);
     expect(QUALITY.high.environmentalMotion).toBe(true);
+    // Phase 7A: chapter preparation and the travelling camera are standard and high only.
+    for (const key of ['prepareChapters', 'cameraTravel'] as const) {
+      expect(QUALITY.low[key]).toBe(false);
+      expect(QUALITY.standard[key]).toBe(true);
+      expect(QUALITY.high[key]).toBe(true);
+    }
   });
 
   it('never increases cost from high to standard to low, and keeps every part renderable', () => {

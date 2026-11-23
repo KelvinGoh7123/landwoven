@@ -15,6 +15,11 @@
  *
  * Reduced motion ("discrete"): the pose of the section under the viewport centre, with no
  * interpolation and no waypoints, so the camera changes only when the section changes.
+ *
+ * Phase 7A: the poses become journey keyframes (cameraJourney.ts), so a chapter can later
+ * hold several stations, each at a story milestone. With one pose per section (today's
+ * journey) the keyframes sit exactly where the poses always have, and every sample is
+ * unchanged.
  */
 import {
   cameraPoses,
@@ -35,6 +40,7 @@ import {
 import { KL_CITY } from '../content/kualaLumpur.ts';
 import { PENANG_STREET } from '../content/penang.ts';
 import { PERAK_LANDSCAPE } from '../content/perak.ts';
+import { journeyKeyframes, segmentAt, type JourneyOptions } from './cameraJourney.ts';
 import type { ScrollLayout } from './scrollStore.ts';
 
 export interface SampledPose {
@@ -92,31 +98,59 @@ const held = (pose: CameraPose, key: string): SampledPose => ({
 export function sampleCamera(
   progress: number,
   poses: readonly CameraPose[],
-  options: { discrete?: boolean } = {},
+  options: { discrete?: boolean } & JourneyOptions = {},
 ): SampledPose {
   const count = poses.length;
   if (count === 0) throw new Error('sampleCamera needs at least one pose');
   const p = Number.isFinite(progress) ? progress : 0;
 
+  // Reduced motion holds each section's primary pose, never a station.
   if (options.discrete) {
     const index = Math.min(count - 1, Math.max(0, Math.floor(p)));
     return held(poses[index] as CameraPose, `pose-${index}`);
   }
 
-  // Shift so pose k sits at k (its section's midpoint), then clamp to the ends.
-  const x = Math.min(count - 1, Math.max(0, p - 0.5));
-  const index = Math.min(count - 2, Math.floor(x));
-  if (count === 1 || index < 0) return held(poses[0] as CameraPose, 'pose-0');
-  const from = poses[index] as CameraPose;
-  const to = poses[index + 1] as CameraPose;
-  const t = smoothstep(x - index);
+  const keyframes = cachedKeyframes(poses, options);
+  const first = keyframes[0] as (typeof keyframes)[number];
+  if (keyframes.length === 1) return held(first.point as CameraPose, 'pose-0');
+  // Shift so a pose held at its section's middle sits at k, then clamp to the ends.
+  const x = Math.min((keyframes.at(-1) as typeof first).at, Math.max(first.at, p - 0.5));
+  const index = segmentAt(keyframes, x);
+  const from = keyframes[index] as typeof first;
+  const to = keyframes[index + 1] as typeof first;
+  const t = smoothstep((x - from.at) / (to.at - from.at));
   const via = from.via;
   return {
-    position: blend(from.position, to.position, t, via?.position),
-    target: blend(from.target, to.target, t, via?.target),
-    fade: ordered(blend(fadeFor(from), fadeFor(to), t, via && fadeFor(via))),
+    position: blend(from.point.position, to.point.position, t, via?.position),
+    target: blend(from.point.target, to.point.target, t, via?.target),
+    fade: ordered(blend(fadeFor(from.point), fadeFor(to.point), t, via && fadeFor(via))),
     key: `blend-${index}-${t.toFixed(4)}`,
   };
+}
+
+/**
+ * The keyframes for the last poses, milestones and travel setting asked for. A scroll
+ * event samples the same journey many times, so it is rebuilt only when one changes.
+ */
+let cache: {
+  poses: readonly CameraPose[];
+  milestones: JourneyOptions['milestones'];
+  travel: boolean;
+  keyframes: ReturnType<typeof journeyKeyframes>;
+} | null = null;
+function cachedKeyframes(
+  poses: readonly CameraPose[],
+  { milestones, travel = true }: JourneyOptions,
+) {
+  if (cache?.poses !== poses || cache.milestones !== milestones || cache.travel !== travel) {
+    cache = {
+      poses,
+      milestones,
+      travel,
+      keyframes: journeyKeyframes(poses, { milestones, travel }),
+    };
+  }
+  return cache.keyframes;
 }
 
 /** Smooth 0 → 1 ramp of `value` over [edge0, edge1] (either order of edges is fine). */
@@ -284,6 +318,15 @@ export function viewportComposition(win: Window = window): number {
   return narrow ? portraitFactor(win.innerWidth / win.innerHeight) : 0;
 }
 
+/** A waypoint blended towards another by `factor` (position, target and fade window). */
+function blendWaypoint(a: CameraWaypoint, b: CameraWaypoint, factor: number): CameraWaypoint {
+  return {
+    position: blend(a.position, b.position, factor),
+    target: blend(a.target, b.target, factor),
+    fade: blend(fadeFor(a), fadeFor(b), factor),
+  };
+}
+
 /**
  * The camera poses for a composition factor (viewportComposition): the desktop poses
  * (the very same array) at 0, otherwise each chapter pose blended towards its portrait
@@ -293,12 +336,17 @@ export function posesForComposition(factor: number): readonly CameraPose[] {
   if (!(factor > 0)) return cameraPoses;
   return cameraPoses.map((pose, index) => {
     const portrait = portraitCameraPoses[index] ?? pose;
-    if (portrait === pose) return pose;
+    // Phase 7A: a station with its own portrait viewpoint blends towards it the same way.
+    const stations = pose.stations?.map((station) =>
+      station.portrait
+        ? { ...station, ...blendWaypoint(station, station.portrait, factor) }
+        : station,
+    );
+    if (portrait === pose && !stations) return pose;
     return {
       ...pose,
-      position: blend(pose.position, portrait.position, factor),
-      target: blend(pose.target, portrait.target, factor),
-      fade: blend(fadeFor(pose), fadeFor(portrait), factor),
+      ...(portrait === pose ? {} : blendWaypoint(pose, portrait, factor)),
+      ...(stations ? { stations } : {}),
     };
   });
 }

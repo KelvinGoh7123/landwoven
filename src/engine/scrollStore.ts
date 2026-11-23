@@ -27,7 +27,20 @@ export interface ScrollLayout {
   arrivals: readonly number[];
   /** The viewport height the layout was measured at. */
   viewport: number;
+  /**
+   * Phase 7A: camera progress at which the reading line reaches each camera-milestone
+   * element (engine/cameraJourney.ts). Empty while no camera station refers to one.
+   */
+  milestones?: Readonly<Record<string, number>>;
 }
+
+const sameMilestones = (a: ScrollLayout['milestones'], b: ScrollLayout['milestones']) => {
+  const keysA = Object.keys(a ?? {});
+  return (
+    keysA.length === Object.keys(b ?? {}).length &&
+    keysA.every((key) => Object.is(a?.[key], b?.[key]))
+  );
+};
 
 let progress = 0;
 let cameraProgress = 0;
@@ -85,7 +98,8 @@ export const scrollStore = {
       next.viewport === layout.viewport &&
       next.tops.length === layout.tops.length &&
       next.tops.every((top, index) => top === layout?.tops[index]) &&
-      next.arrivals.every((arrival, index) => Object.is(arrival, layout?.arrivals[index]));
+      next.arrivals.every((arrival, index) => Object.is(arrival, layout?.arrivals[index])) &&
+      sameMilestones(next.milestones, layout.milestones);
     if (same || (next === null && layout === null)) return;
     layout = next;
     for (const listener of progressListeners) listener();

@@ -4,11 +4,28 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, openStory, chapterLink, test } from './fixtures.ts';
+import {
+  chapterLink,
+  expect,
+  expectEntrancesSettled,
+  openStory,
+  settleAnimations,
+  test,
+} from './fixtures.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/**
+ * Scans the settled page (Phase 7A). Entrance animations fade text in from transparent; a
+ * scan taken part-way through measured that blend, and failed or passed depending on how
+ * far the fade had got when it ran (and on whether the lazily loaded 3D canvas, which axe
+ * cannot see through, was already behind the text). The scan now waits for the deterministic
+ * settled state, and first asserts that every text entrance really ends fully shown, so a
+ * fade that never completes still fails.
+ */
 async function violations(page: Page) {
+  await settleAnimations(page);
+  await expectEntrancesSettled(page);
   const { violations: found } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   // Readable failure output: rule, impact and the affected elements.
   return found.map((v) => ({

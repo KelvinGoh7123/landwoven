@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sectionProgress, useScrollTracking } from './useScrollTracking.ts';
+import { measureMilestones, sectionProgress, useScrollTracking } from './useScrollTracking.ts';
 
 const sections = [
   { id: 'hero', top: 0, height: 800 },
@@ -86,5 +86,32 @@ describe('useScrollTracking re-measuring', () => {
 
     unmount();
     expect(disconnect).toHaveBeenCalled();
+  });
+});
+
+describe('measureMilestones (Phase 7A)', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('measures nothing (one shared empty record) while no camera station needs a milestone', () => {
+    expect(measureMilestones([], sections, [])).toBe(measureMilestones([], sections, []));
+    expect(measureMilestones([], sections, [])).toEqual({});
+  });
+
+  it("maps each element's top through section progress and the camera timeline", () => {
+    const beat = document.createElement('div');
+    beat.id = 'beat-2';
+    document.body.append(beat);
+    vi.spyOn(beat, 'getBoundingClientRect').mockReturnValue({ top: 1100 } as DOMRect);
+    // Plain section progress (no portrait timeline): 800 + 1200 × 0.25 → 1.25.
+    expect(measureMilestones(['beat-2', 'missing'], sections, [])).toEqual({ 'beat-2': 1.25 });
+    // With a timeline the milestone follows the camera's own progress at that line.
+    const knots = [
+      [0, 0],
+      [1000, 1.5],
+      [3000, 3],
+    ] as const;
+    expect(measureMilestones(['beat-2'], sections, knots)['beat-2']).toBeCloseTo(1.575, 10);
   });
 });

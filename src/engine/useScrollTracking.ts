@@ -12,7 +12,8 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect } from 'react';
-import { PORTRAIT_COMPOSITION } from '../content/cameraPath.ts';
+import { cameraPoses, PORTRAIT_COMPOSITION } from '../content/cameraPath.ts';
+import { milestoneElements } from './cameraJourney.ts';
 import { viewportComposition } from './cameraPath.ts';
 import {
   buildCameraTimeline,
@@ -88,6 +89,33 @@ function measureTimeline(
   return buildCameraTimeline(sections, factor, PORTRAIT_COMPOSITION.holdUntil);
 }
 
+/** The story elements camera stations are held at (Phase 7A); none in today's journey. */
+const MILESTONE_IDS = milestoneElements(cameraPoses);
+const NO_MILESTONES: Readonly<Record<string, number>> = Object.freeze({});
+
+/**
+ * Camera progress at which the reading line reaches the top of each milestone element
+ * (Phase 7A, engine/cameraJourney.ts): the element's document top, mapped through section
+ * progress and the camera timeline exactly as the reading line is, so a station is held
+ * when its text arrives at every screen size. Missing elements are left out (their
+ * stations use their fallback).
+ */
+export function measureMilestones(
+  ids: readonly string[],
+  boxes: readonly SectionBox[],
+  timeline: readonly TimelineKnot[],
+): Readonly<Record<string, number>> {
+  if (ids.length === 0) return NO_MILESTONES;
+  const found: Record<string, number> = {};
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const line = el.getBoundingClientRect().top + window.scrollY;
+    found[id] = cameraProgressAt(line, sectionProgress(line, boxes).progress, timeline);
+  }
+  return found;
+}
+
 /** Maps a document-space reference line onto section space. Exported for unit tests. */
 export function sectionProgress(
   line: number,
@@ -128,7 +156,12 @@ export function useScrollTracking(sectionIds: readonly string[]): void {
       // The scene handovers are timed from these (Phase 6H); nothing without layout.
       scrollStore.setLayout(
         boxes.some((box) => box.height > 0)
-          ? { tops: boxes.map((box) => box.top), arrivals, viewport: window.innerHeight }
+          ? {
+              tops: boxes.map((box) => box.top),
+              arrivals,
+              viewport: window.innerHeight,
+              milestones: measureMilestones(MILESTONE_IDS, boxes, timeline),
+            }
           : null,
       );
     };
