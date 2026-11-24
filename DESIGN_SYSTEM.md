@@ -229,6 +229,24 @@ Chapter openings and story-beat headings make a once-only entrance the first tim
 - Imagery is our own renders (posters and OG images) plus a small set of documentary photographs of the real places (Phase 6). The photographs are openly licensed, checked for provenance, recorded in `ASSETS_LICENSES.md` and credited visibly where they appear (§10.5). There is no generic stock photography, and photographs are never placed on the WebGL canvas.
 - Maps are stylised outlines traced by hand from public-domain or open data (Natural Earth, which is public domain), and credited.
 
+### 7.1 Cinematic documentary photography (approved direction, Phase 8C.2.2; not yet implemented)
+
+Direction C: **restrained, thread-led documentary photography.** The objective is to connect the interpretive 3D environments with authentic photographs of the real places through cinematic editorial transitions, so the photographs become moments to stop and look, not decoration. Approved 2026-11-24 for future implementation (Phase 8C.2.3 onwards); nothing below is implemented yet. Review: `LANDWOVEN-Review/Premium-Cinematic-Photography/PROPOSAL.md`, `PHOTO_SHORTLIST.md`.
+
+- **Transition principles:**
+  - The gold thread leads into each photographic moment (it draws a line, and the photograph opens beneath it).
+  - Photographs appear on an **opaque backing**. Documentary photographs are never composited behind moving 3D geometry.
+  - Restrained, reversible, scroll-driven reveals; no carousels, generic galleries or excessive parallax.
+  - Each photograph is labelled "Documentary photograph"; the 3D keeps its "Interpretive landscape" label, so the two are never confused.
+  - Reduced-motion, low-tier and no-WebGL access are preserved (the photograph is plain DOM, shown without animation where motion is reduced).
+  - No additional 3D camera travel. About three additional viewport heights in total across the site are acceptable, if justified by the photographic experience.
+- **Perak:** a full-width documentary landscape reveal after Camera B, using **N1**, _Aerial View of Lenggong, Perak, Malaysia Landscape_ by **Kz Chai** ([Pexels 34087031](https://www.pexels.com/photo/aerial-view-of-lenggong-perak-malaysia-landscape-34087031/), 4000 × 2250), a located documentary photograph rather than generic stock (§7). The Pexels Licence must be reconfirmed before production use, with the source and licence evidence preserved, and the photographer credited. The caption must not identify the lake without verification and must not describe the visible hills as limestone massifs. The existing Gua Kajang archaeology exhibit is preserved.
+- **Penang:** a full-width architectural moment, enlarging the existing shophouse photograph from its original source (vehicles cropped where the composition permits, never digitally removed). **N2**, _Lim Jetty in George Town, Penang_ by **HundenvonPenang** (CC BY-SA 4.0, 6792 × 5094), as a secondary panoramic documentary exhibit in Beat 03; a 1600 px export is preferred, subject to quality and performance. CC BY-SA attribution, source links, adaptation records and the applicable ShareAlike requirements are preserved. The five-foot-way exhibit and its guided discovery are kept; unnecessary duplicate photographs are avoided.
+- **Kuala Lumpur:** the existing 2023 Kampung Baru skyline photograph, enlarged into a large cinematic framed window, keeping its authentic daylight appearance (never converted into a night scene).
+- **Opening and epilogue:** the typographic opening is preserved. The Perak epilogue memory will be replaced with N1 when the photography implementation reaches the epilogue.
+- **Rejected:** swimming-pool skyline photographs, Lenggong town street photographs, additional decorative detail photographs (for now), photography behind 3D geometry, AI-generated images presented as documentary evidence, generic galleries and carousels.
+- **Asset budget:** the 500 KB per-chapter image budget means the **actual cold-cache photographic transfer bytes at 1440 CSS pixels and DPR 2**, including existing and new photographs in that chapter (not the sum of every stored responsive variant). AVIF and the WebP fallback are measured separately. Any necessary exception needs explicit approval; photographic quality is not sacrificed merely to meet the number. Responsive AVIF with WebP fallback, art-directed mobile crops, lazy loading and reserved dimensions are preferred.
+
 ---
 
 ## 8. Components
@@ -354,6 +372,7 @@ Between chapters, the worlds hand over through the gold thread (§9.2). Since Ph
   - The river centre is a pale sheen between darker banks.
   - Geometry budget: one merged mesh, two draw calls, 1,656 / 3,375 / 6,709 vertices (low / standard / high).
   - _Since Phase 6I.3:_ ten towers, erosion and a valley floor, still one merged mesh and two draw calls (§9.4).
+  - _Since Phase 8C.2.1:_ seven limestone massifs replace the towers (§9.11).
 - **Thread in 3D:** an emissive gold tube with a soft additive glow (a sprite halo, not bloom on low), which is always the brightest element on screen.
 - **Colour management:** sRGB output with ACES Filmic tone mapping, exposure tuned per chapter, and palette tokens converted from sRGB to linear in `tokens.ts`.
 
@@ -540,6 +559,8 @@ Kampung at Dusk → Between Two Worlds → The City Awakens: the contrast betwee
 
 ### 9.9 Perak geological landscape (approved, Phase 7D.1 + 7D.1B)
 
+> _Superseded in part (Phase 8C.2.1, §9.11):_ the tower landforms and the unchanged arrival below are historical; the reveal, the valley-floor station, the exit and the restraint still apply.
+
 The valley at geological scale: from the established arrival, the camera comes down to the valley floor so the limestone towers rise above the eye. An interpretive landscape, not a reconstruction of any site. Values live in `src/content/perak.ts` (`karst`, `surface`) and `src/content/cameraPath.ts` (`PERAK_STATIONS`).
 
 - **Landforms:** taller towers (about 1.25×, varying 1.15–1.35× per tower), slimmer, with straighter walls, deeper ledges and erosion, and more exposed cliff faces. The geometry counts are the same as before.
@@ -576,7 +597,18 @@ Direction A2, "Natural Light & Air", from the Phase 8C.0 exploration, applied to
 - **Readability over changing light:** brighter horizons must never reduce text below WCAG AA. Verify by measuring rendered contrast against the actual pixels (not only axe), at desktop, compact desktop and phone widths. Desktop: the column wash stays strong under the longest chapter title (to 44rem). Below 64rem: the chapter openings and beats sit on full-width bands of the 85% wash, feathered above and below only, instead of rectangles. Do not remove protection for aesthetic reasons.
 - **Reduced motion and low quality:** unchanged behaviour; every tier and the reduced-motion poses render the same sky, light and fog (the rim stays standard and high only). Kuala Lumpur's sky follows the existing scroll-driven, reversible nightfall, with no loop.
 - **Cost:** no new rendering passes, meshes, textures, lights, shadow maps, post-processing or dependencies, and no continuous idle animation: nothing draws while the page is still.
-- **Accepted limitations:** the thirteen items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.1), including the cylindrical Perak towers, the simple Kuala Lumpur architecture, the desktop wash division and the mobile bands.
+- **Accepted limitations:** the thirteen items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.1), including the cylindrical Perak towers (since replaced by massifs, §9.11), the simple Kuala Lumpur architecture, the desktop wash division and the mobile bands.
+
+### 9.11 Perak limestone massifs (approved, Phase 8C.2.1)
+
+The Perak valley's geology since Phase 8C.2.1. It supersedes the tower forms in §9 (Perak limestone), §9.4 and §9.9 (landforms), which are kept as the historical record; §9.9's reveal, stations and restraint still apply. An interpretive valley, not a reconstruction of any particular hill. Values: `src/content/perak.ts` (`massifs`, `karst`, `surface`), `src/scenes/perak/massif.ts`, `src/content/cameraPath.ts`.
+
+- **Seven deterministic massifs** replace the ten cylindrical towers, in three layers: near (a forward massif framing the opening and a low knoll), middle (the great massif and two companions) and distant (two massifs dissolving into the haze). Fewer, larger, broader forms; no two share a silhouette.
+- **Form:** lobed, gullied, ragged plans; sheer cliffs on the sides facing the open valley and the key light, steep forested slopes elsewhere; a forested talus apron that starts below the valley floor (never floating); a knolled forested crown set back from the cliff's lip. Relief is value noise, never regular stripes.
+- **Limestone:** grey, neutral and matte, with dark water staining and a crisp, irregular rock-to-forest boundary; restrained hanging-forest streaks. The gold thread stays brighter than any limestone.
+- **Composition:** the arrival shows the massifs whole beside the opening text (orbit distance 6.4, pitch 0.34). Camera B is close and low enough for the great massif to rise well above the eye, with the thread and the Perak knot in the right of the frame, clear of the corner. On phones, Camera B looks across the valley so the massifs hold the frame between the text blocks and the thread does not dominate. The reveal length is unchanged.
+- **Budgets:** limestone triangles at most about 6,000 / 12,000 / 20,000 (low / standard / high; measured 2,998 / 6,670 / 10,806, enforced by a test); one merged mesh, two draw calls, no new passes, no idle rendering. Camera clearance is tested against the built geometry.
+- **Accepted limitations:** the nine items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.2.1), including the cap-like crowns, the faint cliff banding and the less monumental arrival.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
