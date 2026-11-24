@@ -33,7 +33,7 @@ All four photographs were downloaded once from the source given below. The origi
 | Original        | 2592 × 3888 px JPEG                                                                                                                        |
 | Changes         | Cropped to 4:5 portrait (x 0–2592, y 420–3660 of the original), keeping the arches, the walkway's perspective and the tiled floor; resized |
 | Files           | `src/assets/photos/penang/penang-five-foot-way-{480,800}.webp`                                                                             |
-| Shown           | Penang chapter, inside the "The five-foot way" discovery panel                                                                             |
+| Shown           | Penang chapter, as Plate 01·2 beside the historical beats (Phase 8A; until then inside the "The five-foot way" discovery panel)            |
 
 ### 3. Gua Kajang limestone rock shelter (Perak main plate)
 
@@ -54,24 +54,24 @@ The photograph shows Gua Kajang, a limestone cave in the Lenggong Valley. It doe
 
 ### 4. Kampung Baru, Kuala Lumpur, 2010 (Kuala Lumpur main plate)
 
-| Field         | Record                                                                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Title         | Kampung Baru, Kuala Lumpur, 2010                                                                                   |
-| Author        | Elisa.rolle                                                                                                        |
-| Source        | Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Kampung_Baru,_Kuala_Lumpur,_2010.jpg                    |
-| Licence       | CC BY-SA 4.0 (Creative Commons Attribution-ShareAlike 4.0 International)                                           |
-| Licence URL   | https://creativecommons.org/licenses/by-sa/4.0/                                                                    |
-| Original      | 3264 × 2448 px JPEG, taken 24 September 2010                                                                       |
-| Changes       | Cropped to 4:3 (x 544–3264, y 0–2040 of the original); resized. Colours and overhead wires unchanged               |
-| Adapted image | The cropped and resized photograph is licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ |
-| Files         | `src/assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-{480,800,1200}.webp`                                     |
-| Shown         | Kuala Lumpur chapter, after the opening, captioned "Kampung Baru, Kuala Lumpur · September 2010"                   |
+| Field         | Record                                                                                                                                                                              |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title         | Kampung Baru, Kuala Lumpur, 2010                                                                                                                                                    |
+| Author        | Elisa.rolle                                                                                                                                                                         |
+| Source        | Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Kampung_Baru,_Kuala_Lumpur,_2010.jpg                                                                                     |
+| Licence       | CC BY-SA 4.0 (Creative Commons Attribution-ShareAlike 4.0 International)                                                                                                            |
+| Licence URL   | https://creativecommons.org/licenses/by-sa/4.0/                                                                                                                                     |
+| Original      | 3264 × 2448 px JPEG, taken 24 September 2010                                                                                                                                        |
+| Changes       | Cropped to 4:3 (x 544–3264, y 0–2040 of the original); resized. Colours and overhead wires unchanged                                                                                |
+| Adapted image | The cropped and resized photograph is licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/                                                                  |
+| Files         | `src/assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-{480,800,1200}.webp`                                                                                                      |
+| Shown         | Kuala Lumpur chapter, after the opening (Plate 03·1), and, from Phase 8A, the epilogue’s Kuala Lumpur memory (E·3); captioned "Kampung Baru, Kuala Lumpur · September 2010" in both |
 
 ShareAlike applies to the adapted photograph only. It does not apply to the site's code or other content.
 
 ## Epilogue memory photographs (Phase 6)
 
-These two photographs appear only in the epilogue, as the Penang and Kuala Lumpur memories. The Perak memory reuses the Gua Kajang photograph (entry 3). Each was downloaded once from Wikimedia Commons, and its SHA-1 matches the one Commons records. The originals are kept outside the repository. Each was cropped to 4:3 and resized to WebP at 480, 800 and 1200 px (Lanczos, quality 78), and its metadata (EXIF, XMP, ICC, including GPS) was removed. No colour grading, retouching, object removal, compositing or AI processing was applied.
+These two photographs were added for the epilogue, as the Penang and Kuala Lumpur memories. _Phase 8A:_ photograph 6 now appears in the Kuala Lumpur chapter instead, and the Kuala Lumpur memory reuses the 2010 photograph (entry 4). The Perak memory reuses the Gua Kajang photograph (entry 3). Each was downloaded once from Wikimedia Commons, and its SHA-1 matches the one Commons records. The originals are kept outside the repository. Each was cropped to 4:3 and resized to WebP at 480, 800 and 1200 px (Lanczos, quality 78), and its metadata (EXIF, XMP, ICC, including GPS) was removed. No colour grading, retouching, object removal, compositing or AI processing was applied.
 
 ### 5. Early morning streets of Penang (Penang epilogue memory)
 
@@ -92,17 +92,17 @@ These two photographs appear only in the epilogue, as the Penang and Kuala Lumpu
 
 ### 6. Kampung Baru, Kuala Lumpur, 2023 (Kuala Lumpur epilogue memory)
 
-| Field       | Record                                                                                                                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title       | Kampung Baru, Kuala Lumpur 20230828 145020                                                                                                                                                                                            |
-| Author      | Wiki Farazi (Commons user, own work)                                                                                                                                                                                                  |
-| Source      | Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Kampung_Baru,_Kuala_Lumpur_20230828_145020.jpg                                                                                                                             |
-| Licence     | CC0 1.0 (Creative Commons Zero, Public Domain Dedication); attribution not required, given anyway                                                                                                                                     |
-| Licence URL | https://creativecommons.org/publicdomain/zero/1.0/                                                                                                                                                                                    |
-| Original    | 3264 × 2448 px JPEG, taken 28 August 2023; SHA-1 7429c7e4c6eebc64030670e70ae20a70c14f844f                                                                                                                                             |
-| Changes     | Cropped to 4:3 (x 560–3080, y 60–1950 of the original; 2520 × 1890 px) to reduce the grassy foreground, keeping the houses, the field's edge and the skyline behind them; resized. No buildings or objects replaced, removed or added |
-| Files       | `src/assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-{480,800,1200}.webp`                                                                                                                                                        |
-| Shown       | Epilogue only, Kuala Lumpur memory, captioned "Kampung Baru and Kuala Lumpur’s changing skyline, August 2023."                                                                                                                        |
+| Field       | Record                                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Title       | Kampung Baru, Kuala Lumpur 20230828 145020                                                                                                                                                                                                                                                                   |
+| Author      | Wiki Farazi (Commons user, own work)                                                                                                                                                                                                                                                                         |
+| Source      | Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Kampung_Baru,_Kuala_Lumpur_20230828_145020.jpg                                                                                                                                                                                                    |
+| Licence     | CC0 1.0 (Creative Commons Zero, Public Domain Dedication); attribution not required, given anyway                                                                                                                                                                                                            |
+| Licence URL | https://creativecommons.org/publicdomain/zero/1.0/                                                                                                                                                                                                                                                           |
+| Original    | 3264 × 2448 px JPEG, taken 28 August 2023; SHA-1 7429c7e4c6eebc64030670e70ae20a70c14f844f                                                                                                                                                                                                                    |
+| Changes     | Cropped to 4:3 (x 560–3080, y 60–1950 of the original; 2520 × 1890 px) to reduce the grassy foreground, keeping the houses, the field's edge and the skyline behind them; resized. No buildings or objects replaced, removed or added                                                                        |
+| Files       | `src/assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-{480,800,1200}.webp`                                                                                                                                                                                                                               |
+| Shown       | Kuala Lumpur chapter, as Plate 03·2 beside "A rising skyline" (Phase 8A: a 15:8 CSS frame on desktop, the full 4:3 on phones; no new file), captioned "Kampung Baru and Kuala Lumpur’s changing skyline, August 2023." No longer shown in the epilogue (it was the Kuala Lumpur memory, E·3, until Phase 8A) |
 
 The caption makes no claim about the age or construction of the foreground houses.
 
