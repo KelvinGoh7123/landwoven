@@ -1,6 +1,6 @@
 /**
  * Perak (Chapter 02) environment: a stylised river valley with forested ranges and
- * limestone towers that the woven thread runs along (Step 4.1 blockout, Step 4.2
+ * limestone massifs that the woven thread runs along (Step 4.1 blockout, Step 4.2
  * procedural geological surfaces). See content/perak.ts for the layout and references,
  * landscape.ts for the geometry and landscapeMaterial.ts for the surfaces.
  *
@@ -64,15 +64,15 @@ export default function PerakLandscape({
 }) {
   const group = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const { ridgeSegmentsPerUnit, ridgeRows, towerSides, towerRings, surfaceDetail } = detail.perak;
+  const { ridgeSegmentsPerUnit, ridgeRows, massifSides, massifRings, surfaceDetail } = detail.perak;
   const { cinematicRim } = detail;
 
   const landscape = useMemo(() => {
     const { geometry } = buildLandscape({
       ridgeSegmentsPerUnit,
       ridgeRows,
-      towerSides,
-      towerRings,
+      massifSides,
+      massifRings,
       surfaceDetail,
     });
     const fade = withLandscapeFade(opacity);
@@ -119,8 +119,8 @@ export default function PerakLandscape({
   }, [
     ridgeSegmentsPerUnit,
     ridgeRows,
-    towerSides,
-    towerRings,
+    massifSides,
+    massifRings,
     surfaceDetail,
     cinematicRim,
     opacity,

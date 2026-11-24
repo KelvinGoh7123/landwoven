@@ -376,14 +376,18 @@ const KL_STATIONS: readonly CameraStation[] = [
  * unchanged arrival (the primary pose, State A, held as on main, where Beats 01 and 02
  * are read on wide screens), the camera comes down to under a unit above the valley
  * floor on the thread's side of the valley and looks along it rather than down onto it:
- * the limestone towers rise above the eye line in several depth layers, with the ranges
- * behind them and the thread and the Perak knot running down the valley on the right.
- * It faces the lit sides of the towers. The primary pose is already held at the Beats
+ * the limestone massifs (Phase 8C.2) rise above the eye line in several depth layers, with
+ * the ranges behind them and the thread and the Perak knot running down the valley on the
+ * right. It faces the massifs' lit cliffs. Phase 8C.2 brought it a little closer and lower
+ * (from [5.5, -1.4, -16.5]), so the great massif's cliffs tower over the eye while the
+ * knot stays in the right of the frame, clear of the corner; on portrait screens it looks
+ * further across the valley (from [2.5, -0.8, -17]), so the massifs hold the frame
+ * between the text blocks and the thread no longer fills it. The primary pose is already held at the Beats
  * 01/02 row on wide screens (holding it earlier would change the arrival's timing), so B
  * is reached in a short, text-free landscape reveal between Beat 02 and Beat 03
  * (`#perak-passage`, Phase 7D.1B; half a screen, 0.4 on phones, and only while the
  * camera travels), held towards its end, so the low view is established before Beat 03
- * and its photograph arrive. It keeps clear of every tower and of the ground
+ * and its photograph arrive. It keeps clear of every massif and of the ground
  * (perakJourney.test.ts).
  * - Exit: from B the camera rejoins the arrival's original flight to Kuala Lumpur
  *   (`rejoin`), exactly on it from Kuala Lumpur's start: the handover's fades, Kuala
@@ -395,12 +399,12 @@ const KL_STATIONS: readonly CameraStation[] = [
 const PERAK_STATIONS: readonly CameraStation[] = [
   {
     milestone: { element: 'perak-passage', offset: 0.75, fallback: 0.64 },
-    position: [5.5, -1.4, -16.5],
-    target: [-5, -1.6, -32],
+    position: [5.3, -1.45, -16.7],
+    target: [-3.6, -1.6, -31.5],
     fade: [0.8, 1.6, 14, 22],
     portrait: {
-      position: [2.5, -0.8, -17],
-      target: [-2.5, -0.9, -28],
+      position: [2.4, -1.0, -17.2],
+      target: [-1.2, -0.5, -28.6],
       fade: [0.8, 1.6, 14, 22],
     },
     rejoin: true,
@@ -424,7 +428,9 @@ export const cameraPoses: readonly CameraPose[] = [
     stations: PENANG_STATIONS,
   },
   {
-    ...orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 5.5, pitch: 0.5, yaw: 1.05 }),
+    // Phase 8C.2: a little further back and lower (from distance 5.5, pitch 0.5), so the
+    // massifs stand whole in the frame beside the opening, over less empty slope.
+    ...orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 6.4, pitch: 0.34, yaw: 1.05 }),
     stations: PERAK_STATIONS,
   },
   {
@@ -451,7 +457,7 @@ export const cameraPoses: readonly CameraPose[] = [
  *   - Penang: a view down the street, both shophouse rows receding (the five-foot way,
  *     shutters and roofs of the main row towards the camera), the thread running along
  *     the street to its knot.
- *   - Perak: limestone towers on the valley floor against the granite ranges, with the
+ *   - Perak: limestone massifs on the valley floor against the granite ranges, with the
  *     thread across the foreground.
  *   - Kuala Lumpur: Kampung Baru's houses in the window and the towers rising behind.
  */

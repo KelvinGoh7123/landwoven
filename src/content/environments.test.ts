@@ -101,28 +101,49 @@ describe('Kuala Lumpur city (Phase 6I.3)', () => {
   });
 });
 
-describe('Perak landscape (Phase 6I.3)', () => {
-  const towers = PERAK_LANDSCAPE.towers;
+describe('Perak landscape (Phase 6I.3; massifs since Phase 8C.2)', () => {
+  const massifs = PERAK_LANDSCAPE.massifs;
+  /** Furthest extent of a massif's lobes from its centre. */
+  const extent = (m: (typeof massifs)[number]) =>
+    Math.max(...m.lobes.map(({ at, radii }) => Math.hypot(...at) + Math.max(...radii)));
 
-  it('stands a smaller, secondary formation beside the largest tower of the opening', () => {
-    const largest = towers.find((tower) => tower.seed === 9.6);
-    if (!largest) throw new Error('no opening tower');
-    const beside = towers.filter(
-      (tower) =>
-        tower !== largest &&
-        Math.hypot(tower.x - largest.x, tower.z - largest.z) < largest.radius * 2.5,
-    );
-    expect(beside.length).toBe(1);
-    expect(beside[0]?.height).toBeLessThan(largest.height * 0.7);
+  it('composes near, middle and distant massifs, the great massif the largest', () => {
+    const near = massifs.filter((m) => m.z > -24);
+    const middle = massifs.filter((m) => m.z <= -24 && m.z > -36);
+    const distant = massifs.filter((m) => m.z <= -36);
+    expect(near.length).toBeGreaterThanOrEqual(2);
+    expect(middle.length).toBeGreaterThanOrEqual(2);
+    expect(distant.length).toBeGreaterThanOrEqual(1);
+    // The largest massif in the middle distance is broad, not a tower: much wider than high
+    // relative to the old towers (radius under 1 for a height of up to 2.7).
+    const great = middle.reduce((a, b) => (extent(b) > extent(a) ? b : a));
+    expect(extent(great)).toBeGreaterThan(great.height * 0.8);
+    // Distant massifs are sampled more coarsely than the near ones.
+    for (const m of distant) expect(m.detail).toBeLessThan(Math.min(...near.map((n) => n.detail)));
   });
 
-  it('puts the valley floor under every tower and the river, out to beyond them', () => {
+  it('gives every massif its own seed and form, never a repeated silhouette', () => {
+    expect(new Set(massifs.map((m) => m.seed)).size).toBe(massifs.length);
+    const forms = massifs.map((m) => JSON.stringify([m.height, m.lobes]));
+    expect(new Set(forms).size).toBe(massifs.length);
+  });
+
+  it('keeps the massifs beyond the thread, clear of the Perak knot', () => {
+    const [kx, , kz] = threadPoint(KNOT_DEPTHS.perak);
+    for (const m of massifs.filter((massif) => massif.z > -38)) {
+      // On the far (-x) side of the thread, and well away from the knot.
+      expect(m.x + extent(m) * 0.6).toBeLessThan(threadPoint(m.z)[0]);
+      expect(Math.hypot(m.x - kx, m.z - kz)).toBeGreaterThan(extent(m) + 2);
+    }
+  });
+
+  it('puts the valley floor under every massif and the river, out to beyond them', () => {
     const { x, z } = PERAK_LANDSCAPE.floor;
-    for (const tower of towers) {
-      expect(tower.x).toBeGreaterThan(x[0]);
-      expect(tower.x).toBeLessThan(x[1]);
-      expect(tower.z).toBeLessThan(z[0]);
-      expect(tower.z).toBeGreaterThan(z[1]);
+    for (const m of massifs) {
+      expect(m.x - extent(m)).toBeGreaterThan(x[0]);
+      expect(m.x + extent(m)).toBeLessThan(x[1]);
+      expect(m.z + extent(m)).toBeLessThan(z[0]);
+      expect(m.z - extent(m)).toBeGreaterThan(z[1]);
     }
     expect(PERAK_LANDSCAPE.river.from).toBeLessThan(z[0]);
     expect(PERAK_LANDSCAPE.river.to).toBeGreaterThan(z[1]);

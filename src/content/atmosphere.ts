@@ -183,7 +183,8 @@ export const PERAK_ATMOSPHERE = {
     fogAmount: 0.42,
     mist: { token: 'env-pk-air', toward: 'env-pk-sun', amount: 0.12 },
     mistHeight: [0, 0.9],
-    mistAmount: 0.36,
+    // Lighter since Phase 8C.2 (from 0.36): the massifs' feet stay grounded, never afloat.
+    mistAmount: 0.3,
     mistNear: 8,
   },
   sky: {

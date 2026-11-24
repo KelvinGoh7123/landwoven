@@ -6,10 +6,11 @@
  *
  * - ridge (the granite ranges and foothills under forest): broad canopy tones, a
  *   gentle hue breakup, darker steep and recessed slopes;
- * - tower (the limestone hills): grey to warm mineral variation, darker recessed
- *   pockets, a ragged line where the forest gives way to bare rock, broken bedding seams
- *   (Phase 7D) and darker faces turned downwards; on Standard and High also vertical
- *   erosion runnels, on High a fine pitting;
+ * - tower (the limestone massifs; the surface kind keeps its Phase 4 name): grey mineral
+ *   variation, darker recessed pockets, a ragged line where the forest gives way to bare
+ *   rock, broken bedding seams (Phase 7D), dark water staining (Phase 8C.2) and darker
+ *   faces turned downwards; on Standard and High also vertical erosion runnels. (High's
+ *   fine pitting was removed in Phase 8C.2: the massifs put rock on far more pixels.)
  * - river: its pale centre (a sheen) and darker banks come from the vertex colours (see
  *   landscape.ts); on Standard and High a slow tonal change along its course.
  *
@@ -150,6 +151,11 @@ float pkBare = 0.0;
     // noise's contour, which drew wood-grain loops on the cliffs.
     float channel = smoothstep(0.38, 0.52, streak);
     rock = mix(rock, PK_SHADE, channel * ${glsl(S.channels)});
+    // Phase 8C.2: dark water staining down the cliffs (the same streak noise, strongest
+    // where it peaks), and the rock pulled towards a neutral grey so it never reads as
+    // sandstone. No extra noise lookup.
+    rock = mix(rock, PK_SHADE * 0.6, smoothstep(0.6, 0.82, streak) * ${glsl(S.stains)});
+    rock = mix(rock, vec3(dot(rock, vec3(0.3, 0.4, 0.3))), ${glsl(S.neutral)});
     // Bedding (Phase 7D): shadowed seams between the limestone beds, gently dipping with
     // the broad mineral variation, each bed's seam of its own strength (some barely
     // there) and broken where forest streaks or channels cross them, so they read as
@@ -165,9 +171,6 @@ float pkBare = 0.0;
     // Vertical erosion runnels (stretched up the walls).
     float runnel = pkNoise(vec3(pkP.x * 8.0, pkP.y * 0.7, pkP.z * 8.0));
     rock *= 1.0 - ${glsl(S.runnels)} * smoothstep(0.5, 0.85, runnel) * pkDetail(8.0, pkFootprint);
-#endif
-#if PERAK_DETAIL >= 3
-    rock *= mix(1.0, 0.93 + 0.14 * pkNoise(pkP * 22.0), pkDetail(22.0, pkFootprint));
 #endif
     diffuseColor.rgb = mix(PK_FOREST * pkCanopy(pkP, pkFootprint), rock, pkBare);
   } else if (pkKind > 2.5) {

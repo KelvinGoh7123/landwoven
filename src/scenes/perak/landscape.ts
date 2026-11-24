@@ -7,21 +7,17 @@
  * tier and each visit produce the same landscape; tiers only change how finely the same
  * forms are sampled. See content/perak.ts for the layout and references.
  *
- * Phase 6I.3 adds the valley floor and refines the limestone towers: more irregular
- * plans, vertical erosion channels and ledges, wider forested feet, fuller crowns and
- * bare rock only on some faces.
+ * Phase 6I.3 adds the valley floor. Phase 8C.2 replaces the limestone towers with
+ * massifs (massif.ts): lobed plans, cliffs on some sides and forested slopes on others,
+ * grounded aprons and knolled crowns.
  */
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from 'three';
 import { threadPoint } from '../../content/cameraPath.ts';
-import {
-  PERAK_LANDSCAPE,
-  type RidgeSpec,
-  type ToneMix,
-  type TowerSpec,
-} from '../../content/perak.ts';
+import { PERAK_LANDSCAPE, type RidgeSpec, type ToneMix } from '../../content/perak.ts';
 import type { QualitySettings } from '../../engine/quality.ts';
 import { colors } from '../../styles/tokens.ts';
 import { SURFACE, type SurfaceKind } from './landscapeMaterial.ts';
+import { buildMassif, massifResolution } from './massif.ts';
 
 type Detail = QualitySettings['perak'];
 
@@ -137,125 +133,27 @@ function ridge(builder: Builder, spec: RidgeSpec, detail: Detail) {
 }
 
 /**
- * A limestone tower (a karst form): a broad, sloping, forested foot, steep walls with an
- * irregular plan that taper and bulge into ledges, and an uneven, forested crown of
- * summits and saddles, its highest point off-centre, with ragged treelines. Same rings and sides as before,
- * so the karst form adds no vertices.
+ * The limestone massifs (Phase 8C.2, scenes/perak/massif.ts), each sampled by its own
+ * share of the tier's facets and rings.
  */
-function tower(builder: Builder, form: TowerSpec, detail: Detail) {
-  const { towerSides: sides, towerRings: rings } = detail;
-  const rock = tone(L.limestone);
-  const forest = tone(L.forest);
-  const colour = new Color();
-  const first = builder.positions.length / 3;
-  const K = L.karst;
-  // Phase 7D: taller, slimmer towers with higher, straighter walls, the same rings and
-  // sides (so the same vertices), each scaled by its own share of the rise.
-  const spec = {
-    ...form,
-    height: form.height * (1 + (K.rise - 1) * (form.rise ?? 1)),
-    radius: form.radius * K.slender,
+function massifs(builder: Builder, detail: Detail) {
+  const tones = { rock: tone(L.limestone), forest: tone(L.forest) };
+  const target = {
+    vertex: (x: number, y: number, z: number, colour: Color, exposure: number) =>
+      builder.vertex(x, y, z, colour, SURFACE.tower, exposure),
+    grid: (first: number, columns: number, rows: number) => builder.grid(first, columns, rows),
+    next: () => builder.positions.length / 3,
   };
-  // Share of the height where the walls turn into the crown.
-  const wallTop = Math.max(spec.wallTop ?? 0.74, K.walls);
-  const taper = spec.taper ?? 0.06;
-  const flare = (spec.flare ?? 0.3) * K.skirt;
-  const ledges = (spec.ledges ?? 0.05) + K.ledges;
-  const crown = (spec.crown ?? 0.15) * K.crown;
-  const irregular = spec.irregular ?? 0.12;
-  const [peakX, peakZ] = spec.peak ?? [0, 0];
-  for (let ring = 0; ring <= rings; ring += 1) {
-    const v = ring / rings;
-    let y: number;
-    let radius: number;
-    // How far into the crown this ring is (0 on the walls, 1 at the summit).
-    let rise = 0;
-    if (v <= 0.5) {
-      // Foot and walls: a broad, sloping foot (scree under forest) that steepens into the
-      // walls, which keep narrowing towards the top.
-      const k = v / 0.5;
-      y = spec.height * wallTop * k;
-      radius = spec.radius * (1 + flare * (1 - k) ** 2.2 - taper * k ** 1.3);
-    } else {
-      // Crown: a broad dome that stays wide until near the summit, then closes.
-      rise = (v - 0.5) / 0.5;
-      const angle = (rise * Math.PI) / 2;
-      y = spec.height * (wallTop + (1 - wallTop) * Math.sin(angle));
-      radius = spec.radius * (1 - taper) * Math.max(0.08, Math.cos(angle) ** 0.45);
-    }
-    const lean = y / spec.height;
-    // The crown drifts towards its highest point, for an asymmetric summit.
-    const crownX = peakX * spec.radius * 0.6 * rise;
-    const crownZ = peakZ * spec.radius * 0.6 * rise;
-    for (let j = 0; j <= sides; j += 1) {
-      const theta = ((j % sides) / sides) * Math.PI * 2;
-      const cos = Math.cos(theta);
-      const sin = Math.sin(theta);
-      // Vertical erosion: narrow channels and buttresses down the walls, strongest
-      // mid-wall, and horizontal bands of ledges and overhangs.
-      const erosion =
-        (K.erosion * Math.sin(11 * theta + spec.seed * 4.1) +
-          K.erosion * 0.65 * Math.sin(17 * theta + spec.seed * 1.3 + v * 2)) *
-          Math.sin(Math.min(1, v / 0.55) * Math.PI) +
-        K.bands * Math.sin(v * 13 + theta * 2 + spec.seed);
-      const lump =
-        1 +
-        erosion +
-        // An elongated, lopsided plan rather than a drum.
-        irregular * Math.sin(2 * theta + spec.seed * 0.9) +
-        0.16 * Math.sin(3 * theta + spec.seed) +
-        0.09 * Math.sin(5 * theta + spec.seed * 2.3) +
-        0.05 * Math.sin(8 * theta + spec.seed * 0.7 + v * 5) +
-        // Ledges and overhanging bulges, stronger on some sides than others.
-        ledges *
-          Math.sin(lean * 9 + spec.seed * 1.7) *
-          (0.6 + 0.4 * Math.sin(2 * theta + spec.seed));
-      // Summits and saddles: the crown is higher on some sides, highest towards the peak.
-      const uneven =
-        crown *
-          (0.6 * Math.sin(2 * theta + spec.seed * 1.3) +
-            0.4 * Math.sin(3 * theta + spec.seed * 3.1)) +
-        0.6 * (cos * peakX + sin * peakZ);
-      const top = spec.height * wallTop;
-      const height = top + (y - top) * Math.max(0.3, 1 + uneven * rise);
-      // Forest at the foot and on the crown, bare rock on the walls. Both treelines are
-      // ragged: forest climbs higher on some sides and hangs lower on others, and fades
-      // into the rock over a band rather than stopping at a level line.
-      const share = height / spec.height;
-      const footLine = K.footLine + 0.08 * Math.sin(2 * theta + spec.seed * 2.1);
-      const crownLine =
-        Math.max(0.84, wallTop + 0.04) +
-        0.05 * Math.sin(3 * theta + spec.seed * 1.9) +
-        0.03 * Math.sin(7 * theta + spec.seed * 0.6);
-      const exposed = Math.min(
-        Math.max(0, (share - footLine) / 0.14),
-        Math.max(0, (crownLine - share) / 0.12),
-        1,
-      );
-      // Bare rock only as cliff faces on some sides, with forest hanging between them in
-      // vertical streaks.
-      const cliffs = Math.min(
-        1,
-        Math.max(
-          0,
-          0.55 +
-            K.cliffs * Math.sin(2 * theta + spec.seed * 2.7) +
-            0.35 * Math.sin(7 * theta + spec.seed + v * 3),
-        ),
-      );
-      const bare = exposed * cliffs;
-      colour.copy(forest).lerp(rock, bare);
-      builder.vertex(
-        spec.x + spec.lean[0] * lean + crownX + cos * radius * lump,
-        L.groundY - 0.04 + height,
-        spec.z + spec.lean[1] * lean + crownZ + sin * radius * lump * 0.9,
-        colour,
-        SURFACE.tower,
-        bare,
-      );
-    }
+  for (const spec of L.massifs) {
+    buildMassif(
+      spec,
+      massifResolution(spec, detail.massifSides, detail.massifRings),
+      L.groundY,
+      tones,
+      L.karst,
+      target,
+    );
   }
-  builder.grid(first, rings, sides);
 }
 
 /**
@@ -330,7 +228,7 @@ function floor(builder: Builder, detail: Detail) {
 
 export interface LandscapeParts {
   ridges: number;
-  towers: number;
+  massifs: number;
   river: boolean;
   floor: boolean;
 }
@@ -343,10 +241,10 @@ export function buildLandscape(detail: Detail): {
   const builder = new Builder();
   floor(builder, detail);
   L.ridges.forEach((spec) => ridge(builder, spec, detail));
-  L.towers.forEach((spec) => tower(builder, spec, detail));
+  massifs(builder, detail);
   river(builder, detail);
   return {
     geometry: builder.geometry(),
-    parts: { ridges: L.ridges.length, towers: L.towers.length, river: true, floor: true },
+    parts: { ridges: L.ridges.length, massifs: L.massifs.length, river: true, floor: true },
   };
 }

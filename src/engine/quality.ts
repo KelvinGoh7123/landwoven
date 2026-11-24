@@ -68,20 +68,21 @@ export interface QualitySettings {
    */
   penang: { shutterLeaves: 1 | 2; facadeDetail: boolean; streetDetail: boolean };
   /**
-   * Perak valley. Every tier keeps every range, limestone tower and the river; lower
+   * Perak valley. Every tier keeps every range, limestone massif and the river; lower
    * tiers sample the same forms more coarsely:
    * - ridgeSegmentsPerUnit / ridgeRows: samples along each ridge crest (and the river)
    *   per world unit, and across each ridge from foot to foot.
-   * - towerSides / towerRings: facets around each limestone tower, and rings up it.
+   * - massifSides / massifRings: facets around each limestone massif, and rings up it,
+   *   for the nearest massifs; distant ones take a share (content/perak.ts `detail`).
    * - surfaceDetail: layers of procedural surface detail (1 broad mineral and canopy
-   *   variation; 2 adds erosion runnels and canopy crowns; 3 adds fine rock
-   *   pitting and a finer canopy layer). Shader cost only, no geometry.
+   *   variation; 2 adds erosion runnels and canopy crowns; 3 adds a finer
+   *   canopy layer; its fine rock pitting was removed in Phase 8C.2). Shader cost only, no geometry.
    */
   perak: {
     ridgeSegmentsPerUnit: number;
     ridgeRows: number;
-    towerSides: number;
-    towerRings: number;
+    massifSides: number;
+    massifRings: number;
     surfaceDetail: 1 | 2 | 3;
   };
   /**
@@ -128,8 +129,8 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     perak: {
       ridgeSegmentsPerUnit: 1.6,
       ridgeRows: 6,
-      towerSides: 8,
-      towerRings: 6,
+      massifSides: 30,
+      massifRings: 14,
       surfaceDetail: 1,
     },
     kualaLumpur: {
@@ -153,8 +154,8 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     perak: {
       ridgeSegmentsPerUnit: 2.6,
       ridgeRows: 8,
-      towerSides: 11,
-      towerRings: 10,
+      massifSides: 44,
+      massifRings: 22,
       surfaceDetail: 2,
     },
     kualaLumpur: {
@@ -178,8 +179,8 @@ export const QUALITY: Readonly<Record<QualityTier, QualitySettings>> = {
     perak: {
       ridgeSegmentsPerUnit: 4,
       ridgeRows: 12,
-      towerSides: 14,
-      towerRings: 14,
+      massifSides: 56,
+      massifRings: 28,
       surfaceDetail: 3,
     },
     kualaLumpur: {

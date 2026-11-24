@@ -1,7 +1,7 @@
 /**
  * Phase 7D (proof of concept): Perak's geological-scale viewpoint, station B. Its anchor
  * and order, the unchanged arrival, the camera's clearance from the actual landscape
- * (towers, ranges and valley floor, built as in the scene), the gold thread and the
+ * (massifs, ranges and valley floor, built as in the scene), the gold thread and the
  * Perak knot in frame, reduced motion keeping the arrival, and the exit rejoining the
  * original flight to Kuala Lumpur.
  */
@@ -21,8 +21,9 @@ import {
   type CameraPose,
   type Vec3,
 } from '../content/cameraPath.ts';
-import { PERAK_LANDSCAPE, type TowerSpec } from '../content/perak.ts';
+import { PERAK_LANDSCAPE } from '../content/perak.ts';
 import { buildLandscape } from '../scenes/perak/landscape.ts';
+import { SURFACE } from '../scenes/perak/landscapeMaterial.ts';
 import { QUALITY } from './quality.ts';
 import { journeyKeyframes, milestoneKey } from './cameraJourney.ts';
 import { frameForAspect, posesForComposition, sampleCamera } from './cameraPath.ts';
@@ -83,15 +84,20 @@ const nearest = ([x, y, z]: Vec3) => {
   }
   return best;
 };
-/** Horizontal distance from the camera to the nearest tower's walls (at full height). */
-const K = PERAK_LANDSCAPE.karst;
-const towers: readonly TowerSpec[] = PERAK_LANDSCAPE.towers;
-const towerClearance = ([x, , z]: Vec3) =>
-  Math.min(
-    ...towers.map(
-      (t) => Math.hypot(x - t.x, z - t.z) - t.radius * K.slender * (1 + (t.flare ?? 0.3) * K.skirt),
-    ),
-  );
+/**
+ * Horizontal distance from the camera to the nearest point of any limestone massif (its
+ * vertices, as built, including the forested apron and the relief).
+ */
+const surfaceKind = geometry.getAttribute('aSurface');
+const massifClearance = ([x, , z]: Vec3) => {
+  let best = Infinity;
+  for (let i = 0; i < vertices.count; i += 1) {
+    if (surfaceKind.getX(i) !== SURFACE.tower) continue;
+    best = Math.min(best, Math.hypot(vertices.getX(i) - x, vertices.getZ(i) - z));
+  }
+  return best;
+};
+const massifs = PERAK_LANDSCAPE.massifs;
 
 describe("Perak's geological-scale station (Phase 7D)", () => {
   it('follows the arrival, anchored to a stable element id, and always rejoins', () => {
@@ -129,7 +135,7 @@ describe("Perak's geological-scale station (Phase 7D)", () => {
     }
   });
 
-  it('stays clear of the towers, the ranges and the valley floor, on desktop and phones', () => {
+  it('stays clear of the massifs, the ranges and the valley floor, on desktop and phones', () => {
     for (const factor of [0, 0.5, 1]) {
       const poses = posesForComposition(factor);
       for (const milestones of layouts) {
@@ -137,26 +143,24 @@ describe("Perak's geological-scale station (Phase 7D)", () => {
           const { position } = sampleCamera(p, poses, { milestones });
           expect([factor, p, heightAbove(position) > 0.6]).toEqual([factor, p, true]);
           expect([factor, p, nearest(position) > 0.6]).toEqual([factor, p, true]);
-          expect([factor, p, towerClearance(position) > 3]).toEqual([factor, p, true]);
+          expect([factor, p, massifClearance(position) > 3]).toEqual([factor, p, true]);
         }
       }
     }
   });
 
-  it('looks along the valley from under a unit above its floor, towers above the eye line', () => {
+  it('looks along the valley from under a unit above its floor, massifs above the eye line', () => {
     const [b] = stations;
     expect(b!.position[1] - PERAK_LANDSCAPE.groundY).toBeLessThan(1);
     expect(b!.position[1] - PERAK_LANDSCAPE.groundY).toBeGreaterThan(0.6);
     // Nearly level: it looks through the valley rather than down onto it.
     const [dx, dy, dz] = b!.target.map((v, i) => v - b!.position[i]!);
     expect(Math.abs(dy!) / Math.hypot(dx!, dz!)).toBeLessThan(0.05);
-    // Every tower (at its Phase 7D height) rises well above the eye.
-    const above = towers.filter(
-      (t) =>
-        PERAK_LANDSCAPE.groundY + t.height * (1 + (K.rise - 1) * (t.rise ?? 1)) >
-        b!.position[1] + 0.3,
-    );
-    expect(above.length).toBe(towers.length);
+    // Every massif rises well above the eye; the great massif towers over it.
+    const above = massifs.filter((m) => PERAK_LANDSCAPE.groundY + m.height > b!.position[1] + 0.3);
+    expect(above.length).toBe(massifs.length);
+    const tallest = Math.max(...massifs.filter((m) => m.z > -36).map((m) => m.height));
+    expect(PERAK_LANDSCAPE.groundY + tallest - b!.position[1]).toBeGreaterThan(3);
   });
 
   it('keeps the gold thread and the Perak knot in frame and in focus', () => {
