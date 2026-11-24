@@ -584,6 +584,8 @@ On arrival, the opening plays a one-time entrance: the text and artwork settle w
 | 920–1000ms | Core and the three plies  | Draw out of the knot towards the 3D thread, 40ms apart; the last ply ends at ~1.56s | 560ms, silk                             |
 | 1900ms     | Glint                     | One short bright dash travels once along the braid's centre line (Phase 6I.2)       | 800ms, `cubic-bezier(0.45, 0, 0.25, 1)` |
 
+_Phase 8B.1 (§10.10) retimed the destination names, strands, knot, full stop and plies, and added the call-to-action lead line; the rows above record the Phase 6 schedule, and the glint and the total length are unchanged._
+
 - **Playback:** only on arrival at the opening (no hash, `#` or `#hero`), with motion allowed; the saved Motion choice wins over the system preference. `Hero.tsx` sets `data-opening="play"` on first render and removes it when the glint's animation ends (`OPENING_FINAL_ANIMATION`; before Phase 6I.2, the last ply's), or as soon as any animation is cancelled. It never replays: returning to the opening, "Return to the Beginning", Back/Forward and Motion toggles leave the opening complete.
 - **Reduced motion, deep links and no JavaScript:** the opening is complete from the first frame. Reducing motion part-way stops the sequence at once, fully shown.
 - **Natural end state:** every keyframe animates from a hidden or offset state to the element's own style, so once the attribute is removed nothing changes. Without animation support everything is simply shown.
@@ -619,7 +621,7 @@ The hero's woven SVG thread becomes the 3D thread: on desktop the two read as on
 - **Arrival:** the plied gold thread arrives from the upper right, where the 3D thread leaves the Kuala Lumpur journey, and runs back along the top of the memories. Over each memory one ply leaves it and drops to that memory's knot (Kuala Lumpur first, then Perak, then Penang), so the single cord resolves into three strands: the opening reversed, without repeating its shape.
 - **Close:** below the memories the three strands gather again into the closing knot above the tagline (since Phase 6I.5 joined to the tagline by a fine gold line, §11). The closing knot is filled (a gold centre inside the outlined diamond), where the memory knots are open: the journey tied off. It is drawn in CSS, so it keeps its shape while the drawing stretches.
 - **Drawing:** each part has two static drawings, and CSS shows one. The row drawing (1200 × 120 user units) stretches across the triptych (`preserveAspectRatio="none"`, non-scaling strokes), and its drops line up with the columns because the column gap (`MEMORY_GAP`, 4%) is shared with the layout. In the stacked and row layouts the column drawing sweeps the thread down to the left edge, where it becomes the gold rule running past the memories, and the close sweeps that rule back to the centre knot. Plies are a step heavier than the opening's (a 10px underlay at 16%, then 2.2px, 1.8px at 90% and 1.5px at 80%), so the cord still reads as twisted at phone width.
-- Both motifs are purely decorative: `aria-hidden`, not focusable, with no text, and ordinary SVG, so they show with or without WebGL. Nothing animates.
+- Both motifs are purely decorative: `aria-hidden`, not focusable, with no text, and ordinary SVG, so they show with or without WebGL. Nothing animates. _(Phase 8B.1: where scroll-driven animations are supported and motion is allowed, the reader's scroll now reveals them and ties the closing knot, §10.10; their static drawing is the fallback.)_
 
 ### 10.5 Memory layouts and photography
 
@@ -702,6 +704,34 @@ The colophon closes the epilogue as a quiet editorial research archive: quieter 
   - Once faded it is also `visibility: hidden`, so it leaves the Tab order. The header's chapter links remain, and a rail that already holds focus stays as it is.
   - It changes opacity only, so it also applies under reduced motion. The rail is unchanged in every story section, and the bottom chapter bar below 64rem is unaffected.
   - Without support (currently Firefox), the rail stays visible.
+
+### 10.10 Cinematic opening and closing (approved, Phase 8B.1)
+
+Concept: "The Living Thread — From Three Places to One Story". A refinement of §10.2–§10.4, not a redesign: the same wordmark, artwork, motifs, palette and composition. Values live in `layout.css` (the "opening sequence" block and the epilogue's scroll-driven block); `navigateInstantly()` is in `src/lib/hashNavigation.ts`.
+
+- **Opening sequence (Direction A2), replacing the corresponding §10.2.1 rows:**
+
+  | Starts               | Element                          | Motion                                                                                    | Duration, easing      |
+  | -------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- | --------------------- |
+  | 300 / 450 / 600ms    | Penang, Perak, Kuala Lumpur      | Each name rises 0.25rem in briefly lit `--thread-gold-bright`, settling to its own colour | 520ms, silk           |
+  | 300 / 450 / 600ms    | Each name's strand               | Draws down from its name (stroke dash), with it                                           | 440ms, `--ease-weave` |
+  | 1000ms               | Knot and the gold full stop      | Fade, scale from 0.4, once all three strands have arrived                                 | `--dur-base`, silk    |
+  | 1030 / 1040 / 1050ms | Core and the three plies         | Draw out of the knot towards the 3D thread; the braid ends at about 1.51s                 | 460ms, silk           |
+  | 1900ms               | Glint                            | Unchanged; the sequence still ends at 2.7s                                                | 800ms                 |
+  | 2200ms               | Lead line in the call to explore | Draws in from the left (`scale` x)                                                        | 500ms, silk           |
+  - _Destination stagger:_ each name's order sets its delay (`--place` on `.hero__place`, `calc(300ms + n × 150ms)`). The names stay plain text with the same screen-reader separators.
+  - _Braid continuity:_ the braid must reach the joining point by the time the 3D thread draws on (`opening.ts`: 1.35s, unchanged). With a 560ms braid starting at 1040ms it fell 40–60px short at 1440 for under 100ms, so it draws in 460ms from 1030ms. Any future retiming must keep this relationship or retime the 3D opening with it.
+  - _Unchanged:_ the wordmark, tagline and volume timings, the 2.7s length, the 3D draw-on and glint (to about 4.3s on desktop), the once-per-visit rule (`openingSequence.ts`: only on arrival at the opening with motion allowed; never replayed, including after "Return to the Beginning"), the call to explore usable from the first frame, and every reduced-motion, deep-link and no-animation fallback (§10.2.1).
+
+- **Call-to-action lead line:** a short gold line (1.25rem, `--line-hairline`, `--thread-gold`) before the label inside "Explore the Stories", so the thread leads to the way in. Decorative (`::before`, no content), static at rest; it adds about 32px to the button's width and does not change its accessible name or the hover underline.
+- **Typographic hero (decision):** the opening keeps no photographs. Photographic previews on the destination names (Phase 8B.0 Directions B and C) were rejected: they covered the knot and braid, and at 390px the call to explore, were too small to show a place, required a dense credit, and spent the epilogue's photographs before the journey.
+- **Closing convergence (E1):** the reader's scroll reveals the existing Woven Memory drawings and the CSS closing knot; shapes, positions and page length are unchanged (§10.4).
+  - _Arrival:_ on the wide triptych (from 72rem) the cord unrolls right to left across the memories as they rise (`clip-path`, on the `--memories` timeline that also yields the 3D thread). In the stacked and row layouts the arrival stays drawn: it leads into the static rule beside the memories, and a partly drawn arrival would float above that rule.
+  - _Close:_ at every width the strands draw down (`clip-path`, on the `--closing` view timeline of `.epilogue__close`); the knot appears and its gold centre fills (it is tied) as they arrive, near the middle of the screen (a little lower on phones); then the closing line descends to the tagline. The tagline never animates.
+  - _Attachment and reversal:_ the knot is placed by the layout and only scales about its own centre, so it never moves; the strand ends meet its centre exactly (0px at 1440, 1024, 390 and 320). The state is a function of the scroll position alone: scrolling back retracts it to identical states.
+  - _Static fallback (required):_ without scroll-driven animations (capability detection, `@supports (animation-timeline: view())`), under reduced motion (the system preference unless the reader chose full motion, or the site's toggle) and in print, the closing is complete and static, exactly as in §10.4. Clips rather than dash offsets, because the strokes are non-scaling in a stretched SVG.
+- **Closing line to the way back:** a thin gold line (`--line-thread`, fading in from the tagline) runs down into "Return to the Beginning". Static and decorative; no new text or section.
+- **Instant return:** "Return to the Beginning" calls `navigateInstantly()` before the existing `focusTarget('hero')`: `scroll-behavior: auto` on `<html>` for that one navigation, restored on `hashchange` (or after 250ms). The link stays a plain `#hero` fragment link, so the hash, the history entry (Back returns to the epilogue) and focus (the opening) are unchanged. It lands on the settled opening with no flight back through the chapters and no chapter palette on the way, and the opening does not replay. Other in-page links keep the page's smooth scrolling.
 
 ## 11. Premium composition (approved, Phase 6I.5)
 
