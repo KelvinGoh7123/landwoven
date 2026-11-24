@@ -128,11 +128,14 @@ describe('compatibility journey (one station per chapter)', () => {
     }
   });
 
-  it('changes only Penang and Kuala Lumpur when travelling (Phases 7B, 7C)', () => {
+  it('changes only Penang, Perak after its arrival and Kuala Lumpur when travelling (Phases 7B–7D)', () => {
     const plain = withoutStations(cameraPoses);
-    // Up to Penang's arrival, from Perak's middle to Kuala Lumpur's arrival, and from the
-    // epilogue's start on, the journey is the approved one.
-    for (const p of grid.filter((g) => g <= 1.5 || (g >= 2.5 && g <= 3.5) || g >= 4)) {
+    // Up to Penang's arrival, from Perak's start to its arrival (its middle), from Kuala
+    // Lumpur's start to its arrival, and from the epilogue's start on, the journey is the
+    // approved one.
+    const approved = (g: number) =>
+      g <= 1.5 || (g >= 2 && g <= 2.5) || (g >= 3 && g <= 3.5) || g >= 4;
+    for (const p of grid.filter(approved)) {
       // Same pose and fade; only the internal segment key counts Penang's extra keyframes.
       const unkeyed = ({ position, target, fade }: ReturnType<typeof sampleCamera>) => ({
         position,
@@ -147,6 +150,7 @@ describe('compatibility journey (one station per chapter)', () => {
     expect(milestoneElements(cameraPoses)).toEqual([
       'penang-passage@0.7',
       'penang-features-heading',
+      'perak-passage@0.75',
       'kuala-lumpur-passage@0.7',
       'kuala-lumpur-features-heading',
     ]);

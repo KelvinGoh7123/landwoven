@@ -6,10 +6,10 @@
  *
  * - ridge (the granite ranges and foothills under forest): broad canopy tones, a
  *   gentle hue breakup, darker steep and recessed slopes;
- * - tower (the limestone hills): pale grey to warm mineral variation, darker recessed
- *   pockets, a ragged line where the forest gives way to bare rock, and darker faces
- *   turned downwards; on Standard and High also vertical erosion runnels and fractures,
- *   on High a fine pitting;
+ * - tower (the limestone hills): grey to warm mineral variation, darker recessed
+ *   pockets, a ragged line where the forest gives way to bare rock, broken bedding seams
+ *   (Phase 7D) and darker faces turned downwards; on Standard and High also vertical
+ *   erosion runnels, on High a fine pitting;
  * - river: its pale centre (a sheen) and darker banks come from the vertex colours (see
  *   landscape.ts); on Standard and High a slow tonal change along its course.
  *
@@ -104,6 +104,19 @@ float pkNoise(vec3 x) {
 // alias (footprint: world units per pixel).
 float pkDetail(float frequency, float footprint) {
   return 1.0 - smoothstep(0.12, 0.3, footprint * frequency);
+}
+// Forest canopy: broad tonal patches and a gentle hue breakup (all tiers), then crowns.
+// Evaluated only on the surfaces that show forest (ranges and towers; Phase 7D), so the
+// valley floor and the river, which cover much of the screen, skip its noise.
+vec3 pkCanopy(vec3 p, float footprint) {
+  float canopy = mix(1.0 - ${glsl(S.canopyBroad)}, 1.0 + ${glsl(S.canopyBroad)}, pkNoise(p * 0.45 + 1.3));
+#if PERAK_DETAIL >= 2
+  canopy *= mix(1.0, 0.86 + 0.28 * pkNoise(p * 3.0 + 4.1), pkDetail(3.0, footprint));
+#endif
+#if PERAK_DETAIL >= 3
+  canopy *= mix(1.0, 0.94 + 0.12 * pkNoise(p * 9.0 + 2.7), pkDetail(9.0, footprint));
+#endif
+  return canopy * mix(vec3(1.0), PK_CANOPY_TINT, pkNoise(p * 0.22 + 8.5));
 }`;
 
 const fragmentBody = /* glsl */ `#include <color_fragment>
@@ -114,23 +127,13 @@ float pkFootprint = length(fwidth(pkP));
 float pkForest = pkKind < 0.5 ? 1.0 : 0.0;
 float pkBare = 0.0;
 {
-  // Canopy: broad tonal patches and a gentle hue breakup (all tiers), then crowns.
-  float canopy = mix(1.0 - ${glsl(S.canopyBroad)}, 1.0 + ${glsl(S.canopyBroad)}, pkNoise(pkP * 0.45 + 1.3));
-#if PERAK_DETAIL >= 2
-  canopy *= mix(1.0, 0.86 + 0.28 * pkNoise(pkP * 3.0 + 4.1), pkDetail(3.0, pkFootprint));
-#endif
-#if PERAK_DETAIL >= 3
-  canopy *= mix(1.0, 0.94 + 0.12 * pkNoise(pkP * 9.0 + 2.7), pkDetail(9.0, pkFootprint));
-#endif
-  vec3 canopyHue = mix(vec3(1.0), PK_CANOPY_TINT, pkNoise(pkP * 0.22 + 8.5));
-
   if (pkKind < 0.5) {
-    diffuseColor.rgb *= canopy * canopyHue;
+    diffuseColor.rgb *= pkCanopy(pkP, pkFootprint);
   } else if (pkKind < 1.5) {
     // Limestone tower. A ragged line where the forest gives way to bare rock.
     float exposure = vPkSurface.y;
     float ragged = (pkNoise(pkP * vec3(5.0, 2.5, 5.0)) - 0.5) * 3.6 * exposure * (1.0 - exposure);
-    pkBare = smoothstep(0.38, 0.62, exposure + ragged);
+    pkBare = smoothstep(0.44, 0.56, exposure + ragged);
     // Vegetation hanging down the walls in vertical streaks (Phase 6I.3), so no cliff
     // reads as one uniform pale face.
     float streak = pkNoise(vec3(pkP.x * 9.0, pkP.y * 0.6, pkP.z * 9.0) + 2.0);
@@ -138,24 +141,35 @@ float pkBare = 0.0;
 
     pkForest = 1.0 - pkBare;
     // Pale grey to warm mineral variation, and darker recessed pockets.
-    vec3 rock = PK_ROCK * mix(PK_GREY_TINT, PK_WARM_TINT, pkNoise(pkP * 1.1 + 3.7));
-    float pocket = smoothstep(0.58, 0.82, pkNoise(pkP * vec3(2.4, 1.3, 2.4) + 11.0));
+    float mineral = pkNoise(pkP * 1.1 + 3.7);
+    vec3 rock = PK_ROCK * mix(PK_GREY_TINT, PK_WARM_TINT, mineral);
+    float pocket = smoothstep(0.5, 0.8, pkNoise(pkP * vec3(2.4, 1.3, 2.4) + 11.0));
     rock = mix(rock, PK_SHADE, pocket * ${glsl(S.pocketDepth)});
-    // Shadowed erosion channels along the edges of the streaks (from the same noise).
-    float channel = smoothstep(0.4, 0.5, streak) * (1.0 - smoothstep(0.5, 0.58, streak));
+    // Shadowed, weathered rock beside the hanging forest streaks (from the same noise): a
+    // broad band rising towards each streak (Phase 7D.1B), not a thin line along the
+    // noise's contour, which drew wood-grain loops on the cliffs.
+    float channel = smoothstep(0.38, 0.52, streak);
     rock = mix(rock, PK_SHADE, channel * ${glsl(S.channels)});
+    // Bedding (Phase 7D): shadowed seams between the limestone beds, gently dipping with
+    // the broad mineral variation, each bed's seam of its own strength (some barely
+    // there) and broken where forest streaks or channels cross them, so they read as
+    // layered rock rather than ruled lines. It reuses the values above and one hash (no
+    // noise lookup), and replaces the thin fractures (a noise on standard and high).
+    float bedLine = (pkP.y - PK_GROUND) * ${glsl(S.strata)} + mineral * 0.9;
+    float bed = fract(bedLine);
+    float seam = (1.0 - smoothstep(0.0, 0.2, bed))
+      * smoothstep(0.2, 0.8, pkHash(vec3(floor(bedLine), floor(pkP.x * 0.7), floor(pkP.z * 0.7))));
+    seam *= smoothstep(0.25, 0.45, streak) * (1.0 - channel) * pkDetail(${glsl(S.strata)}, pkFootprint);
+    rock = mix(rock, PK_SHADE, seam * ${glsl(S.strataDepth)});
 #if PERAK_DETAIL >= 2
-    // Vertical erosion runnels (stretched up the walls) and thin fractures.
+    // Vertical erosion runnels (stretched up the walls).
     float runnel = pkNoise(vec3(pkP.x * 8.0, pkP.y * 0.7, pkP.z * 8.0));
     rock *= 1.0 - ${glsl(S.runnels)} * smoothstep(0.5, 0.85, runnel) * pkDetail(8.0, pkFootprint);
-    float fracture = abs(pkNoise(vec3(pkP.x * 4.5, pkP.y * 1.2, pkP.z * 4.5) + 5.0) - 0.5);
-    rock = mix(rock, PK_SHADE,
-      (1.0 - smoothstep(0.0, 0.045, fracture)) * ${glsl(S.fractures)} * pkDetail(20.0, pkFootprint));
 #endif
 #if PERAK_DETAIL >= 3
     rock *= mix(1.0, 0.93 + 0.14 * pkNoise(pkP * 22.0), pkDetail(22.0, pkFootprint));
 #endif
-    diffuseColor.rgb = mix(PK_FOREST * canopy * canopyHue, rock, pkBare);
+    diffuseColor.rgb = mix(PK_FOREST * pkCanopy(pkP, pkFootprint), rock, pkBare);
   } else if (pkKind > 2.5) {
     // Valley floor (Phase 6I.3): its tones come from the vertex colours; one broad,
     // gentle variation only, because it covers much of the screen.
@@ -176,6 +190,11 @@ const normalBody = /* glsl */ `#include <normal_fragment_maps>
   float upness = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
   diffuseColor.rgb *= mix(1.0, mix(${glsl(S.slopeShade)}, 1.04, smoothstep(0.15, 0.85, upness)), pkForest);
   diffuseColor.rgb *= mix(1.0, mix(${glsl(S.overhangShade)}, 1.0, smoothstep(-0.5, 0.15, upness)), pkBare);
+  // Phase 7D.1B: each flat rock face takes its own tone from its orientation (one hash of
+  // the quantised world normal, no noise), so a cliff reads as broken, fractured faces
+  // rather than one smooth pale sheet. Constant across a face, so it never shimmers.
+  vec3 pkFace = floor(normalize((vec4(normal, 0.0) * viewMatrix).xyz) * 4.0 + 0.5);
+  diffuseColor.rgb *= mix(1.0, ${glsl(1 - S.faceVariation)} + ${glsl(2 * S.faceVariation)} * pkHash(pkFace + 0.37), pkBare);
 }`;
 
 // Atmosphere: a grade on the lit colour (see the header).

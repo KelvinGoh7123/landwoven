@@ -55,8 +55,10 @@ export interface ChapterContent {
    * Phase 7B: a text-free camera passage after the opening plate (`#<chapter>-passage`,
    * layout.css `.chapter-passage`). It has height only while the camera travels, so
    * reduced motion, the low tier and the no-WebGL fallback add no scroll.
+   * Phase 7D.1B: `{ before }` places a shorter landscape reveal among the beats instead,
+   * just before the beat with that id (`.chapter-passage--reveal`).
    */
-  passage?: boolean;
+  passage?: boolean | { before: string };
 }
 
 export const PROVISIONAL_NOTE =
@@ -139,6 +141,9 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
    * Beat 03 is marked as lying beyond the landscape shown in the scene.
    */
   perak: {
+    // Phase 7D.1B: a short, text-free landscape reveal before Beat 03, while the camera
+    // comes down to the valley floor (content/cameraPath.ts, PERAK_STATIONS).
+    passage: { before: 'perak-caves' },
     features: { intro: PERAK_DISCOVERY_INTRO, items: perakDiscoveries },
     plate: { photo: perakGuaKajang, after: 'perak-caves' },
     lede: [

@@ -142,18 +142,25 @@ function ridge(builder: Builder, spec: RidgeSpec, detail: Detail) {
  * summits and saddles, its highest point off-centre, with ragged treelines. Same rings and sides as before,
  * so the karst form adds no vertices.
  */
-function tower(builder: Builder, spec: TowerSpec, detail: Detail) {
+function tower(builder: Builder, form: TowerSpec, detail: Detail) {
   const { towerSides: sides, towerRings: rings } = detail;
   const rock = tone(L.limestone);
   const forest = tone(L.forest);
   const colour = new Color();
   const first = builder.positions.length / 3;
-  // Share of the height where the walls turn into the crown.
-  const wallTop = spec.wallTop ?? 0.74;
-  const taper = spec.taper ?? 0.06;
   const K = L.karst;
+  // Phase 7D: taller, slimmer towers with higher, straighter walls, the same rings and
+  // sides (so the same vertices), each scaled by its own share of the rise.
+  const spec = {
+    ...form,
+    height: form.height * (1 + (K.rise - 1) * (form.rise ?? 1)),
+    radius: form.radius * K.slender,
+  };
+  // Share of the height where the walls turn into the crown.
+  const wallTop = Math.max(spec.wallTop ?? 0.74, K.walls);
+  const taper = spec.taper ?? 0.06;
   const flare = (spec.flare ?? 0.3) * K.skirt;
-  const ledges = spec.ledges ?? 0.05;
+  const ledges = (spec.ledges ?? 0.05) + K.ledges;
   const crown = (spec.crown ?? 0.15) * K.crown;
   const irregular = spec.irregular ?? 0.12;
   const [peakX, peakZ] = spec.peak ?? [0, 0];

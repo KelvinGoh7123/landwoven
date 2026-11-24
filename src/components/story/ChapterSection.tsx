@@ -42,7 +42,7 @@ export function ChapterSection({
         />
       ) : null}
 
-      {content.passage ? (
+      {content.passage === true ? (
         // Text-free scroll for the camera's passage (Phase 7B); empty, so hidden from AT.
         <div id={`${chapter.id}-passage`} className="chapter-passage" aria-hidden="true" />
       ) : null}
@@ -58,6 +58,15 @@ export function ChapterSection({
       <div className="chapter-section__beats">
         {content.beats.map((beat) => (
           <Fragment key={beat.id}>
+            {typeof content.passage === 'object' && content.passage.before === beat.id ? (
+              // A shorter landscape reveal among the beats (Phase 7D.1B); empty, so hidden
+              // from AT.
+              <div
+                id={`${chapter.id}-passage`}
+                className="chapter-passage chapter-passage--reveal"
+                aria-hidden="true"
+              />
+            ) : null}
             <Beat beat={beat} />
             {plate?.after === beat.id ? (
               <DocumentaryPlate photo={plate.photo} className="plate--beside" />

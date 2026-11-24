@@ -149,7 +149,9 @@ export const PERAK_ATMOSPHERE = {
     key: [0.72, 0.5, 0.18],
     keyMain: { token: 'pk-shaft', amount: 0.35, gain: 1.02 },
     fillMain: { token: 'pk-jade', amount: 0.75, gain: 0.62 },
-    keySelected: { token: 'pk-shaft', amount: 0.35, gain: 1.36 },
+    // Bare limestone keeps a stronger key, restrained in Phase 7D (from 1.36): brighter
+    // read as pale, waxy patches.
+    keySelected: { token: 'pk-shaft', amount: 0.35, gain: 1.12 },
     fillSelected: { token: 'pk-jade', amount: 0.5, gain: 0.52 },
     rim: { token: 'pk-shaft', amount: 0.5, gain: 0.1 },
     fog: { token: 'pk-jade', toward: 'pk-cave', amount: 0.3 },

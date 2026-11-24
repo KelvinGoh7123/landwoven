@@ -74,7 +74,7 @@ export interface QualitySettings {
    *   per world unit, and across each ridge from foot to foot.
    * - towerSides / towerRings: facets around each limestone tower, and rings up it.
    * - surfaceDetail: layers of procedural surface detail (1 broad mineral and canopy
-   *   variation; 2 adds erosion runnels, fractures and canopy crowns; 3 adds fine rock
+   *   variation; 2 adds erosion runnels and canopy crowns; 3 adds fine rock
    *   pitting and a finer canopy layer). Shader cost only, no geometry.
    */
   perak: {

@@ -1040,6 +1040,31 @@
     }
   }
 
+  /*
+   * Phase 7D.1B: Perak's shorter landscape reveal, among the beats (a grid). Out of the
+   * grid entirely while the camera does not travel, so it adds neither height nor a row
+   * gap; while it travels it spans the grid and cancels the row gap it adds, so the page
+   * grows by exactly its height (the camera timeline's assumption, cameraTimeline.ts).
+   */
+  .chapter-passage--reveal {
+    display: none;
+  }
+
+  :root[data-camera-travel] .chapter-passage--reveal {
+    display: block;
+    grid-column: 1 / -1;
+    margin-block-start: calc(-1 * var(--space-section));
+    block-size: 50svh;
+    block-size: round(50svh, 1px);
+  }
+
+  @media (width < 64rem) {
+    :root[data-camera-travel] .chapter-passage--reveal {
+      block-size: 40svh;
+      block-size: round(40svh, 1px);
+    }
+  }
+
   .chapter-section__opening {
     display: grid;
     align-content: center;

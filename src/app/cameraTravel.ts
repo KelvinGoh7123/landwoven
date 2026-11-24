@@ -22,7 +22,10 @@ function blockAtReadingLine(doc: Document): Element | null {
   const line = (doc.defaultView?.innerHeight ?? 0) / 2;
   let nearest: Element | null = null;
   let best = Infinity;
-  for (const block of doc.querySelectorAll('main section > *')) {
+  // A chapter's beats count one by one (Phase 7D.1B: a passage can sit among them).
+  for (const block of doc.querySelectorAll(
+    'main section > :not(.chapter-section__beats), main .chapter-section__beats > *',
+  )) {
     if (block.classList.contains('chapter-passage')) continue;
     const { top, bottom } = block.getBoundingClientRect();
     const distance = line < top ? top - line : line > bottom ? line - bottom : 0;

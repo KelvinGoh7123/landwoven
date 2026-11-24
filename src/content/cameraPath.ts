@@ -52,8 +52,8 @@ export type CameraMilestone = 'middle' | { element: string; fallback: number; of
 
 /**
  * An additional held viewpoint within a chapter (Phase 7A foundation for the Extended
- * Thread Route). Used by Penang (Phase 7B, `PENANG_STATIONS`) and Kuala Lumpur (Phase 7C,
- * `KL_STATIONS`).
+ * Thread Route). Used by Penang (Phase 7B, `PENANG_STATIONS`), Kuala Lumpur (Phase 7C,
+ * `KL_STATIONS`) and Perak (Phase 7D, `PERAK_STATIONS`).
  */
 export interface CameraStation extends CameraWaypoint {
   milestone: CameraMilestone;
@@ -372,6 +372,42 @@ const KL_STATIONS: readonly CameraStation[] = [
 ];
 
 /**
+ * Perak's geological-scale viewpoint (Phase 7D proof of concept, State B). After the
+ * unchanged arrival (the primary pose, State A, held as on main, where Beats 01 and 02
+ * are read on wide screens), the camera comes down to under a unit above the valley
+ * floor on the thread's side of the valley and looks along it rather than down onto it:
+ * the limestone towers rise above the eye line in several depth layers, with the ranges
+ * behind them and the thread and the Perak knot running down the valley on the right.
+ * It faces the lit sides of the towers. The primary pose is already held at the Beats
+ * 01/02 row on wide screens (holding it earlier would change the arrival's timing), so B
+ * is reached in a short, text-free landscape reveal between Beat 02 and Beat 03
+ * (`#perak-passage`, Phase 7D.1B; half a screen, 0.4 on phones, and only while the
+ * camera travels), held towards its end, so the low view is established before Beat 03
+ * and its photograph arrive. It keeps clear of every tower and of the ground
+ * (perakJourney.test.ts).
+ * - Exit: from B the camera rejoins the arrival's original flight to Kuala Lumpur
+ *   (`rejoin`), exactly on it from Kuala Lumpur's start: the handover's fades, Kuala
+ *   Lumpur's arrival and deep links are unchanged.
+ * - Not a reduced-motion still: reduced motion keeps the arrival composition.
+ * Portrait screens look a little higher and up the valley (`portrait`): at eye level a
+ * phone's tall view would be mostly floor, and the text covers its lower half.
+ */
+const PERAK_STATIONS: readonly CameraStation[] = [
+  {
+    milestone: { element: 'perak-passage', offset: 0.75, fallback: 0.64 },
+    position: [5.5, -1.4, -16.5],
+    target: [-5, -1.6, -32],
+    fade: [0.8, 1.6, 14, 22],
+    portrait: {
+      position: [2.5, -0.8, -17],
+      target: [-2.5, -0.9, -28],
+      fade: [0.8, 1.6, 14, 22],
+    },
+    rejoin: true,
+  },
+];
+
+/**
  * Poses in section order. Every pose is a three-quarter view from the +x side, so the
  * thread runs diagonally through the right half of the frame and recedes up and to the
  * right, away from the left-hand text column. Small changes in yaw and pitch give each
@@ -387,7 +423,10 @@ export const cameraPoses: readonly CameraPose[] = [
     ...orbit('penang', threadPoint(KNOT_DEPTHS.penang), { distance: 5.5, pitch: 0.42, yaw: 0.85 }),
     stations: PENANG_STATIONS,
   },
-  orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 5.5, pitch: 0.5, yaw: 1.05 }),
+  {
+    ...orbit('perak', threadPoint(KNOT_DEPTHS.perak), { distance: 5.5, pitch: 0.5, yaw: 1.05 }),
+    stations: PERAK_STATIONS,
+  },
   {
     ...KL_POSE,
     via: KL_DEPARTURE,
