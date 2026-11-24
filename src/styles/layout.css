@@ -484,11 +484,69 @@
    */
   @supports (animation-timeline: view()) {
     :root {
-      timeline-scope: --memories;
+      timeline-scope: --memories, --closing;
     }
 
     .epilogue__memories {
       view-timeline: --memories block;
+    }
+
+    .epilogue__close {
+      view-timeline: --closing block;
+    }
+
+    /*
+     * The convergence (Phase 8B.1): the reader's own scroll draws the epilogue's thread, so
+     * the three strands become one as they are read, and undo as the reader scrolls back.
+     * Shapes, positions and page length are unchanged; only clips, the closing knot's
+     * scale and fill, and the closing line's length follow the scroll.
+     * - Triptych (wide screens): the cord unrolls from the upper right across the memories
+     *   as they rise, on the same timeline as the 3D thread's yield (above), so the thread
+     *   is handed on. Where the memories are stacked or in rows, the arrival leads into the
+     *   static rule beside them, so it stays drawn (a partly drawn arrival would float
+     *   above the rule).
+     * - Close: the three strands draw down to the closing knot, which appears and is tied
+     *   (its gold centre fills) as they reach it, near the middle of the screen; then the
+     *   fine line descends to the tagline. The tagline itself never animates.
+     * Clips, not dash offsets: the strokes are non-scaling in a stretched SVG, where
+     * normalised dash lengths would not follow the drawn length.
+     * Without scroll-driven animations, under reduced motion and in print, the closing is
+     * complete and static.
+     */
+    @media screen {
+      :root:not([data-motion='reduced']) .woven-memory--arrive.woven-memory--row {
+        animation: closing-unroll linear both;
+        animation-timeline: --memories;
+        animation-range: entry 0% entry 55%;
+      }
+
+      :root:not([data-motion='reduced']) .woven-memory--close {
+        animation: closing-draw linear both;
+        animation-timeline: --closing;
+        animation-range: entry 10% cover 48%;
+      }
+
+      :root:not([data-motion='reduced']) .epilogue__close::after {
+        animation: closing-tie linear both;
+        animation-timeline: --closing;
+        animation-range: cover 42% cover 52%;
+      }
+
+      :root:not([data-motion='reduced']) .epilogue__close::before {
+        transform-origin: top center;
+        animation: closing-drop linear both;
+        animation-timeline: --closing;
+        animation-range: cover 50% cover 66%;
+      }
+    }
+
+    /* Reduced motion from the system (unless the reader chose full motion): complete. */
+    @media (prefers-reduced-motion: reduce) {
+      :root:not([data-motion='full']) :is(.woven-memory--arrive, .woven-memory--close),
+      :root:not([data-motion='full']) .epilogue__close::before,
+      :root:not([data-motion='full']) .epilogue__close::after {
+        animation: none !important;
+      }
     }
 
     @media (width >= 64rem) {
@@ -502,6 +560,55 @@
         animation-timeline: --memories;
         animation-range: cover 10vh cover 40vh;
       }
+    }
+  }
+
+  @keyframes closing-unroll {
+    from {
+      clip-path: inset(-20% -20% -20% 100%);
+    }
+    to {
+      clip-path: inset(-20%);
+    }
+  }
+
+  @keyframes closing-draw {
+    from {
+      clip-path: inset(-20% -20% 100% -20%);
+    }
+    to {
+      clip-path: inset(-20%);
+    }
+  }
+
+  /* The closing knot appears, then is tied: its gold centre fills (as drawn at rest). */
+  @keyframes closing-tie {
+    0% {
+      opacity: 0;
+      scale: 0.4;
+      box-shadow:
+        inset 0 0 0 0.1875rem var(--chapter-bg),
+        inset 0 0 0 0 var(--thread-gold);
+    }
+    45% {
+      opacity: 1;
+      scale: 1;
+      box-shadow:
+        inset 0 0 0 0.1875rem var(--chapter-bg),
+        inset 0 0 0 0 var(--thread-gold);
+    }
+    100% {
+      opacity: 1;
+      scale: 1;
+      box-shadow:
+        inset 0 0 0 0.1875rem var(--chapter-bg),
+        inset 0 0 0 var(--close-knot) var(--thread-gold);
+    }
+  }
+
+  @keyframes closing-drop {
+    from {
+      scale: 1 0;
     }
   }
 
@@ -787,6 +894,20 @@
     text-decoration: none;
   }
 
+  /*
+   * The lead line (Phase 8B.1): a short gold thread inside the call to explore, before its
+   * label, so the opening's thread leads to the way in. Decorative (no content), static at
+   * rest; it draws in once at the end of the opening sequence.
+   */
+  .hero__begin::before {
+    content: '';
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: var(--line-hairline);
+    background-color: var(--thread-gold);
+    transform-origin: left center;
+  }
+
   .hero__lede {
     max-inline-size: 46ch;
     margin-block-start: var(--space-7);
@@ -812,13 +933,17 @@
    *
    *   0ms    wordmark: a soft left-to-right unveil and a slight rise (900ms)
    *   160ms  tagline, then volume at 280ms: fade and 10px rise (800ms)
-   *   300ms  destination names fade in (600ms)
-   *   300ms  the three strands draw down from their names, 60ms apart (700ms)
+   *   300ms  the three places, one at a time (Phase 8B.1): Penang, Perak, then Kuala
+   *          Lumpur, 150ms apart. Each name rises in briefly lit gold and settles to the
+   *          text colour (520ms) as its strand draws down from it (440ms, ~740-1040ms)
    *   560ms  call to explore: fade and 6px rise (700ms); usable from the first frame
-   *   880ms  the knot gathers the strands (400ms)
-   *   920ms  the three plies draw out of the knot towards the 3D thread, 40ms apart (560ms)
-   *   880ms  the wordmark's gold full stop lands with the knot (400ms)
+   *   1000ms the knot gathers the strands (400ms), once all three have arrived
+   *   1030ms the three plies draw out of the knot towards the 3D thread, 10ms apart
+   *          (460ms, ending ~1.51s): a little quicker than before, so the braid still
+   *          reaches the joining point as the 3D thread starts to draw on (1350ms)
+   *   1000ms the wordmark's gold full stop lands with the knot (400ms)
    *   1900ms one glint runs along the woven thread (800ms); the last animation
+   *   2200ms a short gold lead line draws into the call to explore (500ms)
    *   On wide screens the 3D thread draws on from the joining point (1350–2650ms) and
    *   carries the glint on (2650–4300ms): threadOpening.ts, content/opening.ts.
    *
@@ -847,8 +972,11 @@
     animation-delay: 280ms;
   }
 
-  .hero[data-opening='play'] .hero__route {
-    animation: opening-fade 600ms var(--opening-silk) 300ms backwards;
+  /* One place after another (Phase 8B.1): each name, then its strand. */
+  .hero[data-opening='play'] .hero__place {
+    --place-at: calc(300ms + var(--place, 0) * 150ms);
+    display: inline-block;
+    animation: opening-place 520ms var(--opening-silk) var(--place-at) backwards;
   }
 
   .hero[data-opening='play'] .first-thread path {
@@ -856,33 +984,33 @@
   }
 
   .hero[data-opening='play'] .first-thread__strands path {
-    animation: opening-draw 700ms var(--ease-weave) 300ms backwards;
+    animation: opening-draw 440ms var(--ease-weave) 300ms backwards;
   }
 
   .hero[data-opening='play'] .first-thread__strands path:nth-child(2) {
-    animation-delay: 360ms;
+    animation-delay: 450ms;
   }
 
   .hero[data-opening='play'] .first-thread__strands path:nth-child(3) {
-    animation-delay: 420ms;
+    animation-delay: 600ms;
   }
 
   .hero[data-opening='play'] .first-thread__knot {
     transform-box: fill-box;
     transform-origin: center;
-    animation: opening-knot var(--dur-base) var(--opening-silk) 880ms backwards;
+    animation: opening-knot var(--dur-base) var(--opening-silk) 1000ms backwards;
   }
 
   .hero[data-opening='play'] :is(.first-thread__core, .first-thread__ply--0) {
-    animation: opening-draw 560ms var(--opening-silk) 920ms backwards;
+    animation: opening-draw 460ms var(--opening-silk) 1030ms backwards;
   }
 
   .hero[data-opening='play'] .first-thread__ply--1 {
-    animation: opening-draw 560ms var(--opening-silk) 960ms backwards;
+    animation: opening-draw 460ms var(--opening-silk) 1040ms backwards;
   }
 
   .hero[data-opening='play'] .first-thread__ply--2 {
-    animation: opening-draw 560ms var(--opening-silk) 1000ms backwards;
+    animation: opening-draw 460ms var(--opening-silk) 1050ms backwards;
   }
 
   /*
@@ -898,7 +1026,7 @@
 
   .hero[data-opening='play'] .hero__title .text-thread-gold {
     display: inline-block;
-    animation: opening-knot var(--dur-base) var(--opening-silk) 880ms backwards;
+    animation: opening-knot var(--dur-base) var(--opening-silk) 1000ms backwards;
   }
 
   /*
@@ -913,6 +1041,11 @@
 
   .hero[data-opening='play'] .hero__begin {
     animation: opening-rise-small 700ms var(--opening-silk) 560ms backwards;
+  }
+
+  /* The lead line (Phase 8B.1) draws in as the glint runs; static once the opening ends. */
+  .hero[data-opening='play'] .hero__begin::before {
+    animation: opening-lead 500ms var(--opening-silk) 2200ms backwards;
   }
 
   /*
@@ -965,9 +1098,21 @@
     }
   }
 
-  @keyframes opening-fade {
+  @keyframes opening-place {
     from {
       opacity: 0;
+      translate: 0 0.25rem;
+      color: var(--thread-gold-bright);
+    }
+    40% {
+      opacity: 1;
+      color: var(--thread-gold-bright);
+    }
+  }
+
+  @keyframes opening-lead {
+    from {
+      scale: 0 1;
     }
   }
 
@@ -2353,7 +2498,24 @@
   }
 
   .epilogue__return {
+    position: relative;
     margin-block: var(--space-7) clamp(6rem, 28svh, 16rem);
+  }
+
+  /*
+   * The way back on the thread (Phase 8B.1): beneath the tagline the fine gold line
+   * resumes and runs down into "Return to the Beginning", so the journey's last step sits
+   * on the thread. Decorative and static; it fades in from the tagline.
+   */
+  .epilogue__return::before {
+    content: '';
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: calc(50% - var(--line-thread) / 2);
+    inline-size: var(--line-thread);
+    block-size: calc(var(--space-7) - var(--space-2));
+    background: linear-gradient(to bottom, transparent, var(--thread-gold));
+    pointer-events: none;
   }
 
   /*

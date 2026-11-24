@@ -211,10 +211,33 @@ test('Return to the Beginning: hash, focus, palette and history', async ({ page 
   expect(await back.evaluate((el) => getComputedStyle(el).outlineStyle), 'visible focus').not.toBe(
     'none',
   );
+  // Every palette the page passes through on the way back (Phase 8B.1: none of the chapters').
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __palettes: string[] }).__palettes = seen;
+    new MutationObserver(() => {
+      seen.push(
+        document.documentElement.dataset.palette ?? document.documentElement.dataset.chapter ?? '',
+      );
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-palette', 'data-chapter'],
+    });
+  });
   await page.keyboard.press('Enter');
+  // Instant: at the top at once, with no smooth flight back through the chapters.
+  await expect.poll(() => page.evaluate(() => scrollY), { timeout: 400 }).toBe(0);
   await expect(page).toHaveURL(/#hero$/);
   await expect(page.locator('#hero')).toBeFocused();
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'opening');
+  expect(
+    await page.evaluate(() => (window as unknown as { __palettes: string[] }).__palettes),
+  ).not.toContainEqual(expect.stringMatching(/penang|perak|kuala-lumpur/));
+  // The opening does not replay, and the page's own smooth scrolling is back.
+  await expect(page.locator('section.hero')).not.toHaveAttribute('data-opening');
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.scrollBehavior))
+    .toBe('');
   // Back at the top: the wordmark below the header, on the first screen.
   await expect
     .poll(() =>
@@ -312,8 +335,66 @@ test('a #colophon deep link opens at the credits, below the header', async ({ pa
   await expectBelowHeader(page);
 });
 
+/** The closing convergence's state with the close drawing's top at `at` of the viewport. */
+async function closingAt(page: Page, at: number) {
+  return page.evaluate(async (at) => {
+    const visible = (selector: string) =>
+      [...document.querySelectorAll(selector)].find(
+        (el) => getComputedStyle(el).display !== 'none',
+      )!;
+    const close = visible('.woven-memory--close');
+    scrollTo({
+      top: close.getBoundingClientRect().top + scrollY - innerHeight * at,
+      behavior: 'instant',
+    });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const knot = getComputedStyle(document.querySelector('.epilogue__close')!, '::after');
+    return {
+      close: getComputedStyle(close).clipPath,
+      arrive: getComputedStyle(visible('.woven-memory--arrive')).clipPath,
+      knot: knot.opacity,
+      tied: knot.boxShadow,
+    };
+  }, at);
+}
+
+test.describe('1440px: the closing convergence (Phase 8B.1)', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the reader’s scroll draws the strands to the knot, ties it, and undoes it in reverse', async ({
+    page,
+  }) => {
+    test.skip(
+      !(await page.evaluate(() => CSS.supports('animation-timeline: view()'))),
+      'needs scroll-driven animations; elsewhere the closing is static and complete',
+    );
+    await openStory(page, '#epilogue');
+    const before = await closingAt(page, 0.95);
+    expect(before.close).not.toBe('inset(-20%)');
+    expect(before.knot).toBe('0');
+    const tied = await closingAt(page, 0.3);
+    expect(tied.close).toBe('inset(-20%)');
+    expect(tied.arrive).toBe('inset(-20%)');
+    expect(tied.knot).toBe('1');
+    // Reversible and deterministic: scrolling back returns exactly the earlier state.
+    expect(await closingAt(page, 0.95)).toEqual(before);
+    expect(await closingAt(page, 0.3)).toEqual(tied);
+  });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+
+  test('the closing is complete and static at every scroll position', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openStory(page, '#epilogue');
+    for (const at of [0.95, 0.6, 0.3]) {
+      const state = await closingAt(page, at);
+      expect(state.close).toBe('none');
+      expect(state.arrive).toBe('none');
+      expect(state.knot).toBe('1');
+    }
+  });
 
   test('the epilogue is complete, and its palette swaps without a transition', async ({ page }) => {
     await openStory(page, '#kuala-lumpur');

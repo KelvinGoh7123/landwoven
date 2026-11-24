@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { hero } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
@@ -75,7 +75,10 @@ export function Hero() {
               {volume01.chapters.map((chapter, index) => (
                 <Fragment key={chapter.id}>
                   {index > 0 && <span className="sr-only">, </span>}
-                  <span>{chapter.place}</span>
+                  {/* Its order sets its moment in the opening sequence (layout.css). */}
+                  <span className="hero__place" style={{ '--place': index } as CSSProperties}>
+                    {chapter.place}
+                  </span>
                 </Fragment>
               ))}
             </p>

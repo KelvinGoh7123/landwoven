@@ -32,3 +32,25 @@ export function focusTarget(id: string): void {
   const target = document.getElementById(id);
   target?.focus({ preventScroll: true });
 }
+
+/**
+ * Makes the in-page navigation that is about to happen instant (Phase 8B.1). Called from a
+ * fragment link's click handler, before the browser follows the link: the link, its hash,
+ * history entry and focus handling are unchanged; only the scroll skips the smooth
+ * behaviour for this one navigation. Used by "Return to the Beginning", where a smooth
+ * scroll would rush back through every chapter. The page's own behaviour is restored once
+ * the hash has changed (or shortly after, if the hash was already the target's).
+ */
+export function navigateInstantly(): void {
+  const root = document.documentElement;
+  root.style.scrollBehavior = 'auto';
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    window.removeEventListener('hashchange', restore);
+    root.style.removeProperty('scroll-behavior');
+  };
+  window.addEventListener('hashchange', restore);
+  window.setTimeout(restore, 250);
+}

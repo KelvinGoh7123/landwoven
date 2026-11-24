@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties } from 'react';
 import { chapterContent, epilogue, memoryPhotoOf, memoryPlate } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
-import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
+import { focusTarget, hrefFor, navigateInstantly, TOP_ID } from '../../lib/hashNavigation.ts';
 import { Colophon } from './Colophon.tsx';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
 import { MEMORY_SIZES } from './photoSizes.ts';
@@ -84,7 +84,15 @@ export function Epilogue() {
       </div>
 
       <p className="epilogue__tagline">{epilogue.tagline}</p>
-      <a className="epilogue__return" href={hrefFor(TOP_ID)} onClick={() => focusTarget(TOP_ID)}>
+      {/* Instant: a smooth scroll would rush back through every chapter (Phase 8B.1). */}
+      <a
+        className="epilogue__return"
+        href={hrefFor(TOP_ID)}
+        onClick={() => {
+          navigateInstantly();
+          focusTarget(TOP_ID);
+        }}
+      >
         {epilogue.returnCta}
       </a>
 

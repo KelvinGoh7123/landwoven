@@ -257,3 +257,45 @@ test('opening → Penang: header and page background change in step at every fra
   expect(mismatches, 'frames where the header and page backgrounds differ').toEqual([]);
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
 });
+
+test('the three places arrive one after another before the knot gathers them', async ({ page }) => {
+  await openStory(page);
+  await expect(page.locator('section.hero')).toHaveAttribute('data-opening', 'play');
+  const timing = await page.evaluate(() => {
+    const first = (el: Element, pseudo?: string) => {
+      const animation = document
+        .getAnimations()
+        .find(
+          (a) =>
+            (a.effect as KeyframeEffect).target === el &&
+            ((a.effect as KeyframeEffect).pseudoElement ?? undefined) === pseudo,
+        );
+      const t = animation?.effect?.getTiming();
+      return {
+        delay: Math.round(Number(t?.delay ?? NaN)),
+        duration: Math.round(Number(t?.duration ?? NaN)),
+      };
+    };
+    const hero = document.querySelector('section.hero')!;
+    return {
+      places: [...hero.querySelectorAll('.hero__place')].map((el) => ({
+        name: el.textContent,
+        ...first(el),
+      })),
+      strands: [...hero.querySelectorAll('.first-thread__strands path')].map((el) => first(el)),
+      knot: first(hero.querySelector('.first-thread__knot')!),
+      glint: first(hero.querySelector('.first-thread__glint')!),
+      lead: first(hero.querySelector('.hero__begin')!, '::before'),
+    };
+  });
+  // Penang, Perak, then Kuala Lumpur, 150ms apart, each strand with its name.
+  expect(timing.places.map(({ name }) => name)).toEqual(['Penang', 'Perak', 'Kuala Lumpur']);
+  expect(timing.places.map(({ delay }) => delay)).toEqual([300, 450, 600]);
+  expect(timing.strands.map(({ delay }) => delay)).toEqual([300, 450, 600]);
+  // The knot ties them once the last strand has nearly arrived.
+  const last = timing.strands[2]!;
+  expect(timing.knot.delay).toBeGreaterThanOrEqual(last.delay + 0.9 * last.duration);
+  // Still a ~2.7s sequence ending on the glint; the lead line draws within it.
+  expect(timing.glint.delay + timing.glint.duration).toBe(2700);
+  expect(timing.lead.delay + timing.lead.duration).toBeLessThanOrEqual(2700);
+});
