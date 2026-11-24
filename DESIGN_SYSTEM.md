@@ -342,9 +342,11 @@ Each chapter's documentary photograph is shown as an exhibit among its beats (`C
 | Materials        | Matte painted plaster, clay, timber                    | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass                     |
 | Signature motion | Light passage along the façades, tied to scroll (§9.5) | Mist opening, once (§9.5)                                                                            | Nightfall and a river highlight, tied to scroll (§9.5, §9.8) |
 
+> _Superseded in part (Phase 8C.1, §9.10):_ the time-of-day and fog rows below are historical. Settled worlds are now solid and naturally coloured, under a sky with natural horizon air; the editorial chapter colours remain in the upper sky and the interface.
+
 Between chapters, the worlds hand over through the gold thread (§9.2). Since Phase 6I.1 each chapter also has its own light rig, fog, mist and backdrop (§9.3), on top of the per-chapter grades above. Phase 6I.3 refined all three environments and the Kuala Lumpur arrival (§9.4), and Phase 6I.4 added restrained environmental motion (§9.5).
 
-- **Style:** stylised low-poly with soft gradients. Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
+- **Style:** stylised low-poly with soft gradients. _Since Phase 8C.1:_ natural material colours from the environment palette, in solid settled scenes (§9.10). Use flat or MeshStandard materials with baked AO, avoid photoreal textures, and keep silhouettes readable from far away.
 - **Perak limestone (Phase 6):** the limestone towers are the defining feature of the valley.
   - Nine irregular karst forms: a broad, sloping forested foot, steep walls that taper and bulge into ledges, and an uneven, domed, forested crown with an off-centre summit. Forest and bare rock meet along ragged treelines.
   - They vary in height (1.15 to 2.7 units) and width. Most stand in a middle-distance group between the thread and the foothills, with one forward tower framing the desktop opening of the chapter.
@@ -430,14 +432,16 @@ Each chapter has its own atmospheric identity within one restrained art directio
 | Backdrop glow       | Ochre–terracotta behind the street; softer on portrait screens      | Faint pond–shaft glow                                                                                | Cool city glow behind the skyline                                           |
 | Environment opacity | 0.76 (was 0.62)                                                     | 0.80 (was 0.68)                                                                                      | 0.72 (was 0.55); 0.88 since Phase 6I.3 (§9.4)                               |
 
+> _Historical (superseded by §9.10, Phase 8C.1):_ the key, fill, fog, mist, backdrop and opacity values in this table. Fills and fog are no longer in the chapter colours; the backdrop glow is now a sky; every settled environment is opaque (1).
+
 - **Light rig:** still one ambient and one directional light. Their colour, intensity and direction blend each chapter's rig by that world's visibility; whenever no world is visible (the hero, the threshold arcade, the §9.2 thread-only moments, the epilogue) they are exactly the original lights (ambient 0.7, directional 1.4 from [3, 6, 4]), so the thread and the arcade are lit as before.
 - **Grade:** appended to each chapter's own shader grade, before the output: a key-to-fill ratio in the chapter's colours, a faint rim on silhouettes facing the key, distance fog and low mist. It depends only on geometry and the camera (no time, no textures), so scrolling either way lands on the same frame.
-- **Backdrop:** one shared full-screen quad behind everything: a soft chapter-coloured glow and a gentle edge falloff in the chapter's own darker colour (never ink, so no dark boxes appear around the scene on phones). It follows the chapters' visibility and is not drawn while no world is visible.
+- **Backdrop** (_historical; since Phase 8C.1 the same quad is a camera-responsive sky, §9.10_): one shared full-screen quad behind everything: a soft chapter-coloured glow and a gentle edge falloff in the chapter's own darker colour (never ink, so no dark boxes appear around the scene on phones). It follows the chapters' visibility and is not drawn while no world is visible.
 - **Approved refinements** (over the prototype):
   1. **Penang:** the backdrop glow is softer on portrait screens (strength 0.12, desktop 0.20), so the street no longer reads greyish on phones; the warm architectural lighting is unchanged.
   2. **Perak:** a greener, lighter valley mist and a gentler fog, keeping the far ranges green; limestone definition unchanged.
   3. **Kuala Lumpur:** stronger warm light on the traditional houses (more tungsten in their key, less blue in their fill); the cool skyline unchanged.
-- **Tuning note:** ACES tone mapping and the translucent environments compress brightness (gain) changes almost completely; adjust the tint amount (hue) instead, and confirm every change with a before/after pixel comparison.
+- **Tuning note** (_written for the translucent environments; since Phase 8C.1 they are solid, so gain changes read again_): ACES tone mapping and the translucent environments compress brightness (gain) changes almost completely; adjust the tint amount (hue) instead, and confirm every change with a before/after pixel comparison.
 - **Quality tiers:** every tier renders the same rig, grade, fog, mist and backdrop. The rim is standard and high only (`QualitySettings.cinematicRim`, a compile-time define, so tiers differ in shader work, never passes). The high tier's DPR cap is 1.25, like standard (it was 1.5); high keeps its greater geometry and surface detail.
 - **Readability:** no text falls below WCAG AA; the existing text washes carry the contrast (tightest 6.27:1, 6.17:1 before).
 - **Preserved:** §9.2 transitions (thread-only moments pixel-identical), camera, geometry, photography, layout, typography, reduced motion (discrete poses, only the light differs) and the no-WebGL fallback (identical).
@@ -548,6 +552,31 @@ The valley at geological scale: from the established arrival, the camera comes d
 - **Reduced motion, low tier, no WebGL:** the static arrival, with no reveal and no added scroll. Without WebGL the full HTML story remains.
 - **Cost:** two draw calls, and no new passes, programs, textures, dependencies or assets. The forest canopy noise runs only on forested surfaces.
 - **Accepted limitations:** stylised rock with angular faces and pale patches, a modest gain at the arrival, more limited immersion on phones and a late exit near the GPU target (PROJECT_STATUS.md, Phase 7 log).
+
+### 9.10 Natural light and atmospheric depth (approved, Phase 8C.1)
+
+Direction A2, "Natural Light & Air", from the Phase 8C.0 exploration, applied to all three chapters. It supersedes parts of §9 (the time-of-day and fog table), §9.3 (fog, backdrop, environment opacity, tuning note) and §11 (the desktop column-wash stops); those passages are kept as the historical record and marked where superseded. Values: `src/styles/tokens.ts` (`environmentColors`), `src/content/atmosphere.ts` (`sky`, rigs, grades), the chapter content files and `src/scenes/ChapterAtmosphere.tsx`. (The comment above `environmentColors` in `tokens.ts` refers to this section as "§9.6"; this section, §9.10, is the one meant.)
+
+- **Two palettes, two responsibilities:**
+  - _Editorial colours_ (`--pg-*`, `--pk-*`, `--kl-*`, core tokens): typography, interface, identity, navigation, text protection and the upper sky.
+  - _Environment colours_ (`--env-*`): 3D surfaces, light, fog and air only. Never used for text, so they carry no contrast obligation of their own.
+- **Natural materials:** plaster, limestone, forest, road and timber take their own natural colour. They must not inherit the editorial chapter tint (no indigo plaster, no jade rock); Penang's dusk toning is light (0.12) and towards the air, not the chapter colour.
+- **Solid settled scenes:** settled environments are opaque (opacity 1 in every chapter). The Phase 6I.1 soft-silhouette principle (worlds dissolving into the page colour) is **retired**. Transparency remains available, and in use, for intentional effects only: the chapter handovers (§9.2), the near dissolve and the far distance fade.
+- **Sky and horizon:** each chapter has a sky on the shared backdrop quad, computed from the camera's own view ray, so its horizon follows the camera in every direction of travel and at any size. Upper sky: the chapter's editorial colour, so the reading column meets it without a seam. Horizon: the chapter's natural air. Below it: distant land through the same air. A low sun (Penang, Perak) or urban glow (Kuala Lumpur), restrained (gain ≤ 0.35), and a gentle vignette (≤ 0.2).
+- **Sky and fog meet at the horizon:** the distance fog is exactly the horizon tone (tested), so far geometry dissolves into air with no band between the world and the sky.
+- **Atmospheric identity per chapter:**
+
+|           | Penang                                                               | Perak                                                                      | Kuala Lumpur                                                              |
+| --------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Air       | Warm grey late-afternoon dust (`--env-pg-air`), never an orange band | Humid grey-green haze (`--env-pk-air`), darker than the limestone (tested) | Blue-hour air (`--env-kl-air`)                                            |
+| Light     | Warm sun (`--env-pg-sun`) from the street end over a cool sky fill   | Restrained warm key over a grey-green fill                                 | Tungsten village and glass towers (unchanged)                             |
+| Materials | Cream, white and pale sea-blue lime wash; terracotta; timber; road   | Grey limestone, forest canopy, meadow, green ranges                        | Unchanged forms; towers separate from the glow as silhouettes             |
+| Sky       | Indigo above, sun glow low towards the street end                    | Chapter green above, faint sun glow                                        | Night above, narrow urban glow behind the skyline; deepens with nightfall |
+
+- **Readability over changing light:** brighter horizons must never reduce text below WCAG AA. Verify by measuring rendered contrast against the actual pixels (not only axe), at desktop, compact desktop and phone widths. Desktop: the column wash stays strong under the longest chapter title (to 44rem). Below 64rem: the chapter openings and beats sit on full-width bands of the 85% wash, feathered above and below only, instead of rectangles. Do not remove protection for aesthetic reasons.
+- **Reduced motion and low quality:** unchanged behaviour; every tier and the reduced-motion poses render the same sky, light and fog (the rim stays standard and high only). Kuala Lumpur's sky follows the existing scroll-driven, reversible nightfall, with no loop.
+- **Cost:** no new rendering passes, meshes, textures, lights, shadow maps, post-processing or dependencies, and no continuous idle animation: nothing draws while the page is still.
+- **Accepted limitations:** the thirteen items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.1), including the cylindrical Perak towers, the simple Kuala Lumpur architecture, the desktop wash division and the mobile bands.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
@@ -740,9 +769,9 @@ The story layer's composition over the Stage. CSS only (`src/styles/layout.css`)
 - **One chapter navigation:** from 64rem the Header's chapter list; below 64rem the bottom chapter bar. Both switch at the same rem breakpoint, so the choice follows the reader's text size (200% text at 1440px gets the bar). The desktop vertical rail is `display: none` from 64rem, out of the Tab order and the accessibility tree; its wash and the colophon recede animation were removed. The braid labels in the opening are decorative, not links.
 - **Scene reserve:** `--scene-reserve` (12rem, formerly `--rail-reserve`) keeps the hero and chapters clear of the scene at the right. The epilogue and footer are shifted back by half of it, so they are centred in the window.
 - **Feathered text backgrounds (desktop):**
-  - _Chapter openings_ (numeral, title, lede, provisional note) have no box. They sit on one soft column wash in the chapter colour (`.stage::after`, a horizontal gradient at 84% → 74% → 30% → 0 across the text column), which follows the centred column on wide screens. It is not used on the opening palette.
+  - _Chapter openings_ (numeral, title, lede, provisional note) have no box. They sit on one soft column wash in the chapter colour (`.stage::after`, a horizontal gradient at 84% → 74% → 30% → 0 across the text column; _since Phase 8C.1 the strong part reaches 44rem and fades by 57rem, §9.10_), which follows the centred column on wide screens. It is not used on the opening palette.
   - _Beats, discoveries and plate texts_ sit on a **veil**: a pseudo-element at `z-index: -1` at the earlier 85%/88% strength, feathered 4rem past each edge with an intersected mask, so it has no rectangular edge and never dims a neighbour or a photograph.
-  - The hero, epilogue and colophon scrims (§10.6) are unchanged. Below 64rem the composition is unchanged (§9.1), apart from the numerals and the epilogue close.
+  - The hero, epilogue and colophon scrims (§10.6) are unchanged. Below 64rem the composition is unchanged (§9.1), apart from the numerals and the epilogue close. _Since Phase 8C.1:_ below 64rem the chapter-opening and beat scrims are full-width feathered bands (§9.10).
   - Settled contrast in headless Chromium: at least 6.86:1 everywhere (the same minimum as before, at the Penang beats; AA needs 4.5:1).
 - **Chapter-opening copy:** the lede is capped at 34rem on desktop, so the scene owns the right.
 - **Outlined chapter numerals:** the ghost numerals are stroked (`-webkit-text-stroke: max(1px, 0.012em)` in `--chapter-fg`, opacity 0.72), the same in every chapter and at every width. Only the stroke changes, so metrics do not move while fonts load; without stroke support the numeral stays solid. They remain `aria-hidden`.
