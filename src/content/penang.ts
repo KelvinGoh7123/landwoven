@@ -92,21 +92,22 @@ export const PENANG_STREET = {
   /** Ground-floor windows either side of the door (shuttered, with a low sill). */
   shopWindow: { widthShare: 0.18, height: 0.32, sill: 0.14 },
   /**
-   * The street is a soft silhouette, never solid: it dissolves into whichever chapter
-   * palette is behind the canvas, like the far thread, and stays quieter than the thread.
-   * Denser since Phase 6I.1, so the amber façades read as material against the indigo.
+   * Settled opacity. Solid since Phase 8C.1 (Natural Light & Air; until then a soft
+   * silhouette at 0.76 that dissolved into the chapter colour): the street stands in its
+   * own sky. Its near dissolve, far fade and the chapter handover still fade it.
    */
-  opacity: 0.76,
+  opacity: 1,
   /**
-   * Lime-wash plaster colours of the period, mixed from palette tokens: light indigo
-   * blue, aged white, ochre and white. Muted, never saturated; each unit also gets a
-   * small deterministic shift in lightness so neighbours never match exactly.
+   * Lime-wash plaster colours of the period, from the environment palette (Phase 8C.1;
+   * until then mixed towards the editorial indigo): pale sea blue, aged white, cream
+   * ochre and white. Muted, never saturated; each unit also gets a small deterministic
+   * shift in lightness so neighbours never match exactly.
    */
   tones: [
-    { base: 'paper', toward: 'pg-indigo', amount: 0.46 },
-    { base: 'bone', toward: 'paper', amount: 0.25 },
-    { base: 'pg-ochre', toward: 'paper', amount: 0.3 },
-    { base: 'paper', toward: 'bone', amount: 0.15 },
+    { base: 'env-lime-sea', toward: 'pg-sea', amount: 0.14 },
+    { base: 'env-lime', toward: 'bone', amount: 0.25 },
+    { base: 'env-lime-cream', toward: 'pg-ochre', amount: 0.28 },
+    { base: 'env-lime', toward: 'paper', amount: 0.3 },
   ] as const satisfies readonly ToneMix[],
   /**
    * Architectural character (Phase 6I.3). Neighbouring shophouses always differ:
@@ -147,16 +148,19 @@ export const PENANG_STREET = {
   road: {
     x: [-2.05, -0.25] as const,
     z: [-4, -26] as const,
-    tone: { base: 'mist', toward: 'pg-indigo', amount: 0.78 } as ToneMix,
-    drain: { base: 'ink-soft', toward: 'pg-indigo', amount: 0.55 } as ToneMix,
+    tone: { base: 'env-road', toward: 'mist', amount: 0.15 } as ToneMix,
+    drain: { base: 'ink-soft', toward: 'env-road', amount: 0.4 } as ToneMix,
     drainWidth: 0.05,
     /** Lightness of the road's tone, compensating for the dusk shade at street level. */
     lift: 4.2,
   },
-  /** Everything is toned towards the dusk sky by this much (lighting comes in Step 3.3). */
-  dusk: 0.3,
+  /**
+   * Everything is toned towards the sky's air by this much (lighting comes in Step 3.3);
+   * light since Phase 8C.1 (from 0.3 towards indigo), so materials keep their own colour.
+   */
+  dusk: 0.12,
   materials: {
-    sky: 'pg-indigo',
+    sky: 'env-pg-air',
     /** Unglazed terracotta tiles; each roof shifts slightly towards `roofLight` or `roofDark`. */
     roof: { base: 'pg-terracotta', toward: 'bone', amount: 0.08 },
     roofLight: 'pg-ochre',
@@ -181,7 +185,7 @@ export const PENANG_STREET = {
   lighting: {
     /** Direction towards the warm key (world space, normalised in the shader). */
     key: [0.8, 0.5, 0.45],
-    warm: 'pg-ochre',
+    warm: 'env-pg-sun',
     cool: 'pg-sea',
     /** How far lit surfaces lean amber, and turned-away surfaces lean cool (0 to 1). */
     warmAmount: 0.75,

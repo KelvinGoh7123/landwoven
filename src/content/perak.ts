@@ -94,12 +94,11 @@ export const PERAK_LANDSCAPE = {
   /** Valley floor, just below the thread (which runs at y ≈ -1.8 here). */
   groundY: -2.3,
   /**
-   * Like the Penang street, the landscape is a soft silhouette that dissolves into the
-   * Perak palette behind the canvas and stays quieter than the thread; it is a little more
-   * present than the Penang street (Phase 6), because its jade and limestone are darker.
-   * Denser since Phase 6I.1, so the forest and the limestone read as solid forms.
+   * Settled opacity. Solid since Phase 8C.1 (Natural Light & Air; until then a soft
+   * silhouette that dissolved into the chapter colour): the environment stands in its own
+   * sky. Its near dissolve, far fade and the chapter handover still fade it.
    */
-  opacity: 0.8,
+  opacity: 1,
   /**
    * Its own distance window from the camera, wider than the thread's: [start, end] of the
    * near dissolve (so nothing fills the lens on the way in) and of the far horizon.
@@ -121,8 +120,8 @@ export const PERAK_LANDSCAPE = {
       side: 1,
       roughness: 0.55,
       seed: 0.7,
-      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.7 },
-      crestTone: { base: 'pk-pond', toward: 'pk-cave', amount: 0.35 },
+      foot: { base: 'env-canopy', toward: 'pk-cave', amount: 0.7 },
+      crestTone: { base: 'env-meadow', toward: 'env-canopy', amount: 0.35 },
     },
     {
       // The lower range, closing the valley beyond the knot on the near side.
@@ -137,8 +136,8 @@ export const PERAK_LANDSCAPE = {
       side: -1,
       roughness: 0.4,
       seed: 2.3,
-      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.7 },
-      crestTone: { base: 'pk-pond', toward: 'pk-cave', amount: 0.3 },
+      foot: { base: 'env-canopy', toward: 'pk-cave', amount: 0.7 },
+      crestTone: { base: 'env-meadow', toward: 'env-canopy', amount: 0.3 },
     },
     {
       // Forested foothills between the valley floor and the higher range.
@@ -153,8 +152,8 @@ export const PERAK_LANDSCAPE = {
       side: 1,
       roughness: 0.25,
       seed: 4.1,
-      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.6 },
-      crestTone: { base: 'pk-jade', toward: 'pk-cave', amount: 0.4 },
+      foot: { base: 'env-canopy', toward: 'pk-cave', amount: 0.6 },
+      crestTone: { base: 'env-meadow', toward: 'env-canopy', amount: 0.4 },
     },
     {
       // Low foreground hill at the right-hand edge, beyond the knot.
@@ -168,8 +167,8 @@ export const PERAK_LANDSCAPE = {
       side: -1,
       roughness: 0.08,
       seed: 5.6,
-      foot: { base: 'pk-jade', toward: 'pk-cave', amount: 0.5 },
-      crestTone: { base: 'pk-jade', toward: 'pk-cave', amount: 0.25 },
+      foot: { base: 'env-canopy', toward: 'pk-cave', amount: 0.5 },
+      crestTone: { base: 'env-meadow', toward: 'env-canopy', amount: 0.25 },
     },
   ] as const satisfies readonly RidgeSpec[],
   /**
@@ -365,15 +364,15 @@ export const PERAK_LANDSCAPE = {
     x: [-26, 18] as const,
     z: [2, -60] as const,
     cells: [44, 62] as const,
-    meadow: { base: 'pk-jade', toward: 'pk-pond', amount: 0.35 } as ToneMix,
-    woods: { base: 'pk-jade', toward: 'pk-cave', amount: 0.62 } as ToneMix,
+    meadow: { base: 'env-meadow', toward: 'env-canopy', amount: 0.45 } as ToneMix,
+    woods: { base: 'env-canopy', toward: 'pk-cave', amount: 0.4 } as ToneMix,
   },
   /**
    * Rock and forest tones of the towers (forest at the foot and on the rounded top). The
    * rock is darker and more matte since Phase 7D (from 0.2), weathered rather than pale.
    */
-  limestone: { base: 'pk-limestone', toward: 'pk-cave', amount: 0.5 } as ToneMix,
-  forest: { base: 'pk-jade', toward: 'pk-cave', amount: 0.45 } as ToneMix,
+  limestone: { base: 'env-limestone', toward: 'env-limestone-shade', amount: 0.4 } as ToneMix,
+  forest: { base: 'env-canopy', toward: 'pk-cave', amount: 0.25 } as ToneMix,
   /**
    * Procedural surface detail (Step 4.2; see scenes/perak/landscapeMaterial.ts). Tints are
    * hue-only shifts towards a token (0 none, 1 full); the rest are shading strengths.
@@ -434,7 +433,7 @@ export const PERAK_LANDSCAPE = {
     /** Standard and High: cooler, darker low ground on the valley floor. */
     valleyShade: 0.86,
     /** The haze colour: muted pk-pond, deepened slightly towards the pk-cave background. */
-    haze: { base: 'pk-pond', toward: 'pk-cave', amount: 0.45 } as ToneMix,
+    haze: { base: 'env-pk-air', toward: 'env-pk-land', amount: 0.15 } as ToneMix,
     /** Distance from the camera over which the haze builds up, and its full strength. */
     hazeRange: [6, 26] as const,
     hazeAmount: 0.5,

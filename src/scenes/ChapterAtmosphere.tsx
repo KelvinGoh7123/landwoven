@@ -6,9 +6,10 @@
  *   direction blend each visible chapter's rig. Whenever no chapter world is visible
  *   (the hero, the threshold, the 6H thread-only moments and the epilogue) they are
  *   exactly the pre-6I.1 lights, so the thread and the arcade are lit as before.
- * - ChapterBackdrop: one full-screen quad behind everything (renderOrder -10, no depth),
- *   a chapter-coloured glow and a gentle edge falloff in the chapter's own darker colour,
- *   faded with the chapter's visibility. Hidden, so not drawn, while no world is visible.
+ * - ChapterBackdrop: one full-screen quad behind everything (renderOrder -10, no depth).
+ *   Since Phase 8C.1 it is the chapter's sky: horizon, air, distant land and a soft sun or
+ *   city glow, from the camera's own view ray, faded with the chapter's visibility.
+ *   Hidden, so not drawn, while no world is visible.
  *
  * Both update only inside frames the stage already renders (frameloop "demand"); neither
  * requests frames of its own.
@@ -18,15 +19,16 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   Color,
+  NoBlending,
   PlaneGeometry,
   ShaderMaterial,
-  Vector2,
+  Vector3,
   type AmbientLight,
   type DirectionalLight,
   type Mesh,
 } from 'three';
-import type { ChapterAtmosphere } from '../content/atmosphere.ts';
-import { viewportComposition } from '../engine/cameraPath.ts';
+import type { ChapterAtmosphere, Sky, Tone } from '../content/atmosphere.ts';
+import { ENVIRONMENTAL_MOTION } from './environmentalMotion.ts';
 import { blendLights, toneColor, type OpacityUniform } from './stageMaterials.ts';
 
 export interface AtmosphereProps {
@@ -34,6 +36,9 @@ export interface AtmosphereProps {
   chapters: readonly ChapterAtmosphere[];
   visibility: readonly OpacityUniform[];
 }
+
+/** Kuala Lumpur's place in the chapter order (StageCanvas ATMOSPHERES). */
+const KL_INDEX = 2;
 
 const level = (uniform: OpacityUniform | undefined) =>
   Math.max(0, Math.min(1, uniform?.value ?? 0));
@@ -58,63 +63,107 @@ export function ChapterLights({ chapters, visibility }: AtmosphereProps) {
   );
 }
 
+// The view ray through each corner of the screen, in world space, from the camera's own
+// matrices at draw time (so it can never lag a camera moved outside the render loop).
+// The projection's off-centre terms keep it exact under setViewOffset; the interpolated,
+// unnormalised ray stays on the far plane, so normalising per pixel is exact.
 const vertexShader = /* glsl */ `
 varying vec2 vUv;
+varying vec3 vRay;
 void main() {
   vUv = position.xy * 0.5 + 0.5;
+  vec3 viewRay = vec3(
+    (position.x + projectionMatrix[2][0]) / projectionMatrix[0][0],
+    (position.y + projectionMatrix[2][1]) / projectionMatrix[1][1],
+    -1.0);
+  // The view rotation is orthonormal: row-vector multiplication applies its inverse.
+  vRay = (vec4(viewRay, 0.0) * viewMatrix).xyz;
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`;
 
 const fragmentShader = /* glsl */ `
 uniform float uOpacity;
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uGround;
 uniform vec3 uGlow;
-uniform vec2 uCentre;
-uniform float uRadius;
-uniform float uStrength;
-uniform vec3 uShade;
+uniform vec3 uGlowDirection;
+uniform float uGlowSpread;
 uniform float uVignette;
-uniform float uAspect;
 varying vec2 vUv;
+varying vec3 vRay;
 void main() {
-  vec2 d = (vUv - uCentre) * vec2(uAspect, 1.0);
-  float glow = exp(-dot(d, d) / (uRadius * uRadius)) * uStrength;
+  vec3 ray = normalize(vRay);
+  float up = ray.y;
+  // Air at the horizon rising into the upper sky; the curve keeps the haze band low.
+  vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.62, up), 0.62));
+  // A soft sun or urban glow, wide and low, strongest just above the horizon.
+  float towards = max(dot(ray, uGlowDirection), 0.0);
+  sky += uGlow * pow(towards, uGlowSpread) * (1.0 - smoothstep(0.02, 0.5, up))
+    * smoothstep(-0.03, 0.02, up);
+  // Distant land below the horizon, through the same air.
+  vec3 ground = mix(uHorizon, uGround, smoothstep(0.0, 0.16, -up));
+  vec3 colour = mix(ground, sky, smoothstep(-0.006, 0.006, up));
   vec2 e = (vUv - 0.5) * vec2(1.0, 1.15);
-  float edge = smoothstep(0.3, 0.85, length(e)) * uVignette;
-  float alpha = clamp(glow + edge * (1.0 - glow), 0.0, 1.0);
-  vec3 colour = (uGlow * glow + uShade * edge * (1.0 - glow)) / max(alpha, 1e-4);
-  gl_FragColor = vec4(colour, alpha * uOpacity);
+  colour *= 1.0 - smoothstep(0.35, 0.95, length(e)) * uVignette;
+  gl_FragColor = vec4(colour, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // Drawn first with blending off: premultiplied, so a partly visible sky (a handover)
+  // shows the page through the transparent canvas exactly as a blended quad would.
+  gl_FragColor = vec4(gl_FragColor.rgb * uOpacity, uOpacity);
 }`;
 
+const blend = (target: Color, sources: readonly Color[], weights: readonly number[]) => {
+  target.setRGB(0, 0, 0);
+  sources.forEach((source, index) => {
+    const w = weights[index] ?? 0;
+    target.r += source.r * w;
+    target.g += source.g * w;
+    target.b += source.b * w;
+  });
+  return target;
+};
+
+/**
+ * The chapter sky (Phase 8C.1): the full-screen backdrop quad of Phase 6I.1, now an
+ * opaque sky, horizon and distant land behind every chapter world, blended by the worlds'
+ * visibility and drawn only while one is visible (so never on the hero or the epilogue).
+ * Kuala Lumpur's nightfall deepens its sky and strengthens the city glow.
+ */
 export function ChapterBackdrop({ chapters, visibility }: AtmosphereProps) {
   const mesh = useRef<Mesh>(null);
-  const specs = useMemo(
-    () =>
-      chapters.map(({ backdrop }) => ({
-        ...backdrop,
-        glowColour: toneColor(backdrop.glow),
-        shadeColour: toneColor(backdrop.shade),
-      })),
-    [chapters],
-  );
+  const weights = useRef<number[]>([]);
+  const specs = useMemo(() => {
+    const colours = (pick: (sky: Sky) => Tone) => chapters.map(({ sky }) => toneColor(pick(sky)));
+    return {
+      zenith: colours((sky) => sky.zenith),
+      horizon: colours((sky) => sky.horizon),
+      ground: colours((sky) => sky.ground),
+      glow: colours((sky) => sky.glow),
+      direction: chapters.map(({ sky }) => new Vector3(...sky.glowDirection).normalize()),
+      spread: chapters.map(({ sky }) => sky.glowSpread),
+      vignette: chapters.map(({ sky }) => sky.vignette),
+    };
+  }, [chapters]);
   const resources = useMemo(() => {
     const geometry = new PlaneGeometry(2, 2);
     const material = new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      transparent: true,
+      // Opaque and first (renderOrder -10), without depth: nothing is ever drawn under it.
+      blending: NoBlending,
       depthTest: false,
       depthWrite: false,
       uniforms: {
         uOpacity: { value: 0 },
+        uZenith: { value: new Color() },
+        uHorizon: { value: new Color() },
+        uGround: { value: new Color() },
         uGlow: { value: new Color() },
-        uCentre: { value: new Vector2() },
-        uRadius: { value: 1 },
-        uStrength: { value: 0 },
-        uShade: { value: new Color() },
+        uGlowDirection: { value: new Vector3(1, 0, 0) },
+        uGlowSpread: { value: 4 },
         uVignette: { value: 0 },
-        uAspect: { value: 1 },
       },
     });
     return { geometry, material };
@@ -127,43 +176,46 @@ export function ChapterBackdrop({ chapters, visibility }: AtmosphereProps) {
     [resources],
   );
 
-  useFrame(({ size }) => {
+  useFrame(() => {
     if (!mesh.current) return;
-    const weights = specs.map((_, index) => level(visibility[index]));
-    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    // Per-frame scratch (no allocation): each chapter's share of the visible worlds.
+    const shares = weights.current;
+    shares.length = chapters.length;
+    let total = 0;
+    for (let index = 0; index < shares.length; index += 1) {
+      const weight = level(visibility[index]);
+      shares[index] = weight;
+      total += weight;
+    }
     mesh.current.visible = total > 0.001;
     if (!mesh.current.visible) return;
-    // Portrait screens move the glow (and may soften it) with the camera composition.
-    const k = viewportComposition();
+    for (let index = 0; index < shares.length; index += 1) {
+      shares[index] = (shares[index] ?? 0) / total;
+    }
     const u = (mesh.current.material as ShaderMaterial).uniforms;
-    const glow = (u.uGlow!.value as Color).setRGB(0, 0, 0);
-    const shade = (u.uShade!.value as Color).setRGB(0, 0, 0);
-    let x = 0;
-    let y = 0;
-    let radius = 0;
-    let strength = 0;
+    blend(u.uZenith!.value as Color, specs.zenith, shares);
+    blend(u.uHorizon!.value as Color, specs.horizon, shares);
+    blend(u.uGround!.value as Color, specs.ground, shares);
+    blend(u.uGlow!.value as Color, specs.glow, shares);
+    const direction = (u.uGlowDirection!.value as Vector3).set(0, 0, 0);
+    let spread = 0;
     let vignette = 0;
-    specs.forEach((spec, index) => {
-      const w = (weights[index] ?? 0) / total;
-      if (w === 0) return;
-      glow.add(spec.glowColour.clone().multiplyScalar(w));
-      shade.add(spec.shadeColour.clone().multiplyScalar(w));
-      const [dx, dy] = spec.centre.desktop;
-      const [px, py] = spec.centre.portrait;
-      x += (dx + (px - dx) * k) * w;
-      // The centre is given from the top of the screen; uv runs from the bottom.
-      y += (1 - (dy + (py - dy) * k)) * w;
-      radius += spec.radius * w;
-      strength +=
-        (spec.strength.desktop + (spec.strength.portrait - spec.strength.desktop) * k) * w;
-      vignette += spec.vignette * w;
+    shares.forEach((w, index) => {
+      direction.addScaledVector(specs.direction[index]!, w);
+      spread += specs.spread[index]! * w;
+      vignette += specs.vignette[index]! * w;
     });
-    (u.uCentre!.value as Vector2).set(x, y);
-    u.uRadius!.value = radius;
-    u.uStrength!.value = strength;
+    direction.normalize();
+    // Nightfall (Phase 7C): 0 at dusk (the approved frame), 1 at night.
+    const night = (shares[KL_INDEX] ?? 0) * ENVIRONMENTAL_MOTION.uniforms.kl.value.w;
+    if (night > 0) {
+      (u.uZenith!.value as Color).multiplyScalar(1 - 0.35 * night);
+      (u.uHorizon!.value as Color).multiplyScalar(1 - 0.3 * night);
+      (u.uGlow!.value as Color).multiplyScalar(1 + 0.5 * night);
+    }
+    u.uGlowSpread!.value = spread;
     u.uVignette!.value = vignette;
     u.uOpacity!.value = Math.min(1, total);
-    u.uAspect!.value = size.width / Math.max(1, size.height);
   }, -1);
 
   return (

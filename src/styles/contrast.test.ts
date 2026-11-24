@@ -45,6 +45,24 @@ const APPROVED_PALETTE: Record<ColorToken, string> = {
   'kl-glass': '#5B8FB0',
   'kl-tungsten': '#E3A857',
   'kl-night': '#0D1424',
+  // Environment palette (Phase 8C.1): 3D materials and air only, never text.
+  'env-lime': '#E4DDCD',
+  'env-lime-cream': '#E2D2B3',
+  'env-lime-sea': '#BFCCCB',
+  'env-pg-sun': '#F0CB98',
+  'env-pg-air': '#AE9C8B',
+  'env-pg-land': '#4F4944',
+  'env-road': '#6E6863',
+  'env-limestone': '#A29E92',
+  'env-limestone-shade': '#55554D',
+  'env-canopy': '#3B5833',
+  'env-meadow': '#56703F',
+  'env-pk-sun': '#EDE2C6',
+  'env-pk-air': '#76837A',
+  'env-pk-land': '#2D3A2B',
+  'env-kl-air': '#29334C',
+  'env-kl-glow': '#A97F63',
+  'env-kl-land': '#171D2B',
 };
 
 /** Approved normal-text pairs [foreground, background] (DESIGN_SYSTEM.md §2.3). */

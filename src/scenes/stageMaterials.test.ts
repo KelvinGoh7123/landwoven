@@ -142,33 +142,45 @@ describe('chapter materials', () => {
   });
 });
 
-describe('chapter atmospheres (Phase 6I.1, approach B)', () => {
-  it('makes the environments denser but keeps them translucent silhouettes', () => {
-    expect(PENANG_STREET.opacity).toBe(0.76);
-    expect(PERAK_LANDSCAPE.opacity).toBe(0.8);
-    // Kuala Lumpur denser again in Phase 6I.3 (approved), so the towers read as lit glass
-    // masses, and still translucent.
-    expect(KL_CITY.opacity).toBe(0.88);
-    expect(KL_CITY.opacity).toBeLessThan(1);
+describe('chapter atmospheres (Phase 6I.1; Natural Light & Air, Phase 8C.1)', () => {
+  it('settles every environment solid: the soft silhouettes are retired', () => {
+    expect(PENANG_STREET.opacity).toBe(1);
+    expect(PERAK_LANDSCAPE.opacity).toBe(1);
+    expect(KL_CITY.opacity).toBe(1);
   });
 
-  it('keeps Penang amber over indigo, with a softer glow on portrait screens', () => {
-    expect(PENANG_ATMOSPHERE.grade.keyMain.token).toBe('pg-ochre');
-    expect(PENANG_ATMOSPHERE.grade.fillMain.token).toBe('pg-indigo');
-    const { strength } = PENANG_ATMOSPHERE.backdrop;
-    expect(strength.portrait).toBeLessThan(strength.desktop);
+  it('lights the environments with the environment palette, not the editorial one', () => {
+    for (const { grade, rig } of CHAPTERS) {
+      for (const tone of [grade.keyMain, grade.keySelected, rig.direct]) {
+        if (tone.token.startsWith('env-')) continue;
+        // Kuala Lumpur keeps its tungsten and glass keys: the warm village in a cool city.
+        expect(tone.token).toMatch(/^kl-/);
+      }
+    }
+    expect(PENANG_ATMOSPHERE.grade.keyMain.token).toBe('env-pg-sun');
+    expect(PENANG_ATMOSPHERE.grade.fillMain.token).not.toBe('pg-indigo');
   });
 
-  it('gives Perak a light green mist, a gentle fog and a stronger limestone key', () => {
-    const grade = PERAK_ATMOSPHERE.grade;
-    expect(grade.mist.token).toBe('pk-jade');
-    expect(lightness(toneColor(grade.mist))).toBeGreaterThan(
-      lightness(new Color(colors['pk-jade'])),
+  it('gives each chapter a sky whose upper colour is its editorial colour', () => {
+    expect(PENANG_ATMOSPHERE.sky.zenith.token).toBe('pg-indigo');
+    expect(PERAK_ATMOSPHERE.sky.zenith.token).toBe('pk-cave');
+    expect(KL_ATMOSPHERE.sky.zenith.token).toBe('kl-night');
+  });
+
+  it('fades distance into the horizon air, never into the page colour', () => {
+    for (const { grade, sky } of CHAPTERS) {
+      expect(grade.fog).toEqual(sky.horizon);
+      expect(sky.horizon.token).toMatch(/^env-/);
+    }
+  });
+
+  it('keeps Perak’s haze darker than its limestone, so rock never turns pale against it', () => {
+    const air = toneColor(PERAK_ATMOSPHERE.sky.horizon);
+    expect(lightness(air)).toBeLessThan(lightness(new Color(colors['env-limestone'])));
+    expect(PERAK_ATMOSPHERE.grade.fogAmount).toBeLessThanOrEqual(0.45);
+    expect(PERAK_ATMOSPHERE.grade.keySelected.gain ?? 1).toBeGreaterThan(
+      PERAK_ATMOSPHERE.grade.keyMain.gain ?? 1,
     );
-    const mist = toneColor(grade.mist);
-    expect(mist.g).toBeGreaterThan(mist.r);
-    expect(grade.fogAmount).toBeLessThanOrEqual(0.2);
-    expect(grade.keySelected.gain ?? 1).toBeGreaterThan(grade.keyMain.gain ?? 1);
   });
 
   it('keeps the Kuala Lumpur houses warm and the skyline cool', () => {
@@ -182,12 +194,10 @@ describe('chapter atmospheres (Phase 6I.1, approach B)', () => {
     );
   });
 
-  it('keeps every backdrop subtle', () => {
-    for (const { backdrop } of CHAPTERS) {
-      expect(Math.max(backdrop.strength.desktop, backdrop.strength.portrait)).toBeLessThanOrEqual(
-        0.2,
-      );
-      expect(backdrop.vignette).toBeLessThanOrEqual(0.2);
+  it('keeps every sky’s glow and vignette restrained', () => {
+    for (const { sky } of CHAPTERS) {
+      expect(sky.glow.gain ?? 1).toBeLessThanOrEqual(0.35);
+      expect(sky.vignette).toBeLessThanOrEqual(0.2);
     }
   });
 });

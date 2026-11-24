@@ -109,11 +109,11 @@ export const KL_CITY = {
   /** Ground level, below the thread (which runs at y ≈ -1.25 at the knot). */
   groundY: -1.95,
   /**
-   * Like Penang and Perak, a soft silhouette that stays quieter than the thread; denser
-   * since Phase 6I.1, so the village and the skyline separate as forms, and again since
-   * Phase 6I.3, so the towers read as lit glass masses rather than ghosts.
+   * Settled opacity. Solid since Phase 8C.1 (Natural Light & Air; until then a soft
+   * silhouette that dissolved into the chapter colour): the environment stands in its own
+   * sky. Its near dissolve, far fade and the chapter handover still fade it.
    */
-  opacity: 0.88,
+  opacity: 1,
   /** Its own distance window from the camera: near dissolve, and the far horizon. */
   depth: { near: [0.6, 2.4], far: [26, 40] },
   /** The village ground: an irregular patch that fades into the night at its edges. */
@@ -593,7 +593,7 @@ export const KL_CITY = {
     /** Slight tonal difference from tower to tower (standard and high). */
     towerSpread: 0.1,
     /** The haze colour, and the distance over which it builds up to its full strength. */
-    haze: { base: 'kl-night', toward: 'kl-glass', amount: 0.3 } as ToneMix,
+    haze: { base: 'env-kl-air', toward: 'kl-glass', amount: 0.12 } as ToneMix,
     hazeRange: [10, 24] as const,
     hazeAmount: 0.5,
     /** Lit windows' warm glow (kl-tungsten) on towers and houses, thinned by haze. */

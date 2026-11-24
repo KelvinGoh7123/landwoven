@@ -62,6 +62,36 @@ export const chapterPalettes = {
   },
 } as const;
 
+/**
+ * Environment palette (DESIGN_SYSTEM.md §9.6, Phase 8C.1 "Natural Light & Air"). The 3D
+ * environments' own material and air colours, kept apart from the editorial palettes
+ * above: those stay with the typography, interface, navigation, text protection and the
+ * upper sky, while surfaces, sunlight, horizons and distant land use believable natural
+ * colours. Never used for text. CSS: `--env-<name>`.
+ */
+export const environmentColors = {
+  // Penang: late-afternoon heritage street.
+  'env-lime': '#E4DDCD',
+  'env-lime-cream': '#E2D2B3',
+  'env-lime-sea': '#BFCCCB',
+  'env-pg-sun': '#F0CB98',
+  'env-pg-air': '#AE9C8B',
+  'env-pg-land': '#4F4944',
+  'env-road': '#6E6863',
+  // Perak: humid limestone valley.
+  'env-limestone': '#A29E92',
+  'env-limestone-shade': '#55554D',
+  'env-canopy': '#3B5833',
+  'env-meadow': '#56703F',
+  'env-pk-sun': '#EDE2C6',
+  'env-pk-air': '#76837A',
+  'env-pk-land': '#2D3A2B',
+  // Kuala Lumpur: blue-hour city.
+  'env-kl-air': '#29334C',
+  'env-kl-glow': '#A97F63',
+  'env-kl-land': '#171D2B',
+} as const;
+
 export type ChapterId = keyof typeof chapterPalettes;
 export const chapterIds = Object.keys(chapterPalettes) as ChapterId[];
 
@@ -73,7 +103,7 @@ type PaletteToken = {
 }[ChapterId];
 
 /** Any named colour token, e.g. `ink`, `thread-gold`, `pg-indigo`. */
-export type ColorToken = keyof typeof coreColors | PaletteToken;
+export type ColorToken = keyof typeof coreColors | PaletteToken | keyof typeof environmentColors;
 
 /** Flat lookup of every colour token → sRGB hex. */
 export const colors = Object.fromEntries([
@@ -81,6 +111,7 @@ export const colors = Object.fromEntries([
   ...Object.values(chapterPalettes).flatMap(({ prefix, colors: palette }) =>
     Object.entries(palette).map(([name, hex]) => [`${prefix}-${name}`, hex]),
   ),
+  ...Object.entries(environmentColors),
 ]) as Record<ColorToken, string>;
 
 /**

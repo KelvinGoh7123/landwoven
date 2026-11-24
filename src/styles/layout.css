@@ -380,7 +380,9 @@
   /*
    * The chapter column wash (Phase 6I.5, desktop): a soft fall-off of the chapter colour
    * from the text column's leading edge, strongest under the introduction's measure
-   * (34rem) and the title, and gone well before the scene's space at the right. It follows the centred
+   * (34rem) and the title, and gone well before the scene's space at the right. Since
+   * Phase 8C.1 the scene behind has a bright horizon, so the strong part reaches under the
+   * longest chapter title (about 44rem; rendered contrast measured at 1440 and 1024). It follows the centred
    * text column on wide screens. Not on the opening (ink), where the hero is composed
    * around the thread; decorative, above the canvas and below the story.
    */
@@ -396,9 +398,9 @@
         to right,
         color-mix(in oklab, var(--chapter-bg) 84%, transparent) 0,
         color-mix(in oklab, var(--chapter-bg) 80%, transparent) calc(var(--column-start) + 30rem),
-        color-mix(in oklab, var(--chapter-bg) 74%, transparent) calc(var(--column-start) + 36rem),
-        color-mix(in oklab, var(--chapter-bg) 30%, transparent) calc(var(--column-start) + 42rem),
-        transparent calc(var(--column-start) + 50rem)
+        color-mix(in oklab, var(--chapter-bg) 76%, transparent) calc(var(--column-start) + 44rem),
+        color-mix(in oklab, var(--chapter-bg) 30%, transparent) calc(var(--column-start) + 50rem),
+        transparent calc(var(--column-start) + 57rem)
       );
       pointer-events: none;
     }
@@ -672,6 +674,34 @@
     :where(.chapter-title__numeral, .chapter-title__heading, .chapter-section__lede, .provisional) {
       background-color: transparent;
       box-shadow: none;
+    }
+  }
+
+  /*
+   * Phones and tablets (Phase 8C.1, Natural Light & Air): over the natural skies, a wash
+   * sized to each block read as a dark panel. The chapter openings and the beats, which
+   * span the width here, take one full-bleed band of the same wash instead: the same
+   * strength under every line, feathered only above and below, with no side edges. It is
+   * a border image, whose outset is ink overflow, so it never widens the page, and it
+   * paints with the block backgrounds, beneath all text.
+   */
+  @media (width < 64rem) {
+    :where(.chapter-title__numeral, .chapter-title__heading, .chapter-section__lede, .beat) {
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    :where(.chapter-title, .chapter-section__lede, .beat) {
+      --band: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
+      --feather: var(--space-5);
+      border-image: linear-gradient(
+          to bottom,
+          transparent,
+          var(--band) var(--feather),
+          var(--band) calc(100% - var(--feather)),
+          transparent
+        )
+        fill 0 / 0 / var(--feather) 100vw;
     }
   }
 
@@ -1252,9 +1282,9 @@
    * opening already left empty, so the page is barely longer (it is shorter on most
    * phones); it is never a spacer and nothing waits on it.
    *
-   * Text washes keep their strength (contrast is unchanged), but their feathers lean away
-   * from the window: the title's upwards, the introduction's downwards, so the scene and
-   * the gold thread are seen clear between them.
+   * Text washes keep their strength (contrast is unchanged): since Phase 8C.1 the title and
+   * the introduction each take a full-bleed band (above), so the scene and the gold
+   * thread are seen clear between them.
    *
    * Not applied, so the opening flows as before:
    * - with enlarged text (below 20rem at phone widths), where reading comes first;
@@ -1284,15 +1314,6 @@
 
       .chapter-section__opening > .provisional {
         grid-row: 4;
-      }
-
-      .chapter-section__opening .chapter-title__numeral,
-      .chapter-section__opening .chapter-title__heading {
-        box-shadow: 0 calc(-1 * var(--space-3)) var(--space-4) var(--space-3) var(--scrim-color);
-      }
-
-      .chapter-section__opening > .chapter-section__lede {
-        box-shadow: 0 var(--space-4) var(--space-5) var(--space-4) var(--scrim-color);
       }
     }
   }
