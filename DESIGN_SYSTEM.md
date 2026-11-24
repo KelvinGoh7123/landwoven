@@ -308,13 +308,13 @@ Every documentary photograph is shown as a museum exhibit (`DocumentaryPlate.tsx
 
 ## 9. 3D art direction
 
-|                  | Penang                                                 | Perak                                                                                                | Kuala Lumpur                                                      |
-| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Time of day      | Dusk                                                   | Misty morning → afternoon                                                                            | Warm late afternoon, cooler city behind                           |
-| Key light        | Warm low sun + lantern points                          | Low key raking across the valley from the right (warm lit walls, cool shaded walls)                  | Restrained urban light (Step 5.3)                                 |
-| Fog              | Light, `--pg-indigo`                                   | Shader distance haze, misty grey-jade from `--pk-pond` (all tiers); ranges step back in paler layers | Light haze, `--kl-night`                                          |
-| Materials        | Matte painted plaster, clay, timber                    | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass                          |
-| Signature motion | Light passage along the façades, tied to scroll (§9.5) | Mist opening, once (§9.5)                                                                            | City awakening, once, and a river highlight tied to scroll (§9.5) |
+|                  | Penang                                                 | Perak                                                                                                | Kuala Lumpur                                                 |
+| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Time of day      | Dusk                                                   | Misty morning → afternoon                                                                            | Warm late afternoon, cooler city behind                      |
+| Key light        | Warm low sun + lantern points                          | Low key raking across the valley from the right (warm lit walls, cool shaded walls)                  | Restrained urban light (Step 5.3)                            |
+| Fog              | Light, `--pg-indigo`                                   | Shader distance haze, misty grey-jade from `--pk-pond` (all tiers); ranges step back in paler layers | Light haze, `--kl-night`                                     |
+| Materials        | Matte painted plaster, clay, timber                    | Limestone and granite under forest, river water                                                      | Timber, clay roofs, plaster; tower glass                     |
+| Signature motion | Light passage along the façades, tied to scroll (§9.5) | Mist opening, once (§9.5)                                                                            | Nightfall and a river highlight, tied to scroll (§9.5, §9.8) |
 
 Between chapters, the worlds hand over through the gold thread (§9.2). Since Phase 6I.1 each chapter also has its own light rig, fog, mist and backdrop (§9.3), on top of the per-chapter grades above. Phase 6I.3 refined all three environments and the Kuala Lumpur arrival (§9.4), and Phase 6I.4 added restrained environmental motion (§9.5).
 
@@ -448,12 +448,12 @@ Direction A, "Refined Miniatures", with selected elements of B, "Cinematic Diora
 
 One restrained treatment per chapter, chosen from two prototyped directions (A, tied to scroll; B, a finite moment): Penang A, Perak B, and Kuala Lumpur B with A's river. Each lives in the chapter's existing shaders behind a uniform guard, driven by one `vec4` uniform per chapter (`src/scenes/environmentalMotion.ts`). When a treatment is off or finished, its shader work is skipped and the scene draws exactly the approved §9.4 frame.
 
-| Chapter      | Treatment                                                                                | Driver                                                       | Duration |
-| ------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------- |
-| Penang       | **Light Passage:** a soft warm lift glides along the upper façades                       | Reading phase (scroll); deterministic forwards and backwards | —        |
-| Perak        | **Mist Opening:** the valley mist starts thicker and opens onto the approved composition | Once, when the world first reaches half visibility           | 4.8 s    |
-| Kuala Lumpur | **City Awakening:** lit windows come on in sequence while the palms stir once            | Once, when the world first reaches half visibility           | 5.6 s    |
-| Kuala Lumpur | **River highlight:** one warm highlight glides down the river (the only river animation) | Reading phase (scroll)                                       | —        |
+| Chapter      | Treatment                                                                                | Driver                                                         | Duration |
+| ------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------- |
+| Penang       | **Light Passage:** a soft warm lift glides along the upper façades                       | Reading phase (scroll); deterministic forwards and backwards   | —        |
+| Perak        | **Mist Opening:** the valley mist starts thicker and opens onto the approved composition | Once, when the world first reaches half visibility             | 4.8 s    |
+| Kuala Lumpur | ~~City Awakening~~: retired in Phase 7C, replaced by the reversible **Nightfall** (§9.8) | Camera progress (scroll); deterministic forwards and backwards | —        |
+| Kuala Lumpur | **River highlight:** one warm highlight glides down the river (the only river animation) | Reading phase (scroll)                                         | —        |
 
 **Rules**
 
@@ -475,6 +475,7 @@ The foundation for the Extended Thread Route. It changes nothing on screen yet: 
 - **Unchanged:** the chapter handover timing (§9.2), the Living Thread opening (§10.2.2), the epilogue handover (§10.7) and the portrait compositions (§9.1).
 - **Shader preparation:** chapters' shader programs are compiled in idle time before they first appear (never during the opening or a handover, not on the low tier), so a chapter usually arrives without a hitch. This has no visual effect.
 - **Decided in Phase 7B (§9.7):** Penang's stations, anchors and portrait stations. The handover windows are unchanged.
+- **Decided in Phase 7C (§9.8):** Kuala Lumpur's stations, anchors and portrait stations; a rejoining last station keeps its own exit waypoint. The handover windows and the epilogue are unchanged.
 
 ### 9.7 Penang immersive journey (approved, Phase 7B + 7B.1)
 
@@ -489,6 +490,22 @@ Penang is the first chapter in which the camera travels inside the chapter. Valu
 - **Architecture and materials (7B.1):** a five-foot way about 1.5 m deep with a beam, cross beams and timber joists; stepped pillar capitals and plinths; shutters set back in framed reveals with deep sills and hoods; framed shop doors with louvred transoms and granite steps; deeper eaves and a jointed granite kerb; procedural plaster streaks, timber grain, tile courses, varied floor tiles and granite; shade under every projection; a deeper walkway shade with warm spill; and warm lamplight between the transom slats as the street's dusk accent. Generic Straits shophouse forms only: no ornament, signage or specific building.
 - **Cost:** the street stays four draw calls, with no new passes, textures, dependencies or assets.
 - **Accepted limitations:** a repetitive stylised rhythm, the knot partly clipped in B, little thread in C, an exit faster than the other transitions, a short hold at C and limited desktop-high GPU headroom (PROJECT_STATUS.md, Phase 7 log).
+
+### 9.8 Kuala Lumpur immersive journey and nightfall (approved, Phase 7C)
+
+Kampung at Dusk → Between Two Worlds → The City Awakens: the contrast between Kampung Baru's village houses and the modern skyline, with the city's windows coming on as the reader goes deeper. Values live in `src/content/cameraPath.ts` (`KL_STATIONS`) and `src/content/kualaLumpur.ts` (`nightfall`).
+
+- **A, Kampung at Dusk:** the established arrival, unchanged.
+- **B, Between Two Worlds:** a text-free passage after the opening plate (`round(80svh, 1px)` on desktop, `round(60svh, 1px)` below 64rem) carries the camera down to just above the kampung roofs at the river's edge, looking across the houses to the towers. The camera approaches the boundary but never crosses the river; the houses stay at least about 4.5 units away, since their simplified forms read as crude closer than about 2.
+- **C, The City Awakens:** as "Three discoveries from Kampung Baru" reaches the reading line, the camera rises and turns so the towers clearly loom over the houses, and holds through the discoveries. It stays far enough from the towers that their simplified geometry does not distract.
+- **Gold thread:** B and C sit on the thread's side of the village and look back across it, so the thread sweeps through the foreground at the lower right, clear of the text. Composition only: no extra or decorative thread.
+- **Exit:** from C the camera climbs and rejoins the established flight to the epilogue, exactly on it from the epilogue's start; the epilogue handover (§10.7) is unchanged.
+- **Phones:** separate portrait viewpoints for B and C keep the houses, the thread and the tower crowns readable above the discoveries panel.
+- **Nightfall:** dusk through the arrival; from halfway to B the night rises smoothly, about half at B and complete at C. About 12% more tower panes come on, each at its own threshold so they appear scattered, never as a flash; the city's ambient light dims to 70%; the kampung windows warm 1.6×. It follows the scroll in both directions with no timer, and a direct link lands on the right state at once. At dusk the frame is exactly the approved §9.4 one.
+- **Restraint:** no flicker, no random flashing, no horizon glow, no palm sway (the 6I.4 palm stir is retired). The scroll-tied river highlight (§9.5) is kept.
+- **Reduced motion, low tier, no WebGL:** dusk only, no passage scroll; static viewpoints (on desktop with reduced motion, C appears as a still from its anchor). Without WebGL the full HTML story remains.
+- **Cost:** two guarded branches in the existing city material; no new passes, programs, textures, dependencies or assets.
+- **Accepted limitations:** the skyline partly behind content at C at 1024px and on phones, the village near the right edge at compact desktop widths, an exit faster than the original handover, less thread in phone C, B skipped at 320px with 200% text, and a darker departure (PROJECT_STATUS.md, Phase 7 log).
 
 ## 10. Signature opening and epilogue (Phase 6)
 
