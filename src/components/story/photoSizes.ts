@@ -26,3 +26,16 @@ export const MEMORY_SIZES = '(min-width: 72rem) 25vw, (min-width: 40rem) 40vw, 1
 
 /** Colophon thumbnails of a photograph shown nowhere else on the way there. */
 export const THUMB_SIZES = '6rem';
+
+/**
+ * Chapter exhibits (Phase 8A), by composition: how wide each is shown on desktop (it
+ * shares rows with the beats there), and the page width less its gutters below 64rem.
+ * - portrait (Penang): at most 32rem wide, so the 4:5 photograph stays within the viewport;
+ * - evidence (Perak): seven of the twelve columns;
+ * - panorama (Kuala Lumpur): eight of the twelve columns.
+ */
+export const EXHIBIT_SIZES = {
+  portrait: '(min-width: 64rem) 32rem, calc(100vw - 2rem)',
+  evidence: '(min-width: 90rem) 48rem, (min-width: 64rem) 55vw, calc(100vw - 2rem)',
+  panorama: '(min-width: 90rem) 54rem, (min-width: 64rem) 62vw, calc(100vw - 2rem)',
+} as const;

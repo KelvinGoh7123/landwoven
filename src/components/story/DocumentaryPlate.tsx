@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { creditId } from '../../content/colophon.ts';
 import type { Photograph } from '../../content/photographs.ts';
+import type { PhotoDetail } from '../../content/story.ts';
 import { focusTarget, hrefFor } from '../../lib/hashNavigation.ts';
 import { ExternalLink } from '../ui/ExternalLink.tsx';
 import { PLATE_SIZES } from './photoSizes.ts';
@@ -29,6 +30,9 @@ import { useNearViewport } from './useNearViewport.ts';
  *   the first time it comes into view the photograph is unveiled and its thread draws,
  *   once. The caption and credit are never hidden or animated, and nothing is hidden
  *   without JavaScript, with reduced motion, in print or if the reveals fail to start.
+ * - Phase 8A: `kind` names what the photograph is beside its number ("Documentary
+ *   photograph"), where the chapter sets it against the interpretive 3D scene, and
+ *   `details` adds the optional "Look closer" (PhotoDetails, below).
  */
 export function DocumentaryPlate({
   photo,
@@ -39,6 +43,8 @@ export function DocumentaryPlate({
   context = photo.context,
   numberIn = 'head',
   reveal = true,
+  kind,
+  details,
   className,
 }: {
   photo: Photograph;
@@ -56,11 +62,16 @@ export function DocumentaryPlate({
   numberIn?: 'head' | 'caption';
   /** Whether the photograph makes the once-only entrance (not inside a discovery panel). */
   reveal?: boolean;
+  /** What the photograph is, shown after its number (Phase 8A). */
+  kind?: string;
+  /** Visible details for the optional "Look closer" (Phase 8A). */
+  details?: readonly PhotoDetail[] | undefined;
   className?: string;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const near = useNearViewport(frame);
   const credit = creditId(photo);
+  const [inspecting, setInspecting] = useState(false);
 
   const plateNumber = (
     <p className="plate__head">
@@ -69,6 +80,12 @@ export function DocumentaryPlate({
         Plate {number}
         <span className="sr-only">, image credit</span>
       </a>
+      {kind ? (
+        <span className="plate__kind">
+          <span aria-hidden="true">· </span>
+          {kind}
+        </span>
+      ) : null}
     </p>
   );
 
@@ -98,7 +115,29 @@ export function DocumentaryPlate({
             decoding="async"
           />
         ) : null}
+        {details && inspecting ? (
+          // The markers repeat the numbers of the list below, which carries their meaning.
+          <ol className="plate__markers" aria-hidden="true">
+            {details.map((detail, index) => (
+              <li
+                key={detail.text}
+                className="plate__marker"
+                style={{ insetInlineStart: `${detail.x}%`, insetBlockStart: `${detail.y}%` }}
+              >
+                {index + 1}
+              </li>
+            ))}
+          </ol>
+        ) : null}
       </div>
+      {details ? (
+        <PhotoDetails
+          id={`${id}-details`}
+          details={details}
+          open={inspecting}
+          onToggle={setInspecting}
+        />
+      ) : null}
       <figcaption className="plate__caption">
         {numberIn === 'caption' ? plateNumber : null}
         <span id={`${id}-caption`} className="plate__text">
@@ -125,5 +164,67 @@ export function DocumentaryPlate({
         </span>
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * "Look closer" (Phase 8A, Penang's five-foot way): one optional disclosure under the
+ * photograph, in the discoveries' own pattern (a button with aria-expanded and
+ * aria-controls, the gold plus that turns to a minus). Opening it numbers a few visible
+ * details on the photograph (decorative markers, aria-hidden) and lists the same details,
+ * numbered, as text beneath the button, which is what a screen reader reads. Nothing in it
+ * is needed to follow the story: the photograph, caption and credit are always shown.
+ *
+ * Focus stays on the button; Escape, while focus is inside, closes it and returns focus
+ * there. The list opens below the button, so nothing above it moves and the page keeps
+ * the reader's place. No animation, so reduced motion needs no exception.
+ */
+function PhotoDetails({
+  id,
+  details,
+  open,
+  onToggle,
+}: {
+  id: string;
+  details: readonly PhotoDetail[];
+  open: boolean;
+  onToggle: (open: boolean) => void;
+}) {
+  const block = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const listId = `${id}-list`;
+  const labelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || !block.current?.contains(document.activeElement)) return;
+      event.preventDefault();
+      onToggle(false);
+      button.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, onToggle]);
+
+  return (
+    <div ref={block} id={id} className="plate__details">
+      <button
+        ref={button}
+        type="button"
+        className="plate__inspect"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => onToggle(!open)}
+      >
+        <span id={labelId}>Look closer</span>
+        <span className="features__indicator" aria-hidden="true" />
+      </button>
+      <ol id={listId} className="plate__legend" aria-labelledby={labelId} hidden={!open}>
+        {details.map((detail) => (
+          <li key={detail.text}>{detail.text}</li>
+        ))}
+      </ol>
+    </div>
   );
 }

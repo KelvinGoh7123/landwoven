@@ -180,11 +180,11 @@ const sourceGroups: readonly SourceGroup[] = [
 /** The six photographs in story order, then the epilogue's own. */
 const photoCredits: readonly PhotoCredit[] = [
   { photo: penangShophouses, shown: 'Penang chapter' },
-  { photo: penangFiveFootWay, shown: 'Penang chapter, in “The five-foot way”' },
+  { photo: penangFiveFootWay, shown: 'Penang chapter' },
   { photo: perakGuaKajang, shown: 'Perak chapter and the epilogue' },
-  { photo: kualaLumpurKampungBaru, shown: 'Kuala Lumpur chapter' },
+  { photo: kualaLumpurKampungBaru, shown: 'Kuala Lumpur chapter and the epilogue' },
+  { photo: kualaLumpurSkyline2023, shown: 'Kuala Lumpur chapter' },
   { photo: penangStreetJunction, shown: 'Epilogue' },
-  { photo: kualaLumpurSkyline2023, shown: 'Epilogue' },
 ];
 
 export const colophon = {

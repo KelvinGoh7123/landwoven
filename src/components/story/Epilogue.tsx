@@ -1,5 +1,5 @@
 import { Fragment, type CSSProperties } from 'react';
-import { chapterContent, epilogue, memoryPlate } from '../../content/story.ts';
+import { chapterContent, epilogue, memoryPhotoOf, memoryPlate } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
 import { Colophon } from './Colophon.tsx';
@@ -14,13 +14,9 @@ export const EPILOGUE_ID = 'epilogue';
 /** "Three places. One woven story." → one line per sentence (the second set in italic). */
 const headingLines = epilogue.heading.split(/(?<=\.)\s+/);
 
-/**
- * The three remembered places, each with a photograph: its epilogue memory if it has one,
- * otherwise its chapter plate's.
- */
+/** The three remembered places, each with a photograph (memoryPhotoOf). */
 const memories = volume01.chapters.flatMap((chapter) => {
-  const content = chapterContent[chapter.id];
-  const photo = content.memoryPhoto ?? content.plate?.photo;
+  const photo = memoryPhotoOf(chapterContent[chapter.id]);
   return photo ? [{ chapter, photo }] : [];
 });
 

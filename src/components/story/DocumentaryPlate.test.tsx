@@ -1,7 +1,8 @@
 /**
  * Documentary photographs (Phase 6): metadata completeness, the figure's markup and
- * attribution, where each plate sits in the story, and the optional photo in the Penang
- * five-foot-way discovery.
+ * attribution, and where each plate sits in the story. Phase 8A: the chapter exhibits
+ * among the beats, their "Documentary photograph" label, Perak's "Interpretive landscape"
+ * and Penang's optional "Look closer".
  */
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -19,7 +20,7 @@ import {
   photographs,
 } from '../../content/photographs.ts';
 import { creditId } from '../../content/colophon.ts';
-import { chapterContent } from '../../content/story.ts';
+import { chapterContent, memoryPhotoOf } from '../../content/story.ts';
 import { featureStore } from '../../engine/featureStore.ts';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
 
@@ -31,8 +32,8 @@ afterEach(() => {
 const CC_DEED =
   /^https:\/\/creativecommons\.org\/(licenses\/(by|by-sa)|publicdomain\/zero)\/\d\.\d\/$/;
 
-/** The photographs shown only in the epilogue, as each place's memory. */
-const EPILOGUE_ONLY = [penangStreetJunction, kualaLumpurSkyline2023];
+/** The photograph shown only in the epilogue, as Penang's memory (Phase 8A: one). */
+const EPILOGUE_ONLY = [penangStreetJunction];
 
 describe('photograph records', () => {
   it('are complete for every photograph', () => {
@@ -239,15 +240,24 @@ describe('plates in the story', () => {
       expect(plate.nextElementSibling?.nextElementSibling).toHaveClass('features');
     }
 
-    // Perak: directly after Beat 03 "Beneath the limestone", inside the beats grid.
-    const beat03 = within(perak).getByRole('article', { name: 'Beneath the limestone' });
-    expect(beat03.nextElementSibling).toHaveAttribute('id', 'photo-perak-gua-kajang');
-    expect(beat03.nextElementSibling).toHaveClass('plate--beside');
+    // Phase 8A: each chapter's exhibit directly after the beat it follows, inside the
+    // beats grid, which takes the exhibit's composition.
+    for (const [section, beat, id, layout] of [
+      [penang, 'Shop below, home above', 'photo-penang-five-foot-way', 'portrait'],
+      [perak, 'Beneath the limestone', 'photo-perak-gua-kajang', 'evidence'],
+      [kl, 'A rising skyline', 'photo-kuala-lumpur-skyline-2023', 'panorama'],
+    ] as const) {
+      const article = within(section).getByRole('article', { name: beat });
+      expect(article.nextElementSibling).toHaveAttribute('id', id);
+      expect(article.nextElementSibling).toHaveClass('plate--exhibit', `plate--${layout}`);
+      expect(article.parentElement).toHaveClass(`chapter-section__beats--${layout}`);
+    }
 
-    // Exactly the approved photographs, each once (the discovery photo stays closed);
-    // the epilogue remembers the three places under memory ids of their own, and its two
-    // epilogue-only photographs never appear in a chapter.
-    expect(document.querySelectorAll('.chapter-section figure.plate')).toHaveLength(4);
+    // Exactly the approved photographs, each once, all shown (none in a discovery now);
+    // the epilogue remembers the three places under memory ids of their own, and its
+    // epilogue-only photograph never appears in a chapter.
+    expect(document.querySelectorAll('.chapter-section figure.plate')).toHaveLength(5);
+    expect(document.querySelectorAll('.features figure')).toHaveLength(0);
     expect(document.querySelectorAll('#epilogue figure.plate--memory')).toHaveLength(3);
     for (const photo of photographs.filter((p) => !EPILOGUE_ONLY.includes(p))) {
       expect(document.querySelectorAll(`#${photo.id}`)).toHaveLength(1);
@@ -278,9 +288,10 @@ describe('plates in the story', () => {
       ['photo-penang-five-foot-way', 'Plate 01·2'],
       ['photo-perak-gua-kajang', 'Plate 02·1'],
       ['photo-kuala-lumpur-kampung-baru', 'Plate 03·1'],
+      ['photo-kuala-lumpur-skyline-2023', 'Plate 03·2'],
       ['memory-photo-penang-street-junction', 'Plate E·1'],
       ['memory-photo-perak-gua-kajang', 'Plate E·2'],
-      ['memory-photo-kuala-lumpur-skyline-2023', 'Plate E·3'],
+      ['memory-photo-kuala-lumpur-kampung-baru', 'Plate E·3'],
     ]);
     // Each number leads to an existing credit entry, which can take focus.
     for (const link of numbers) {
@@ -288,8 +299,12 @@ describe('plates in the story', () => {
       expect(link.getAttribute('href')).toBe(`#${creditId(photo)}`);
       expect(document.getElementById(creditId(photo))).toHaveAttribute('tabindex', '-1');
     }
-    const kajang = numbers.filter((link) => link.closest('figure')!.id.endsWith(perakGuaKajang.id));
-    expect(kajang).toHaveLength(2);
+    // Gua Kajang and the 2010 house are each shown twice (chapter and epilogue), and both
+    // of their numbers lead to the one credit.
+    for (const photo of [perakGuaKajang, kualaLumpurKampungBaru]) {
+      const twice = numbers.filter((link) => link.closest('figure')!.id.endsWith(photo.id));
+      expect(twice).toHaveLength(2);
+    }
     // A photograph shown only in the epilogue is numbered there by its own plate number.
     for (const photo of EPILOGUE_ONLY) {
       expect(document.querySelector(`#memory-${photo.id} a.plate__number`)?.textContent).toContain(
@@ -299,53 +314,159 @@ describe('plates in the story', () => {
   });
 
   it('keeps the plate content in step with the chapter config', () => {
-    // The chapter plates are unchanged; only the epilogue memories differ.
+    // The opening plates are unchanged; Perak has none (its photograph is its exhibit).
     expect(chapterContent.penang.plate?.photo.id).toBe('photo-penang-shophouses');
     expect(chapterContent['kuala-lumpur'].plate?.photo).toBe(kualaLumpurKampungBaru);
-    expect(chapterContent.penang.memoryPhoto).toBe(penangStreetJunction);
-    expect(chapterContent['kuala-lumpur'].memoryPhoto).toBe(kualaLumpurSkyline2023);
-    expect(chapterContent.perak.memoryPhoto).toBeUndefined();
-    expect(chapterContent.penang.plate?.after).toBe('lede');
-    expect(chapterContent['kuala-lumpur'].plate?.after).toBe('lede');
-    const after = chapterContent.perak.plate?.after;
-    expect(chapterContent.perak.beats.find((beat) => beat.id === after)?.heading).toBe(
-      'Beneath the limestone',
-    );
+    expect(chapterContent.perak.plate).toBeUndefined();
+    // Phase 8A: the exhibits, each after the beat it belongs with.
+    const exhibits = [
+      ['penang', penangFiveFootWay, 'Shop below, home above'],
+      ['perak', perakGuaKajang, 'Beneath the limestone'],
+      ['kuala-lumpur', kualaLumpurSkyline2023, 'A rising skyline'],
+    ] as const;
+    for (const [id, photo, heading] of exhibits) {
+      const exhibit = chapterContent[id].exhibit!;
+      expect(exhibit.photo).toBe(photo);
+      expect(chapterContent[id].beats.find((beat) => beat.id === exhibit.after)?.heading).toBe(
+        heading,
+      );
+    }
+    // The epilogue: Penang Street, Gua Kajang, and (approved in Phase 8A) the 2010 house.
+    expect(memoryPhotoOf(chapterContent.penang)).toBe(penangStreetJunction);
+    expect(memoryPhotoOf(chapterContent.perak)).toBe(perakGuaKajang);
+    expect(memoryPhotoOf(chapterContent['kuala-lumpur'])).toBe(kualaLumpurKampungBaru);
+    // The 2023 photograph is numbered as the chapter's second plate, no longer E·3.
+    expect(kualaLumpurSkyline2023.plate).toBe('03·2');
   });
 });
 
-describe('the five-foot-way discovery photograph', () => {
-  it('is the only discovery with a photograph', () => {
+describe('Phase 8A labels', () => {
+  it('names each exhibit a documentary photograph, and only the exhibits', () => {
+    render(<App />);
+    const labelled = [...document.querySelectorAll('.plate__kind')].map((label) => [
+      label.closest('figure')!.id,
+      label.textContent,
+    ]);
+    expect(labelled).toEqual([
+      ['photo-penang-five-foot-way', '· Documentary photograph'],
+      ['photo-perak-gua-kajang', '· Documentary photograph'],
+      ['photo-kuala-lumpur-skyline-2023', '· Documentary photograph'],
+    ]);
+    // The separating dot is decorative.
+    expect(document.querySelector('.plate__kind [aria-hidden="true"]')).toHaveTextContent('·');
+  });
+
+  it('labels Perak’s landscape reveal as interpretive, in readable markup, once', () => {
+    render(<App />);
+    const reveal = document.getElementById('perak-passage')!;
+    expect(reveal).not.toHaveAttribute('aria-hidden');
+    expect(reveal).toHaveTextContent(/^Interpretive landscape$/);
+    expect(document.querySelectorAll('.scene-label')).toHaveLength(1);
+    // The other chapters' passages stay empty and hidden from assistive tech.
+    for (const id of ['penang-passage', 'kuala-lumpur-passage']) {
+      expect(document.getElementById(id)).toHaveAttribute('aria-hidden', 'true');
+      expect(document.getElementById(id)).toBeEmptyDOMElement();
+    }
+  });
+});
+
+describe('the five-foot way', () => {
+  it('keeps its discovery’s text, without a photograph of its own (it is the exhibit)', async () => {
+    const user = userEvent.setup();
     const withPhoto = [...penangFeatures, ...perakDiscoveries, ...klDiscoveries].filter(
       (feature) => feature.photo,
     );
-    expect(withPhoto.map((feature) => feature.id)).toEqual(['feature-five-foot-way']);
-    expect(withPhoto[0]!.photo).toBe(penangFiveFootWay);
-  });
-
-  it('appears only while its panel is open, with keyboard close and focus return intact', async () => {
-    const user = userEvent.setup();
+    expect(withPhoto).toHaveLength(0);
     render(<App />);
     const penang = document.getElementById('penang')!;
     const toggle = within(penang).getByRole('button', { name: 'The five-foot way' });
-    expect(document.getElementById('photo-penang-five-foot-way')).not.toBeVisible();
-
     toggle.focus();
     await user.keyboard('{Enter}');
     const panel = within(penang).getByRole('group', { name: 'The five-foot way' });
-    const figure = within(panel).getByRole('figure', { name: penangFiveFootWay.caption });
-    expect(within(figure).getByRole('img', { name: penangFiveFootWay.alt })).toHaveAttribute(
-      'loading',
-      'lazy',
+    expect(panel).toHaveTextContent(
+      'In the scene The covered walkway behind the square pillars, under the upper floors.',
     );
-    // The sources and the Close button are still there, after the photograph.
+    expect(panel).toHaveTextContent('kaki lima');
+    expect(within(panel).queryByRole('figure')).toBeNull();
     expect(within(panel).getByRole('link', { name: /Shophouses/ })).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: /^Close/ })).toBeInTheDocument();
-
-    await user.keyboard('{Tab}');
     await user.keyboard('{Escape}');
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveFocus();
-    expect(figure).not.toBeVisible();
+  });
+});
+
+describe('Look closer', () => {
+  const details = chapterContent.penang.exhibit!.details!;
+
+  it('is the only one on the page, and the photograph needs none of it', () => {
+    render(<App />);
+    const buttons = screen.getAllByRole('button', { name: 'Look closer' });
+    expect(buttons).toHaveLength(1);
+    const figure = document.getElementById('photo-penang-five-foot-way')!;
+    expect(figure).toContainElement(buttons[0]!);
+    // Closed: no markers, the list hidden; the photograph, caption and credit all shown.
+    expect(buttons[0]).toHaveAttribute('aria-expanded', 'false');
+    expect(figure.querySelector('.plate__markers')).toBeNull();
+    expect(document.getElementById(buttons[0]!.getAttribute('aria-controls')!)).not.toBeVisible();
+    expect(within(figure).getByRole('img', { name: penangFiveFootWay.alt })).toBeVisible();
+    expect(figure).toHaveTextContent(penangFiveFootWay.caption);
+    expect(figure).toHaveTextContent('by LeonardKong, Wikimedia Commons, CC BY 2.0');
+  });
+
+  it('describes only what the photograph shows, plainly', () => {
+    expect(details.length).toBeGreaterThanOrEqual(3);
+    for (const detail of details) {
+      // No dates, owners, uses or periods are read into the photograph.
+      expect(detail.text).not.toMatch(/\d{3,4}|century|built|owned|used for|originally|period/i);
+      expect(detail.x).toBeGreaterThan(5);
+      expect(detail.x).toBeLessThan(95);
+      expect(detail.y).toBeGreaterThan(5);
+      expect(detail.y).toBeLessThan(95);
+    }
+    // The features it names are the ones its alt text already describes.
+    for (const word of ['arches', 'timber doors', 'square pillars', 'patterned tile floor']) {
+      expect(penangFiveFootWay.alt).toContain(word);
+    }
+  });
+
+  it('opens by click, numbers the details as text and markers, and keeps focus', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const button = screen.getByRole('button', { name: 'Look closer' });
+    const figure = document.getElementById('photo-penang-five-foot-way')!;
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveFocus();
+    const list = screen.getByRole('list', { name: 'Look closer' });
+    expect(list).toBeVisible();
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(details.map((detail) => detail.text));
+    // The markers are decorative: the list carries their meaning.
+    const markers = figure.querySelector('.plate__markers')!;
+    expect(markers).toHaveAttribute('aria-hidden', 'true');
+    expect([...markers.querySelectorAll('li')].map((marker) => marker.textContent)).toEqual(
+      details.map((_, index) => String(index + 1)),
+    );
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(figure.querySelector('.plate__markers')).toBeNull();
+  });
+
+  it('works from the keyboard: Enter and Space toggle, Escape closes and keeps focus', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const button = screen.getByRole('button', { name: 'Look closer' });
+    button.focus();
+    await user.keyboard('{Enter}');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard(' ');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard(' ');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
   });
 });

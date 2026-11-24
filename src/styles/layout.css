@@ -539,7 +539,9 @@
     .colophon__head,
     .colophon__block,
     .plate:not(.plate--panel) .plate__head,
-    .plate:not(.plate--panel) .plate__caption
+    .plate:not(.plate--panel) .plate__details,
+    .plate:not(.plate--panel) .plate__caption,
+    .scene-label
   ) {
     --scrim-color: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
     inline-size: fit-content;
@@ -1155,6 +1157,19 @@
     row-gap: var(--space-section);
   }
 
+  /*
+   * Phones and tablets (Phase 8A): a closer rhythm between the stacked beats (and the
+   * exhibit among them), which are short; this returns most of the height the exhibits
+   * add, so the page stays close to its length before them.
+   */
+  @media (width < 64rem) {
+    .chapter-section__beats {
+      /* minmax(0, 1fr): no exhibit's label or link can widen the column past the page. */
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: clamp(var(--space-8), 10svh, var(--space-9));
+    }
+  }
+
   /* Beats alternate between columns 1–5 and 8–12 on desktop; stacked on mobile. */
   @media (width >= 64rem) {
     .chapter-section__beats {
@@ -1168,15 +1183,9 @@
       align-self: start;
     }
 
-    /* of-type: a documentary plate between beats does not shift the alternation. */
+    /* of-type: a documentary exhibit between beats does not shift the alternation. */
     .beat:nth-of-type(even) {
       grid-column: 8 / span 5;
-    }
-
-    /* A plate beside a beat takes the opposite column on the same row. */
-    .plate--beside {
-      grid-column: 8 / span 5;
-      align-self: start;
     }
   }
 
@@ -1188,6 +1197,257 @@
   .beat__body {
     max-inline-size: var(--measure);
     margin-block-start: var(--space-4);
+  }
+
+  /*
+   * Chapter exhibits (Phase 8A): each chapter's documentary photograph shares rows with
+   * its beats, in one of three compositions of the same 12-column grid, so the chapters
+   * read as rooms of one exhibition rather than three copies of the 2×2 beat grid. The
+   * exhibit follows its beat in the markup, which is the reading order on phones, where
+   * everything stacks. Nothing here is animated or pinned.
+   */
+  /* .plate.: the plate's own 34rem cap comes later in this file. */
+  .plate.plate--exhibit {
+    max-inline-size: none;
+  }
+
+  /* Phones and tablets: the text column's width, at the photograph's own 4:3 or 4:5. */
+  @media (width < 64rem) {
+    .plate.plate--exhibit {
+      max-inline-size: 34rem;
+    }
+
+    /*
+     * Penang's portrait would fill a phone's screen: narrower, so the whole photograph
+     * (and the start of its caption) fits in about half the screen's height.
+     */
+    .plate--portrait .plate__frame {
+      max-inline-size: min(24rem, 36svh);
+    }
+  }
+
+  @media (width >= 64rem) {
+    /*
+     * Portrait (Penang): the beats in one column, at a closer rhythm, and the tall
+     * photograph beside all of them, on the right where the street was. It is kept
+     * within the viewport's height, so the whole photograph can be seen at once.
+     *
+     * A last, flexible row takes any height the exhibit has beyond the beats (its "Look
+     * closer" list, when open), so the beats never move when it opens: spread over their
+     * rows, that height would shift them, and the browser's scroll anchoring would then
+     * scroll the page. The beats are spaced by margins, so the empty row adds no gap.
+     */
+    .chapter-section__beats--portrait {
+      grid-template-rows: repeat(var(--beat-count), auto) 1fr;
+      row-gap: 0;
+    }
+
+    .chapter-section__beats--portrait > .beat {
+      grid-column: 1 / span 5;
+    }
+
+    .chapter-section__beats--portrait > .beat:not(:nth-last-child(1 of .beat)) {
+      margin-block-end: var(--space-9);
+    }
+
+    .chapter-section__beats--portrait > .plate--portrait {
+      grid-column: 7 / -1;
+      grid-row: 1 / -1;
+      justify-self: end;
+      inline-size: min(100%, 32rem, calc(68svh * 0.8 + 2 * var(--plate-mat)));
+    }
+
+    /*
+     * Evidence (Perak): after the landscape reveal, the cave photograph takes the left
+     * seven columns, the larger plate, with the beat it documents beside it. Dense
+     * placement lets the photograph (after the beat in the markup) share the beat's row.
+     */
+    .chapter-section__beats--evidence {
+      grid-auto-flow: row dense;
+    }
+
+    .chapter-section__beats--evidence > .beat:has(+ .plate--evidence) {
+      grid-column: 9 / -1;
+      align-self: center;
+    }
+
+    .chapter-section__beats--evidence > .plate--evidence {
+      grid-column: 1 / span 7;
+    }
+
+    /*
+     * Panorama (Kuala Lumpur): "A rising skyline" and "Between two worlds" stack in the
+     * left third, and the village before the towers spans the right two thirds beside
+     * both, framed wider (15:8, from the 4:3 photograph) so the houses and the towers
+     * read as one line. The crop keeps the towers' spires and the houses' full height,
+     * losing only sky and grass.
+     */
+    .chapter-section__beats--panorama > .beat:has(+ .plate--panorama),
+    .chapter-section__beats--panorama > .plate--panorama + .beat {
+      grid-column: 1 / span 4;
+    }
+
+    .chapter-section__beats--panorama > .plate--panorama {
+      grid-column: 5 / -1;
+      grid-row: span 2;
+    }
+
+    /* !important: the frame's own 4:3 is set on the element (DocumentaryPlate). */
+    .plate--panorama .plate__frame {
+      aspect-ratio: 15 / 8 !important;
+    }
+
+    .plate--panorama .plate__image {
+      object-fit: cover;
+      object-position: 50% 26%;
+    }
+  }
+
+  /*
+   * What the photograph is ("Documentary photograph"), after its number. In a narrow
+   * exhibit (or with enlarged text) it wraps beneath the number, which never splits.
+   */
+  .plate__head:has(.plate__kind) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .plate__head:has(.plate__kind) .plate__number {
+    white-space: nowrap;
+  }
+
+  .plate__kind {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  /*
+   * "Interpretive landscape" (Phase 8A): Perak's reveal names what the camera shows, at
+   * the foot of the passage, as small as a plate's label. The passage, and so the label,
+   * is shown only while the camera travels.
+   */
+  :root[data-camera-travel] .chapter-passage--reveal {
+    position: relative;
+  }
+
+  .scene-label {
+    position: absolute;
+    inset-block-end: var(--space-6);
+    inset-inline-end: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .scene-label::before {
+    content: '';
+    flex: none;
+    inline-size: var(--space-7);
+    block-size: var(--line-thread);
+    background-color: var(--thread-gold);
+  }
+
+  /*
+   * "Look closer" (Phase 8A): the button in the discoveries' style (their plus), then the
+   * numbered details. The markers on the photograph are gold discs with an ink ring,
+   * legible on light and dark parts of the image; the list repeats their numbers.
+   */
+  .plate__details {
+    --inspect-wash: color-mix(in oklab, currentColor 7%, transparent);
+    --inspect-frame: color-mix(in oklab, currentColor 45%, transparent);
+    margin-block-start: var(--space-4);
+    margin-inline-start: var(--plate-mat);
+  }
+
+  .plate__inspect {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: var(--target-min);
+    padding-inline: var(--space-4);
+    border: var(--line-hairline) solid var(--inspect-frame);
+    border-inline-start: var(--line-thread) solid var(--thread-gold);
+    background-color: transparent;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-weave);
+  }
+
+  .plate__inspect:hover,
+  .plate__inspect[aria-expanded='true'] {
+    background-color: var(--inspect-wash);
+  }
+
+  .plate__markers {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+  }
+
+  .plate__marker,
+  .plate__legend > li::before {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--thread-gold-bright);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .plate__marker {
+    position: absolute;
+    translate: -50% -50%;
+    box-shadow: 0 0 0 0.1875rem color-mix(in oklab, var(--ink) 60%, transparent);
+  }
+
+  .plate__legend {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: var(--measure);
+    margin-block-start: var(--space-4);
+    padding: 0;
+    list-style: none;
+    counter-reset: detail;
+  }
+
+  .plate__legend > li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: var(--space-3);
+    counter-increment: detail;
+  }
+
+  .plate__legend > li::before {
+    content: counter(detail);
+  }
+
+  @media (forced-colors: active) {
+    .plate__marker,
+    .plate__legend > li::before {
+      border: var(--line-thread) solid CanvasText;
+      forced-color-adjust: none;
+      background-color: Canvas;
+      color: CanvasText;
+    }
   }
 
   /* ------------------------------------------------------- heritage features */
@@ -1340,11 +1600,14 @@
   }
 
   .features__toggle:hover .features__indicator,
-  .features__toggle[aria-expanded='true'] .features__indicator {
+  .features__toggle[aria-expanded='true'] .features__indicator,
+  .plate__inspect:hover .features__indicator,
+  .plate__inspect[aria-expanded='true'] .features__indicator {
     opacity: 1;
   }
 
-  .features__toggle[aria-expanded='true'] .features__indicator::after {
+  .features__toggle[aria-expanded='true'] .features__indicator::after,
+  .plate__inspect[aria-expanded='true'] .features__indicator::after {
     rotate: 0deg;
   }
 
@@ -2773,6 +3036,7 @@
     .beat,
     .features,
     .plate:not(.plate--panel, .plate--memory) .plate__head,
+    .plate:not(.plate--panel, .plate--memory) .plate__details,
     .plate:not(.plate--panel, .plate--memory) .plate__caption {
       --veil-reach: var(--space-7);
       position: relative;
@@ -2787,6 +3051,7 @@
     .beat::before,
     .features::before,
     .plate:not(.plate--panel, .plate--memory) .plate__head::before,
+    .plate:not(.plate--panel, .plate--memory) .plate__details::before,
     .plate:not(.plate--panel, .plate--memory) .plate__caption::before {
       content: '';
       position: absolute;

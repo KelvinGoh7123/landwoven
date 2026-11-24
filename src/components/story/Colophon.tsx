@@ -7,10 +7,10 @@ import {
   type PhotoCredit,
 } from '../../content/colophon.ts';
 import type { Photograph } from '../../content/photographs.ts';
-import { chapterContent, memoryPlate } from '../../content/story.ts';
+import { chapterContent, memoryPhotoOf, memoryPlate } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { ExternalLink } from '../ui/ExternalLink.tsx';
-import { MEMORY_SIZES, OPENING_PLATE_SIZES, PLATE_SIZES, THUMB_SIZES } from './photoSizes.ts';
+import { EXHIBIT_SIZES, MEMORY_SIZES, OPENING_PLATE_SIZES, THUMB_SIZES } from './photoSizes.ts';
 import { useNearViewport } from './useNearViewport.ts';
 
 const chapters = Object.values(chapterContent);
@@ -18,18 +18,17 @@ const chapters = Object.values(chapterContent);
 const memoryNumbers = new Map(
   volume01.chapters
     .flatMap(({ id }) => {
-      const photo = chapterContent[id].memoryPhoto ?? chapterContent[id].plate?.photo;
+      const photo = memoryPhotoOf(chapterContent[id]);
       return photo ? [photo.id] : [];
     })
     .map((id, index) => [id, memoryPlate(index)] as const),
 );
-/** Chapter plates by id, with the sizes they are shown at. */
-const plateSizes = new Map(
-  chapters.flatMap(({ plate }) =>
-    plate
-      ? [[plate.photo.id, plate.after === 'lede' ? OPENING_PLATE_SIZES : PLATE_SIZES] as const]
-      : [],
-  ),
+/** Chapter plates and exhibits by id, with the sizes they are shown at. */
+const plateSizes = new Map<string, string>(
+  chapters.flatMap(({ plate, exhibit }) => [
+    ...(plate ? [[plate.photo.id, OPENING_PLATE_SIZES] as const] : []),
+    ...(exhibit ? [[exhibit.photo.id, EXHIBIT_SIZES[exhibit.layout]] as const] : []),
+  ]),
 );
 
 /**

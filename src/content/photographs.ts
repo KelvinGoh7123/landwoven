@@ -107,7 +107,10 @@ export const penangShophouses: Photograph = {
   changes: 'Cropped and resized.',
 };
 
-/** P2: the photograph inside the Penang five-foot-way discovery. */
+/**
+ * P2: the Penang exhibit beside the beats (Phase 8A; until then inside the five-foot-way
+ * discovery), with its "Look closer" details (story.ts).
+ */
 export const penangFiveFootWay: Photograph = {
   id: 'photo-penang-five-foot-way',
   plate: '01·2',
@@ -205,12 +208,13 @@ export const penangStreetJunction: Photograph = {
 };
 
 /**
- * E2: the Kuala Lumpur epilogue memory (only there). Dedicated to the public domain
- * (CC0 1.0): no attribution is required, but it is credited like every other photograph.
+ * E2: the Kuala Lumpur exhibit beside "A rising skyline" (Phase 8A; until then the
+ * epilogue memory, numbered E·3). Dedicated to the public domain (CC0 1.0): no attribution
+ * is required, but it is credited like every other photograph.
  */
 export const kualaLumpurSkyline2023: Photograph = {
   id: 'photo-kuala-lumpur-skyline-2023',
-  plate: 'E·3',
+  plate: '03·2',
   src: klSkyline800,
   srcSet: srcSet({ 480: klSkyline480, 800: klSkyline800, 1200: klSkyline1200 }),
   width: 800,

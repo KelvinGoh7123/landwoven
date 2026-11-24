@@ -14,10 +14,11 @@ import { expect, openStory, test } from './fixtures.ts';
 const MEMORIES = [
   { id: 'photo-penang-street-junction', place: 'Penang', file: 'penang-street-junction' },
   { id: 'photo-perak-gua-kajang', place: 'Perak', file: 'perak-gua-kajang' },
+  // Phase 8A: the 2010 house; the 2023 photograph is now in the Kuala Lumpur chapter.
   {
-    id: 'photo-kuala-lumpur-skyline-2023',
+    id: 'photo-kuala-lumpur-kampung-baru',
     place: 'Kuala Lumpur',
-    file: 'kuala-lumpur-skyline-2023',
+    file: 'kuala-lumpur-kampung-baru',
   },
 ];
 

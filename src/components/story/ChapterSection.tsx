@@ -1,17 +1,23 @@
 import type { ChapterMeta } from '../../content/volume01.ts';
-import { Fragment } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import { PROVISIONAL_NOTE, type ChapterContent } from '../../content/story.ts';
 import { Beat } from './Beat.tsx';
 import { ChapterTitle } from './ChapterTitle.tsx';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
 import { HeritageFeatures } from './HeritageFeatures.tsx';
-import { OPENING_PLATE_SIZES } from './photoSizes.ts';
+import { EXHIBIT_SIZES, OPENING_PLATE_SIZES } from './photoSizes.ts';
 import { RichText } from './RichText.tsx';
+
+/** What the chapter exhibits are, set against the interpretive scenes (Phase 8A). */
+export const DOCUMENTARY_KIND = 'Documentary photograph';
+/** The label on Perak's landscape reveal, the one scene shown in a passage of its own. */
+export const INTERPRETIVE_LABEL = 'Interpretive landscape';
 
 /**
  * A chapter of the story (`#penang`, `#perak`, `#kuala-lumpur`): title, lede, optional
- * documentary plate, optional heritage features and beats. The plate follows the opening
- * (`after: 'lede'`) or sits beside the beat it names.
+ * documentary plate after the opening, optional heritage features and beats, with the
+ * chapter's documentary exhibit among them (Phase 8A): it follows the beat it names, and
+ * the beats' grid takes the exhibit's composition (`chapter-section__beats--<layout>`).
  * Identity comes from volume01.ts and copy from story.ts, so neither is duplicated here.
  * tabIndex={-1} lets navigation move focus here without adding a Tab stop.
  */
@@ -24,6 +30,7 @@ export function ChapterSection({
 }) {
   const headingId = `${chapter.id}-title`;
   const plate = content.plate;
+  const exhibit = content.exhibit;
   return (
     <section id={chapter.id} aria-labelledby={headingId} tabIndex={-1} className="chapter-section">
       <div className="chapter-section__opening">
@@ -34,7 +41,7 @@ export function ChapterSection({
         {content.provisional ? <p className="provisional">{PROVISIONAL_NOTE}</p> : null}
       </div>
 
-      {plate?.after === 'lede' ? (
+      {plate ? (
         <DocumentaryPlate
           photo={plate.photo}
           sizes={OPENING_PLATE_SIZES}
@@ -55,21 +62,34 @@ export function ChapterSection({
         />
       ) : null}
 
-      <div className="chapter-section__beats">
+      <div
+        className={
+          exhibit
+            ? `chapter-section__beats chapter-section__beats--${exhibit.layout}`
+            : 'chapter-section__beats'
+        }
+        // The portrait exhibit spans the rows of all the beats beside it.
+        style={{ '--beat-count': content.beats.length } as CSSProperties}
+      >
         {content.beats.map((beat) => (
           <Fragment key={beat.id}>
             {typeof content.passage === 'object' && content.passage.before === beat.id ? (
-              // A shorter landscape reveal among the beats (Phase 7D.1B); empty, so hidden
-              // from AT.
-              <div
-                id={`${chapter.id}-passage`}
-                className="chapter-passage chapter-passage--reveal"
-                aria-hidden="true"
-              />
+              // A shorter landscape reveal among the beats (Phase 7D.1B), labelled as the
+              // interpretation it is (Phase 8A). It and its label are shown only while the
+              // camera travels (layout.css), when the scene has the passage to itself.
+              <div id={`${chapter.id}-passage`} className="chapter-passage chapter-passage--reveal">
+                <p className="scene-label">{INTERPRETIVE_LABEL}</p>
+              </div>
             ) : null}
             <Beat beat={beat} />
-            {plate?.after === beat.id ? (
-              <DocumentaryPlate photo={plate.photo} className="plate--beside" />
+            {exhibit?.after === beat.id ? (
+              <DocumentaryPlate
+                photo={exhibit.photo}
+                sizes={EXHIBIT_SIZES[exhibit.layout]}
+                kind={DOCUMENTARY_KIND}
+                details={exhibit.details}
+                className={`plate--exhibit plate--${exhibit.layout}`}
+              />
             ) : null}
           </Fragment>
         ))}

@@ -64,10 +64,12 @@ test.describe("Perak's geological-scale viewpoint (Phase 7D)", () => {
       'needs WebGL',
     );
     await expect(page.locator('html')).toHaveAttribute('data-camera-travel', '');
-    // Between Beat 02 and Beat 03, empty and hidden from assistive technology.
+    // Between Beat 02 and Beat 03. Phase 8A: its only content is the readable label
+    // naming the scene as interpretive, shown at its foot.
     const reveal = page.locator('#perak-passage');
-    await expect(reveal).toHaveAttribute('aria-hidden', 'true');
-    await expect(reveal).toBeEmpty();
+    await expect(reveal).not.toHaveAttribute('aria-hidden', /.*/);
+    await expect(reveal).toHaveText('Interpretive landscape');
+    await expect(reveal.locator('.scene-label')).toBeVisible();
     expect(
       await reveal.evaluate((el) => [
         el.previousElementSibling?.querySelector('h3')?.id,

@@ -10,7 +10,7 @@
  * The types are shared by every chapter's feature set (Perak: perakHeritage.ts; Kuala
  * Lumpur: kualaLumpurHeritage.ts); only Penang's features carry a 3D highlight.
  */
-import { penangFiveFootWay, type Photograph } from './photographs.ts';
+import type { Photograph } from './photographs.ts';
 import type { RichText } from './story.ts';
 
 export interface HeritageSource {
@@ -94,7 +94,7 @@ export const penangFeatures: readonly PenangFeature[] = [
       '. These shaded public walkways give shelter from the heat and rain, and in George Town they remain a significant feature of the streetscape.',
     ],
     sources: [GTWHI_SHOPHOUSES, { ...SPECIAL_AREA_PLAN, locator: 'section A4.11.4, p. A4-22' }],
-    photo: penangFiveFootWay,
+    // Phase 8A: its photograph (Plate 01·2) is now the chapter's exhibit, beside the beats.
     highlight: 'walkway',
   },
   {

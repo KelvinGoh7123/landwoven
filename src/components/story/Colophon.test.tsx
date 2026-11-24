@@ -110,9 +110,9 @@ describe('Colophon', () => {
       'Plate 01·1',
       'Plate 01·2',
       'Plates 02·1 and E·2',
-      'Plate 03·1',
+      'Plates 03·1 and E·3',
+      'Plate 03·2',
       'Plate E·1',
-      'Plate E·3',
     ]);
     for (const { photo } of colophon.photography.credits) {
       expect(document.getElementById(creditId(photo))).toHaveAttribute('tabindex', '-1');

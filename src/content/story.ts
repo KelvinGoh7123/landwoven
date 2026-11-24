@@ -14,6 +14,7 @@ import { PERAK_DISCOVERY_INTRO, perakDiscoveries } from './perakHeritage.ts';
 import {
   kualaLumpurKampungBaru,
   kualaLumpurSkyline2023,
+  penangFiveFootWay,
   penangShophouses,
   penangStreetJunction,
   perakGuaKajang,
@@ -31,6 +32,34 @@ export interface Beat {
   body: RichText;
 }
 
+/**
+ * A visible detail of a documentary photograph, for the optional "Look closer" (Phase 8A):
+ * a plain description of something the photograph shows (no interpretation), and where
+ * its numbered marker sits, as percentages of the image's width and height.
+ */
+export interface PhotoDetail {
+  text: string;
+  x: number;
+  y: number;
+}
+
+/**
+ * Phase 8A: the chapter's documentary exhibit among its beats, the real photograph met
+ * after the 3D scene has shown the place it interprets. It follows the beat it names in
+ * reading order (so phones read it there), and on desktop shares rows with the beats in
+ * one of three compositions of the same 12-column grid:
+ * - `portrait` (Penang): the beats in one column, the tall photograph beside all of them;
+ * - `evidence` (Perak): a large photograph to the left of the beat it documents;
+ * - `panorama` (Kuala Lumpur): a wide frame beside the beat it follows and the next.
+ */
+export interface ChapterExhibit {
+  photo: Photograph;
+  after: string;
+  layout: 'portrait' | 'evidence' | 'panorama';
+  /** Optional "Look closer" details (Penang only). */
+  details?: readonly PhotoDetail[];
+}
+
 export interface ChapterContent {
   lede: RichText;
   beats: readonly Beat[];
@@ -39,14 +68,14 @@ export interface ChapterContent {
    * perakHeritage.ts, kualaLumpurHeritage.ts).
    */
   features?: FeatureSet;
-  /**
-   * Optional documentary photograph (photographs.ts): shown after the chapter opening
-   * (`after: 'lede'`), or beside the beat with the given id.
-   */
-  plate?: { photo: Photograph; after: 'lede' | (string & {}) };
+  /** Optional documentary photograph (photographs.ts) shown after the chapter opening. */
+  plate?: { photo: Photograph };
+  /** Optional documentary exhibit among the beats (Phase 8A). */
+  exhibit?: ChapterExhibit;
   /**
    * Optional photograph for this place in the epilogue, so it is remembered through a
-   * different image from the chapter's own; without one the epilogue reuses the plate's.
+   * different image from the one the chapter shows last; without one the epilogue reuses
+   * the opening plate's, else the exhibit's (memoryPhotoOf).
    */
   memoryPhoto?: Photograph;
   /** True while the chapter's scene and story are still in development (shows the note). */
@@ -71,6 +100,19 @@ export const hero = {
   cta: 'Explore the Stories',
 } as const;
 
+/**
+ * The five-foot way's "Look closer" details (Phase 8A): only what the photograph itself
+ * shows, described plainly (its alt text names the same features); no dates, owners or
+ * uses are read into it. Markers sit beside, not on, each detail's most telling part.
+ */
+const PENANG_FIVE_FOOT_WAY_DETAILS: readonly PhotoDetail[] = [
+  { text: 'Arches span the walkway, one after another into the distance.', x: 40, y: 24 },
+  { text: 'Tall timber doors with carved panels line the house side.', x: 12, y: 52 },
+  { text: 'Square pillars stand on the street side, with the road beyond.', x: 77, y: 62 },
+  { text: 'Decorated tiles run along the foot of the wall.', x: 28, y: 70 },
+  { text: 'A patterned tile floor runs down the middle of the walkway.', x: 52, y: 88 },
+];
+
 export const chapterContent: Record<ChapterId, ChapterContent> = {
   /*
    * Penang sources: George Town World Heritage Incorporated, "Shophouses"
@@ -84,7 +126,15 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
   penang: {
     passage: true,
     features: { intro: HERITAGE_INTRO, items: penangFeatures },
-    plate: { photo: penangShophouses, after: 'lede' },
+    plate: { photo: penangShophouses },
+    // Phase 8A: the five-foot way photograph, surfaced from its discovery panel, beside
+    // the beats after Camera B's walk along the stylised one.
+    exhibit: {
+      photo: penangFiveFootWay,
+      after: 'penang-shophouse-row',
+      layout: 'portrait',
+      details: PENANG_FIVE_FOOT_WAY_DETAILS,
+    },
     memoryPhoto: penangStreetJunction,
     lede: [
       'George Town grew as a trading port on the Strait of Malacca, drawing traders from Sumatra, the Malay Peninsula, India and China. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the many communities who settled here.',
@@ -145,7 +195,7 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
     // comes down to the valley floor (content/cameraPath.ts, PERAK_STATIONS).
     passage: { before: 'perak-caves' },
     features: { intro: PERAK_DISCOVERY_INTRO, items: perakDiscoveries },
-    plate: { photo: perakGuaKajang, after: 'perak-caves' },
+    exhibit: { photo: perakGuaKajang, after: 'perak-caves', layout: 'evidence' },
     lede: [
       'In the Lenggong Valley, the Perak River runs between forested granite ranges and steep-walled limestone hills. Along it, open-air and cave sites hold traces of early people across an immense span of time.',
     ],
@@ -207,8 +257,10 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
   'kuala-lumpur': {
     passage: true,
     features: { intro: KL_DISCOVERY_INTRO, items: klDiscoveries },
-    plate: { photo: kualaLumpurKampungBaru, after: 'lede' },
-    memoryPhoto: kualaLumpurSkyline2023,
+    plate: { photo: kualaLumpurKampungBaru },
+    // Phase 8A: the 2023 photograph of the village before the towers, moved here from the
+    // epilogue, which now remembers Kuala Lumpur through the 2010 house (the plate).
+    exhibit: { photo: kualaLumpurSkyline2023, after: 'kl-ascent', layout: 'panorama' },
     lede: [
       'In the centre of Kuala Lumpur, Kampung Baru has been a Malay neighbourhood since the turn of the twentieth century. Its timber houses and tree-shaded lanes keep a village scale within sight of the city’s towers.',
     ],
@@ -272,3 +324,10 @@ export const epilogue = {
  * chapter number on its credit, beside this one.
  */
 export const memoryPlate = (index: number) => `E·${index + 1}`;
+
+/**
+ * The photograph a chapter is remembered by in the epilogue: its own memory photograph,
+ * else its opening plate's, else its exhibit's (Perak: Gua Kajang).
+ */
+export const memoryPhotoOf = (content: ChapterContent): Photograph | undefined =>
+  content.memoryPhoto ?? content.plate?.photo ?? content.exhibit?.photo;

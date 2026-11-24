@@ -6,7 +6,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../App.tsx';
 import {
-  kualaLumpurSkyline2023,
+  kualaLumpurKampungBaru,
   penangStreetJunction,
   perakGuaKajang,
 } from '../../content/photographs.ts';
@@ -24,7 +24,9 @@ const region = () => screen.getByRole('region', { name: 'Three places. One woven
 const MEMORIES = [
   ['Penang', 'The Streets of Memory', penangStreetJunction],
   ['Perak', 'The Echoes of Time', perakGuaKajang],
-  ['Kuala Lumpur', 'Between Two Worlds', kualaLumpurSkyline2023],
+  // Phase 8A: the 2010 house (the chapter's opening plate); the 2023 photograph moved
+  // into the chapter, beside "A rising skyline".
+  ['Kuala Lumpur', 'Between Two Worlds', kualaLumpurKampungBaru],
 ] as const;
 
 describe('Epilogue', () => {
@@ -47,7 +49,7 @@ describe('Epilogue', () => {
     expect(region()).not.toHaveTextContent(/indigo|jade|tungsten/i);
   });
 
-  it('remembers the three places in order: new Penang and KL photographs, Gua Kajang kept', () => {
+  it('remembers the three places in order: Penang Street, Gua Kajang and the 2010 house', () => {
     render(<Epilogue />);
     const list = within(region()).getByRole('list', { name: 'Three remembered places' });
     const items = within(list).getAllByRole('listitem');
@@ -82,9 +84,9 @@ describe('Epilogue', () => {
     expect(penang).toHaveTextContent('by Sheba_Also, Wikimedia Commons, CC BY-SA 2.0');
     expect(penang).toHaveTextContent('Black border removed by cropping; resized.');
     expect(penang).toHaveTextContent('This adapted image is licensed under CC BY-SA 2.0');
-    const kl = screen.getByRole('figure', { name: kualaLumpurSkyline2023.caption });
-    expect(kl).toHaveTextContent('by Wiki Farazi, Wikimedia Commons, CC0 1.0');
-    expect(kl).not.toHaveTextContent('adapted image');
+    const kl = screen.getByRole('figure', { name: kualaLumpurKampungBaru.caption });
+    expect(kl).toHaveTextContent('by Elisa.rolle, Wikimedia Commons, CC BY-SA 4.0');
+    expect(kl).toHaveTextContent('This adapted image is licensed under CC BY-SA 4.0');
     // The memory's own short caption: no chapter comparison, and never Perak Man's cave.
     const perak = screen.getByRole('figure', { name: memoryCaption(perakGuaKajang) });
     expect(perak).toHaveTextContent('distributed via imaggeo.egu.eu');
