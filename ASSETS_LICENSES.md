@@ -107,3 +107,33 @@ These two photographs were added for the epilogue, as the Penang and Kuala Lumpu
 The caption makes no claim about the age or construction of the foreground houses.
 
 ShareAlike for photograph 5 applies to that adapted photograph only. It does not apply to the site's code or other content.
+
+## Cinematic documentary photographs (Phase 8C.2.3)
+
+### 7. Aerial View of Lenggong, Perak (Perak landscape, cinematic plate)
+
+| Field       | Record                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Title       | Aerial View of Lenggong, Perak, Malaysia Landscape                                                                                                                                                                                                           |
+| Author      | Kz Chai (Pexels profile https://www.pexels.com/@uncommonbreed/)                                                                                                                                                                                              |
+| Credit      | Kz Chai, Pexels (attribution is not required by the licence; given anyway)                                                                                                                                                                                   |
+| Source      | Pexels: https://www.pexels.com/photo/aerial-view-of-lenggong-perak-malaysia-landscape-34087031/                                                                                                                                                              |
+| Licence     | Pexels Licence. **Not** a Creative Commons licence                                                                                                                                                                                                           |
+| Licence URL | https://www.pexels.com/license/                                                                                                                                                                                                                              |
+| Acquired    | 24 November 2026, the original-size file from the page's free download; licence and photo page reconfirmed the same day                                                                                                                                      |
+| Original    | 4000 × 2250 px JPEG (16:9), no embedded colour profile (sRGB), taken 17 September 2025 (as recorded on the Pexels page); SHA-256 ff7db7130fc77df91ce7936ff5cfce1a56501ba1f0b0a717e2f77dfab758e101. Kept outside the repository                               |
+| Changes     | Resized only (Lanczos), uncropped, to AVIF (quality 60) and WebP (quality 80) at 480, 800, 1200, 1600 and 2400 px; metadata (EXIF) removed. No colour grading, retouching, object removal, compositing, upscaling or AI processing. The page crops it by CSS |
+| Files       | `src/assets/photos/perak/perak-lenggong-aerial-{480,800,1200,1600,2400}.{avif,webp}`                                                                                                                                                                         |
+| Shown       | Perak chapter, as Plate 02·1, the documentary photograph after the valley-floor landscape and before Beat 03 "Beneath the limestone" (a 2:1 frame on desktop, 4:3 on phones and tablets). Not shown in the epilogue                                          |
+
+The Pexels Licence allows free use and modification, including on websites, and does not require attribution. It does not allow:
+
+- showing identifiable people in a bad light or offensively;
+- selling unaltered copies (for example as posters or prints);
+- implying endorsement by people or brands in the image;
+- redistributing or selling the photograph on other stock-photo or wallpaper platforms;
+- using it as part of a trade mark, design mark, trade name, business name or service mark.
+
+None of these applies here, and the photograph shows no identifiable people. It must not be offered for download as a stand-alone image.
+
+The location is the photographer's own statement. The caption, "Lenggong, Perak, from the air. A causeway crosses the water beneath forested hills.", does not name the lake, call the hills limestone, link the view to the archaeological sites, or present it as the place shown in the 3D scene.

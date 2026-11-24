@@ -1520,6 +1520,312 @@
   }
 
   /*
+   * Phase 8C.2.3B: a lighter backing than the shared scrim, a tighter, thinner wash, just
+   * enough for the text over the brightest limestone. It leaves with its landscape: as the
+   * passage scrolls past and the scene recedes (on desktop, under the header; on phones,
+   * sooner), the label fades, so it never floats over an empty ground (reversible, scroll-driven; the passage, and
+   * so the label, exist only while the camera travels).
+   */
+  .chapter-passage .scene-label {
+    --scrim-color: color-mix(in oklab, var(--chapter-bg) 72%, transparent);
+    box-shadow: 0 0 var(--space-4) var(--space-1) var(--scrim-color);
+  }
+
+  @supports (animation-timeline: view()) {
+    @media screen {
+      .chapter-passage--reveal {
+        view-timeline: --scene-passage block;
+      }
+
+      :root[data-camera-travel]:not([data-motion='reduced']) .chapter-passage .scene-label {
+        animation: scene-label-leave linear both;
+        animation-timeline: --scene-passage;
+        animation-range: cover 84% cover 92%;
+      }
+
+      /* Phones and tablets: a shorter passage, whose scene recedes sooner. */
+      @media (width < 64rem) {
+        :root[data-camera-travel]:not([data-motion='reduced']) .chapter-passage .scene-label {
+          animation-range: cover 64% cover 74%;
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root:not([data-motion='full']) .chapter-passage .scene-label {
+        animation: none !important;
+      }
+    }
+  }
+
+  @keyframes scene-label-leave {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Cinematic documentary plates (Phase 8C.2.3, CinematicDocumentaryPlate.tsx): where the
+   * interpretive scene hands over to a real photograph of the place. One large exhibit
+   * across the full width of the beats, on an opaque ground of the chapter colour.
+   *
+   * - The ground is a border image whose outset is ink overflow (as for the Phase 8C.1
+   *   bands): it spans the whole screen without widening the page, is opaque behind the
+   *   photograph and its label, and feathers into the scene above and below. The 3D scene
+   *   is never seen through or over the photograph.
+   * - The frame is art-directed from the one export: its aspect ratio and focal point are
+   *   set per composition (`--cine-*`, from story.ts), wide from 64rem and narrow below.
+   *   It reserves its space before the image arrives.
+   * - Desktop: it also takes the reserve at the right where the scene is composed, so the
+   *   photograph spans the window less its gutters: the one place the story leaves the
+   *   column, as the real valley replaces the interpretive one.
+   * - Phones and tablets: the photograph runs edge to edge (the gutters are the section's
+   *   own padding, so it never overflows), and its label and caption keep the gutters.
+   */
+  /*
+   * Its length: the band's feather takes the place of most of the section gap above (the
+   * plate starts one feather below what precedes it), so the plate adds little more than
+   * itself and the gap after it.
+   */
+  .cine-plate {
+    --cine-feather: var(--space-6);
+    --cine-gap: clamp(var(--space-8), 10svh, var(--space-9)); /* the beats' row gap */
+
+    grid-column: 1 / -1;
+    margin-block-start: calc(var(--cine-feather) - var(--cine-gap));
+    padding-block: var(--space-5);
+    border-image: linear-gradient(
+        to bottom,
+        transparent,
+        var(--chapter-bg) var(--cine-feather),
+        var(--chapter-bg) calc(100% - var(--cine-feather)),
+        transparent
+      )
+      fill 0 / 0 / var(--cine-feather) 100vw;
+  }
+
+  .cine-plate .cine-plate__head {
+    margin-block-end: var(--space-5);
+  }
+
+  .cine-plate__frame {
+    position: relative;
+    aspect-ratio: var(--cine-aspect-narrow);
+    margin-inline: calc(-1 * var(--gutter));
+  }
+
+  /* The reserved space's tone is inside the clip, so it opens with the photograph. */
+  .cine-plate__image-wrap {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: color-mix(in oklab, currentColor 6%, transparent);
+  }
+
+  .cine-plate__image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: var(--cine-position-narrow);
+  }
+
+  /*
+   * The strand (Phase 8C.2.3B): a short gold curve that comes down from the scene on the
+   * side where the 3D thread was, fading out towards it (it suggests the thread; it does
+   * not claim to continue it), and resolves into a fine line along the top of the
+   * photograph, which opens beneath it. Decorative (aria-hidden); drawn in full wherever
+   * it is static. The curve is a stretched SVG path with a constant stroke width.
+   */
+  .cine-plate__strand {
+    --cine-lead-w: var(--space-9);
+    --cine-lead-h: var(--space-7);
+
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: var(--line-thread);
+  }
+
+  .cine-plate__line {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: 0 calc(var(--cine-lead-w) - var(--line-thread));
+    background: linear-gradient(to left, var(--thread-gold-bright), var(--thread-gold));
+    transform-origin: right center;
+  }
+
+  .cine-plate__lead {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inline-size: var(--cine-lead-w);
+    block-size: var(--cine-lead-h);
+    overflow: visible;
+    fill: none;
+    stroke: var(--thread-gold-bright);
+    stroke-width: var(--line-thread);
+    stroke-linecap: round;
+    mask-image: linear-gradient(to left, transparent, var(--ink) 70%);
+  }
+
+  .cine-plate__lead path {
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+
+  .cine-plate__caption {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-5);
+    padding-inline-start: var(--space-4);
+    border-inline-start: var(--line-hairline) solid var(--thread-gold);
+  }
+
+  .cine-plate__caption .plate__credit {
+    max-inline-size: var(--measure);
+  }
+
+  @media (width >= 64rem) {
+    .cine-plate {
+      --cine-feather: var(--space-8);
+      --cine-gap: var(--space-section);
+      --cine-cap: 68svh;
+
+      margin-inline-end: calc(-1 * var(--scene-reserve));
+    }
+
+    /*
+     * At its ratio, but at most 68% of the screen's height, so the whole plate fits a
+     * screen with its label: the height comes from the frame's own width (a container
+     * query unit), never the other way round, so the photograph keeps the full width.
+     */
+    .cine-plate {
+      container-type: inline-size;
+    }
+
+    .cine-plate__frame {
+      aspect-ratio: auto;
+      block-size: min(100cqi / var(--cine-ratio-wide), var(--cine-cap));
+      margin-inline: 0;
+    }
+
+    .cine-plate__image {
+      object-position: var(--cine-position-wide);
+    }
+
+    /* The strand comes in from the screen's edge, on the thread's side. */
+    .cine-plate__strand {
+      --cine-lead-w: var(--space-11);
+      --cine-lead-h: var(--space-9);
+
+      inset-block-start: calc(-1 * var(--space-3));
+      inset-inline-end: calc(-1 * var(--gutter));
+    }
+
+    /* The title as a museum label on the left; the credit, smaller, beside it. */
+    .cine-plate__caption {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+      column-gap: var(--grid-gap);
+    }
+
+    .cine-plate .cine-plate__text {
+      font-size: var(--step-2);
+    }
+
+    .cine-plate__caption .plate__credit {
+      margin-block-start: 0;
+    }
+  }
+
+  /* Framed (later chapters): a window within the width, not edge to edge. */
+  .cine-plate--framed .cine-plate__frame {
+    margin-inline: 0;
+    outline: var(--line-hairline) solid var(--thread-gold);
+    outline-offset: var(--space-2);
+  }
+
+  @media (width >= 64rem) {
+    .cine-plate--framed {
+      inline-size: 84%;
+      justify-self: center;
+    }
+  }
+
+  /*
+   * The reveal follows the reader's scroll (so it reverses with it): as the plate enters,
+   * the strand's curve draws in from the side, then its line; the photograph starts opening
+   * downwards beneath it while the line is still drawing (Phase 8C.2.3B: overlapped, so no
+   * blank band waits for it), rising from a slight fade, and is complete once the whole
+   * frame is on screen. Nothing moves the layout, and only clip, scale and opacity
+   * change. The label, caption and credit never animate. It runs only while the camera
+   * travels (data-camera-travel, app/cameraTravel.ts: WebGL, the medium or high tier and
+   * motion not reduced), as it hands over from the scene that travels: with reduced motion,
+   * on the low tier, without WebGL, without scroll-driven animations and in print, the
+   * complete photograph is simply there.
+   */
+  @supports (animation-timeline: view()) {
+    @media screen {
+      .cine-plate__frame {
+        view-timeline: --cine-plate block;
+      }
+
+      :root[data-camera-travel]:not([data-motion='reduced']) .cine-plate__lead path {
+        animation: cine-lead linear both;
+        animation-timeline: --cine-plate;
+        animation-range: entry 0% entry 14%;
+      }
+
+      :root[data-camera-travel]:not([data-motion='reduced']) .cine-plate__line {
+        animation: cine-strand linear both;
+        animation-timeline: --cine-plate;
+        animation-range: entry 8% entry 42%;
+      }
+
+      :root[data-camera-travel]:not([data-motion='reduced']) .cine-plate__image-wrap {
+        animation: cine-open linear both;
+        animation-timeline: --cine-plate;
+        animation-range: entry 12% entry 88%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root:not([data-motion='full'])
+        :is(.cine-plate__lead path, .cine-plate__line, .cine-plate__image-wrap) {
+        animation: none !important;
+      }
+    }
+  }
+
+  @keyframes cine-lead {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes cine-strand {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  @keyframes cine-open {
+    from {
+      clip-path: inset(0 0 100% 0);
+      opacity: 0.55;
+    }
+    35% {
+      opacity: 1;
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  /*
    * "Look closer" (Phase 8A): the button in the discoveries' style (their plus), then the
    * numbered details. The markers on the photograph are gold discs with an ink ring,
    * legible on light and dark parts of the image; the list repeats their numbers.

@@ -65,7 +65,8 @@ test.describe("Perak's geological-scale viewpoint (Phase 7D)", () => {
     );
     await expect(page.locator('html')).toHaveAttribute('data-camera-travel', '');
     // Between Beat 02 and Beat 03. Phase 8A: its only content is the readable label
-    // naming the scene as interpretive, shown at its foot.
+    // naming the scene as interpretive, shown at its foot. Phase 8C.2.3: the real valley's
+    // documentary photograph follows it, before Beat 03.
     const reveal = page.locator('#perak-passage');
     await expect(reveal).not.toHaveAttribute('aria-hidden', /.*/);
     await expect(reveal).toHaveText('Interpretive landscape');
@@ -73,9 +74,10 @@ test.describe("Perak's geological-scale viewpoint (Phase 7D)", () => {
     expect(
       await reveal.evaluate((el) => [
         el.previousElementSibling?.querySelector('h3')?.id,
-        el.nextElementSibling?.querySelector('h3')?.id,
+        el.nextElementSibling?.id,
+        el.nextElementSibling?.nextElementSibling?.querySelector('h3')?.id,
       ]),
-    ).toEqual(['perak-stone-tools-heading', 'perak-caves-heading']);
+    ).toEqual(['perak-stone-tools-heading', 'photo-perak-lenggong-aerial', 'perak-caves-heading']);
     const revealHeight = (await reveal.boundingBox())!.height;
     expect(revealHeight).toBe(450);
     const travelling = await perakHeight(page);

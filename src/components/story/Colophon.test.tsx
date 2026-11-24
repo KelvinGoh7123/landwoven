@@ -1,5 +1,5 @@
 /**
- * The colophon (Phase 6): its headings, the cultural source links, the six photo credits
+ * The colophon (Phase 6): its headings, the cultural source links, the seven photo credits
  * with their source and licence links and ShareAlike notices, and unique ids on the page.
  */
 import { render, screen, within } from '@testing-library/react';
@@ -109,7 +109,8 @@ describe('Colophon', () => {
     expect(plates).toEqual([
       'Plate 01·1',
       'Plate 01·2',
-      'Plates 02·1 and E·2',
+      'Plate 02·1',
+      'Plates 02·2 and E·2',
       'Plates 03·1 and E·3',
       'Plate 03·2',
       'Plate E·1',

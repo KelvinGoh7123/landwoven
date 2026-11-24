@@ -17,6 +17,7 @@ import {
   penangShophouses,
   penangStreetJunction,
   perakGuaKajang,
+  perakLenggongAerial,
   type Photograph,
 } from './photographs.ts';
 
@@ -177,10 +178,11 @@ const sourceGroups: readonly SourceGroup[] = [
   },
 ];
 
-/** The six photographs in story order, then the epilogue's own. */
+/** The seven photographs in story order, then the epilogue's own. */
 const photoCredits: readonly PhotoCredit[] = [
   { photo: penangShophouses, shown: 'Penang chapter' },
   { photo: penangFiveFootWay, shown: 'Penang chapter' },
+  { photo: perakLenggongAerial, shown: 'Perak chapter' },
   { photo: perakGuaKajang, shown: 'Perak chapter and the epilogue' },
   { photo: kualaLumpurKampungBaru, shown: 'Kuala Lumpur chapter and the epilogue' },
   { photo: kualaLumpurSkyline2023, shown: 'Kuala Lumpur chapter' },
@@ -200,7 +202,7 @@ export const colophon = {
   },
   photography: {
     heading: 'Documentary photography',
-    note: 'Six photographs of real places, each used under its own licence and credited in full where it appears.',
+    note: 'Seven photographs of real places, each used under its own licence and credited in full where it appears.',
     credits: photoCredits,
   },
   artwork: {

@@ -1,11 +1,12 @@
 /**
- * Documentary photographs (Phase 6): six approved, openly licensed photographs, shown as
+ * Documentary photographs (Phase 6): seven approved, licensed photographs (six openly
+ * licensed since Phase 6, and since Phase 8C.2.3 one under the Pexels Licence), shown as
  * plain HTML figures beside the 3D story (never on the WebGL canvas). Each one is cropped
  * and resized from its original; the records below and ASSETS_LICENSES.md carry the full
  * attribution, and every figure credits its photographer, source and licence visibly.
  *
  * The images are local, Vite-managed WebP files (src/assets/photos/), so their URLs follow
- * the /landwoven/ base path. Widths are listed in `srcSet`; `width` and `height` give the
+ * the /landwoven/ base path; a photograph may also offer AVIF (`avifSrcSet`, Phase 8C.2.3). Widths are listed in `srcSet`; `width` and `height` give the
  * intrinsic ratio of the crop so the page reserves the space before an image loads.
  */
 import kualaLumpur480 from '../assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-480.webp';
@@ -25,6 +26,16 @@ import streetJunction1200 from '../assets/photos/penang/penang-street-junction-1
 import guaKajang480 from '../assets/photos/perak/perak-gua-kajang-480.webp';
 import guaKajang800 from '../assets/photos/perak/perak-gua-kajang-800.webp';
 import guaKajang1200 from '../assets/photos/perak/perak-gua-kajang-1200.webp';
+import lenggong480 from '../assets/photos/perak/perak-lenggong-aerial-480.webp';
+import lenggong800 from '../assets/photos/perak/perak-lenggong-aerial-800.webp';
+import lenggong1200 from '../assets/photos/perak/perak-lenggong-aerial-1200.webp';
+import lenggong1600 from '../assets/photos/perak/perak-lenggong-aerial-1600.webp';
+import lenggong2400 from '../assets/photos/perak/perak-lenggong-aerial-2400.webp';
+import lenggong480Avif from '../assets/photos/perak/perak-lenggong-aerial-480.avif';
+import lenggong800Avif from '../assets/photos/perak/perak-lenggong-aerial-800.avif';
+import lenggong1200Avif from '../assets/photos/perak/perak-lenggong-aerial-1200.avif';
+import lenggong1600Avif from '../assets/photos/perak/perak-lenggong-aerial-1600.avif';
+import lenggong2400Avif from '../assets/photos/perak/perak-lenggong-aerial-2400.avif';
 
 export interface PhotoLicence {
   /** Short name as shown to the visitor, e.g. "CC BY 4.0". */
@@ -37,8 +48,13 @@ export interface Photograph {
   id: string;
   /** Fallback source (the middle width). */
   src: string;
-  /** Every available width, as an HTML srcset. */
+  /** Every available width, as an HTML srcset (WebP). */
   srcSet: string;
+  /**
+   * The same widths in AVIF, preferred where the browser supports it (Phase 8C.2.3); the
+   * WebP `srcSet` is the fallback. Only on photographs exported in both formats.
+   */
+  avifSrcSet?: string;
   /** Intrinsic size of the fallback source; fixes the aspect ratio before load. */
   width: number;
   height: number;
@@ -129,6 +145,45 @@ export const penangFiveFootWay: Photograph = {
 };
 
 /**
+ * K2 (Phase 8C.2.3): the Perak landscape, the chapter's cinematic documentary reveal after
+ * the valley-floor view (story.ts `reveal`, CinematicDocumentaryPlate.tsx). Pexels Licence
+ * (not Creative Commons): free use and modification, attribution not required (credited
+ * anyway); see ASSETS_LICENSES.md for its restrictions. The location is the photographer's
+ * statement; the lake is not named (unverified), and the hills are not called limestone:
+ * the photograph shows a lake, a causeway road, forested hills and distant ranges.
+ */
+export const perakLenggongAerial: Photograph = {
+  id: 'photo-perak-lenggong-aerial',
+  plate: '02·1',
+  src: lenggong1600,
+  srcSet: srcSet({
+    480: lenggong480,
+    800: lenggong800,
+    1200: lenggong1200,
+    1600: lenggong1600,
+    2400: lenggong2400,
+  }),
+  avifSrcSet: srcSet({
+    480: lenggong480Avif,
+    800: lenggong800Avif,
+    1200: lenggong1200Avif,
+    1600: lenggong1600Avif,
+    2400: lenggong2400Avif,
+  }),
+  width: 1600,
+  height: 900,
+  alt: 'Seen from the air, a road on a narrow causeway curves across still, dark water past a small island of red-roofed buildings, towards forested lowland, with forested hills and hazy mountain ranges under a grey sky beyond.',
+  caption: 'Lenggong, Perak, from the air. A causeway crosses the water beneath forested hills.',
+  title: 'Aerial View of Lenggong, Perak, Malaysia Landscape',
+  credit: 'Kz Chai',
+  sourceUrl:
+    'https://www.pexels.com/photo/aerial-view-of-lenggong-perak-malaysia-landscape-34087031/',
+  sourceName: 'Pexels',
+  licence: { name: 'Pexels Licence', url: 'https://www.pexels.com/license/' },
+  changes: 'Resized.',
+};
+
+/**
  * K1: the Perak main plate, beside Beat 03, and the Perak epilogue memory. It shows Gua
  * Kajang, not Gua Gunung Runtuh. Department of National Heritage Malaysia, "Gua Kajang, Gua
  * Ngaum, Gua Asar, Gua Teluk Kelawar": a cave in the Bukit Kepala Gajah limestone massif,
@@ -138,7 +193,8 @@ export const penangFiveFootWay: Photograph = {
  */
 export const perakGuaKajang: Photograph = {
   id: 'photo-perak-gua-kajang',
-  plate: '02·1',
+  // 02·2 since Phase 8C.2.3: the landscape (02·1) now comes first in the chapter.
+  plate: '02·2',
   src: guaKajang800,
   srcSet: srcSet({ 480: guaKajang480, 800: guaKajang800, 1200: guaKajang1200 }),
   width: 800,
@@ -234,6 +290,7 @@ export const kualaLumpurSkyline2023: Photograph = {
 export const photographs: readonly Photograph[] = [
   penangShophouses,
   penangFiveFootWay,
+  perakLenggongAerial,
   perakGuaKajang,
   kualaLumpurKampungBaru,
   penangStreetJunction,

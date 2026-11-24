@@ -39,3 +39,16 @@ export const EXHIBIT_SIZES = {
   evidence: '(min-width: 90rem) 48rem, (min-width: 64rem) 55vw, calc(100vw - 2rem)',
   panorama: '(min-width: 90rem) 54rem, (min-width: 64rem) 62vw, calc(100vw - 2rem)',
 } as const;
+
+/**
+ * Cinematic documentary plates (Phase 8C.2.3), by composition:
+ * - full: on desktop the window less its gutters (the chapter's width, 90rem, plus the
+ *   scene reserve, 12rem, at most); below 64rem the whole width, edge to edge;
+ * - framed: a window of 84% of the chapter's width at most.
+ * At 1440px and DPR 2 the full plate asks for about 2,650 device pixels and is given the
+ * 2400w file, the largest exported (ASSETS_LICENSES.md).
+ */
+export const CINEMATIC_SIZES = {
+  full: '(min-width: 64rem) calc(min(100vw, 102rem) - 2 * clamp(1rem, 4vw, 4rem)), 100vw',
+  framed: '(min-width: 64rem) calc(0.84 * (min(100vw, 102rem) - 12rem - 8rem)), 100vw',
+} as const;

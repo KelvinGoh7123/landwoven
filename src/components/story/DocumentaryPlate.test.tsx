@@ -17,6 +17,7 @@ import {
   penangFiveFootWay,
   penangStreetJunction,
   perakGuaKajang,
+  perakLenggongAerial,
   photographs,
 } from '../../content/photographs.ts';
 import { creditId } from '../../content/colophon.ts';
@@ -32,20 +33,32 @@ afterEach(() => {
 const CC_DEED =
   /^https:\/\/creativecommons\.org\/(licenses\/(by|by-sa)|publicdomain\/zero)\/\d\.\d\/$/;
 
+/** Phase 8C.2.3: the one photograph under the Pexels Licence (not Creative Commons). */
+const PEXELS = [perakLenggongAerial];
+
 /** The photograph shown only in the epilogue, as Penang's memory (Phase 8A: one). */
 const EPILOGUE_ONLY = [penangStreetJunction];
 
 describe('photograph records', () => {
   it('are complete for every photograph', () => {
-    expect(photographs).toHaveLength(6);
-    expect(new Set(photographs.map((photo) => photo.id)).size).toBe(6);
+    expect(photographs).toHaveLength(7);
+    expect(new Set(photographs.map((photo) => photo.id)).size).toBe(7);
     for (const photo of photographs) {
       for (const field of ['alt', 'caption', 'title', 'credit', 'sourceName', 'changes'] as const) {
         expect(photo[field].trim(), `${photo.id}.${field}`).not.toBe('');
       }
       expect(photo.sourceUrl).toMatch(/^https:\/\//);
-      expect(photo.licence.url).toMatch(CC_DEED);
-      expect(photo.licence.name).toMatch(/^CC( BY(-SA)?|0) \d\.\d$/);
+      if (PEXELS.includes(photo)) {
+        // Never presented as a Creative Commons licence.
+        expect(photo.licence).toEqual({
+          name: 'Pexels Licence',
+          url: 'https://www.pexels.com/license/',
+        });
+        expect(photo.sourceName).toBe('Pexels');
+      } else {
+        expect(photo.licence.url).toMatch(CC_DEED);
+        expect(photo.licence.name).toMatch(/^CC( BY(-SA)?|0) \d\.\d$/);
+      }
       expect(photo.width).toBeGreaterThan(0);
       expect(photo.height).toBeGreaterThan(0);
       // Every listed width is a local (Vite-managed) WebP, never an external URL.
@@ -286,7 +299,8 @@ describe('plates in the story', () => {
     expect(shown).toEqual([
       ['photo-penang-shophouses', 'Plate 01·1'],
       ['photo-penang-five-foot-way', 'Plate 01·2'],
-      ['photo-perak-gua-kajang', 'Plate 02·1'],
+      ['photo-perak-lenggong-aerial', 'Plate 02·1'],
+      ['photo-perak-gua-kajang', 'Plate 02·2'],
       ['photo-kuala-lumpur-kampung-baru', 'Plate 03·1'],
       ['photo-kuala-lumpur-skyline-2023', 'Plate 03·2'],
       ['memory-photo-penang-street-junction', 'Plate E·1'],
@@ -341,7 +355,7 @@ describe('plates in the story', () => {
 });
 
 describe('Phase 8A labels', () => {
-  it('names each exhibit a documentary photograph, and only the exhibits', () => {
+  it('names each exhibit (and Perak’s landscape) a documentary photograph, and only those', () => {
     render(<App />);
     const labelled = [...document.querySelectorAll('.plate__kind')].map((label) => [
       label.closest('figure')!.id,
@@ -349,6 +363,7 @@ describe('Phase 8A labels', () => {
     ]);
     expect(labelled).toEqual([
       ['photo-penang-five-foot-way', '· Documentary photograph'],
+      ['photo-perak-lenggong-aerial', '· Documentary photograph'],
       ['photo-perak-gua-kajang', '· Documentary photograph'],
       ['photo-kuala-lumpur-skyline-2023', '· Documentary photograph'],
     ]);

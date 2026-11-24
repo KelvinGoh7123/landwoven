@@ -3,6 +3,7 @@ import { Fragment, type CSSProperties } from 'react';
 import { PROVISIONAL_NOTE, type ChapterContent } from '../../content/story.ts';
 import { Beat } from './Beat.tsx';
 import { ChapterTitle } from './ChapterTitle.tsx';
+import { CinematicDocumentaryPlate } from './CinematicDocumentaryPlate.tsx';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
 import { HeritageFeatures } from './HeritageFeatures.tsx';
 import { EXHIBIT_SIZES, OPENING_PLATE_SIZES } from './photoSizes.ts';
@@ -80,6 +81,16 @@ export function ChapterSection({
               <div id={`${chapter.id}-passage`} className="chapter-passage chapter-passage--reveal">
                 <p className="scene-label">{INTERPRETIVE_LABEL}</p>
               </div>
+            ) : null}
+            {content.reveal?.before === beat.id ? (
+              // The cinematic documentary moment (Phase 8C.2.3): the real place, after the
+              // interpretive scene and before the beat it introduces. Always shown.
+              <CinematicDocumentaryPlate
+                photo={content.reveal.photo}
+                kind={DOCUMENTARY_KIND}
+                composition={content.reveal.composition}
+                framing={content.reveal.framing}
+              />
             ) : null}
             <Beat beat={beat} />
             {exhibit?.after === beat.id ? (

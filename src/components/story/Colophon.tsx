@@ -41,7 +41,7 @@ const thumbSizes = (photo: Photograph) =>
 
 /**
  * Every plate number a photograph is shown under: its own, and its epilogue memory's
- * when that differs (Gua Kajang: 02·1 in Perak, E·2 in the epilogue).
+ * when that differs (Gua Kajang: 02·2 in Perak, E·2 in the epilogue).
  */
 const plateNumbers = (photo: Photograph) => [
   ...new Set([photo.plate, memoryNumbers.get(photo.id) ?? photo.plate]),
@@ -173,7 +173,7 @@ function Credit({ credit: { photo, shown } }: { credit: PhotoCredit }) {
  *   length of thread.
  * - Cultural sources: a chapter index, each chapter's number and title beside its sources.
  *   Each source sets its title (the link) apart from its author or body, journal and date.
- * - Documentary photography: the six photographs, each credited in full (source,
+ * - Documentary photography: the seven photographs, each credited in full (source,
  *   photographer, licence, changes, any ShareAlike notice, where it is shown) beside a
  *   small copy of it. They are also credited in full where they appear.
  * - The original artwork and how the site was built, side by side, then what the project

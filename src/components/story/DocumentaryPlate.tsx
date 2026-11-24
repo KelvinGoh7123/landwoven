@@ -144,26 +144,37 @@ export function DocumentaryPlate({
           {caption}
         </span>
         {context ? <span className="plate__context">{context}</span> : null}
-        <span className="plate__credit">
-          Photo: <ExternalLink href={photo.sourceUrl}>“{photo.title}”</ExternalLink> by{' '}
-          {photo.credit}, {photo.sourceName},{' '}
-          <ExternalLink href={photo.licence.url} rel="license">
-            {photo.licence.name}
-          </ExternalLink>
-          . {photo.changes}
-          {photo.adaptationLicence ? (
-            <>
-              {' '}
-              This adapted image is licensed under{' '}
-              <ExternalLink href={photo.adaptationLicence.url} rel="license">
-                {photo.adaptationLicence.name}
-              </ExternalLink>
-              .
-            </>
-          ) : null}
-        </span>
+        <PlateCredit photo={photo} />
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * A photograph's full credit, as every plate shows it: title (linked to its source),
+ * photographer, source, licence (linked to the deed), what was changed and any ShareAlike
+ * notice. Shared with the cinematic plates (CinematicDocumentaryPlate.tsx).
+ */
+export function PlateCredit({ photo }: { photo: Photograph }) {
+  return (
+    <span className="plate__credit">
+      Photo: <ExternalLink href={photo.sourceUrl}>“{photo.title}”</ExternalLink> by {photo.credit},{' '}
+      {photo.sourceName},{' '}
+      <ExternalLink href={photo.licence.url} rel="license">
+        {photo.licence.name}
+      </ExternalLink>
+      . {photo.changes}
+      {photo.adaptationLicence ? (
+        <>
+          {' '}
+          This adapted image is licensed under{' '}
+          <ExternalLink href={photo.adaptationLicence.url} rel="license">
+            {photo.adaptationLicence.name}
+          </ExternalLink>
+          .
+        </>
+      ) : null}
+    </span>
   );
 }
 

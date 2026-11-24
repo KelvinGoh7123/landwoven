@@ -18,6 +18,7 @@ import {
   penangShophouses,
   penangStreetJunction,
   perakGuaKajang,
+  perakLenggongAerial,
   type Photograph,
 } from './photographs.ts';
 
@@ -60,6 +61,32 @@ export interface ChapterExhibit {
   details?: readonly PhotoDetail[];
 }
 
+/**
+ * Art direction for one composition of a cinematic plate: the frame's aspect ratio (CSS,
+ * e.g. '2 / 1') and the photograph's focal point within it (CSS object-position). The
+ * frame is cropped from the one exported photograph, so no extra file is downloaded.
+ */
+export interface PlateFraming {
+  aspect: string;
+  position: string;
+}
+
+/**
+ * Phase 8C.2.3: a chapter's cinematic documentary moment (CinematicDocumentaryPlate.tsx),
+ * where the interpretive 3D scene hands over to a real photograph of the place: a large
+ * photograph on an opaque ground, led in by a gold strand. It stands just before the beat
+ * it names, after any landscape reveal there, across the full width of the beats.
+ * - `full`: near-full width (Perak's landscape);
+ * - `framed`: a framed window within the column (for later chapters).
+ * `wide` frames it from 64rem, `narrow` below.
+ */
+export interface DocumentaryReveal {
+  photo: Photograph;
+  before: string;
+  composition: 'full' | 'framed';
+  framing: { wide: PlateFraming; narrow: PlateFraming };
+}
+
 export interface ChapterContent {
   lede: RichText;
   beats: readonly Beat[];
@@ -72,6 +99,8 @@ export interface ChapterContent {
   plate?: { photo: Photograph };
   /** Optional documentary exhibit among the beats (Phase 8A). */
   exhibit?: ChapterExhibit;
+  /** Optional cinematic documentary moment among the beats (Phase 8C.2.3). */
+  reveal?: DocumentaryReveal;
   /**
    * Optional photograph for this place in the epilogue, so it is remembered through a
    * different image from the one the chapter shows last; without one the epilogue reuses
@@ -194,6 +223,19 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
     // Phase 7D.1B: a short, text-free landscape reveal before Beat 03, while the camera
     // comes down to the valley floor (content/cameraPath.ts, PERAK_STATIONS).
     passage: { before: 'perak-caves' },
+    // Phase 8C.2.3: after it, the real valley from the air, before the caves and Gua Kajang.
+    // Wide: 2:1 (at most 60% of the screen's height, so wider still on most screens),
+    // held high enough to keep the forested hills and ranges the caption names above the
+    // water and the causeway; narrow: 4:3, on the causeway and the island.
+    reveal: {
+      photo: perakLenggongAerial,
+      before: 'perak-caves',
+      composition: 'full',
+      framing: {
+        wide: { aspect: '2 / 1', position: '50% 24%' },
+        narrow: { aspect: '4 / 3', position: '56% 60%' },
+      },
+    },
     features: { intro: PERAK_DISCOVERY_INTRO, items: perakDiscoveries },
     exhibit: { photo: perakGuaKajang, after: 'perak-caves', layout: 'evidence' },
     lede: [
