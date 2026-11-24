@@ -476,6 +476,7 @@ The foundation for the Extended Thread Route. It changes nothing on screen yet: 
 - **Shader preparation:** chapters' shader programs are compiled in idle time before they first appear (never during the opening or a handover, not on the low tier), so a chapter usually arrives without a hitch. This has no visual effect.
 - **Decided in Phase 7B (§9.7):** Penang's stations, anchors and portrait stations. The handover windows are unchanged.
 - **Decided in Phase 7C (§9.8):** Kuala Lumpur's stations, anchors and portrait stations; a rejoining last station keeps its own exit waypoint. The handover windows and the epilogue are unchanged.
+- **Decided in Phase 7D (§9.9):** Perak's low station, its text-free reveal among the beats and its portrait viewpoint. The arrival, the handover windows and Kuala Lumpur's arrival are unchanged.
 
 ### 9.7 Penang immersive journey (approved, Phase 7B + 7B.1)
 
@@ -506,6 +507,21 @@ Kampung at Dusk → Between Two Worlds → The City Awakens: the contrast betwee
 - **Reduced motion, low tier, no WebGL:** dusk only, no passage scroll; static viewpoints (on desktop with reduced motion, C appears as a still from its anchor). Without WebGL the full HTML story remains.
 - **Cost:** two guarded branches in the existing city material; no new passes, programs, textures, dependencies or assets.
 - **Accepted limitations:** the skyline partly behind content at C at 1024px and on phones, the village near the right edge at compact desktop widths, an exit faster than the original handover, less thread in phone C, B skipped at 320px with 200% text, and a darker departure (PROJECT_STATUS.md, Phase 7 log).
+
+### 9.9 Perak geological landscape (approved, Phase 7D.1 + 7D.1B)
+
+The valley at geological scale: from the established arrival, the camera comes down to the valley floor so the limestone towers rise above the eye. An interpretive landscape, not a reconstruction of any site. Values live in `src/content/perak.ts` (`karst`, `surface`) and `src/content/cameraPath.ts` (`PERAK_STATIONS`).
+
+- **Landforms:** taller towers (about 1.25×, varying 1.15–1.35× per tower), slimmer, with straighter walls, deeper ledges and erosion, and more exposed cliff faces. The geometry counts are the same as before.
+- **Limestone:** darker and matte, never glossy. Bedding seams vary bed by bed, so there is no plaid. Each flat face is slightly lighter or darker by its orientation, so cliffs read as broken stone. A weathered band runs beside the hanging forest, and the edge between rock and forest is crisp. The green, misty palette and the `--pk-*` tokens are unchanged.
+- **A, the arrival:** unchanged.
+- **B, the valley floor:** about 0.9 units above the floor, nearly level, looking along the valley at the lit tower faces in several depth layers. The thread and the Perak knot cross the foreground at the right. Phones look a little higher and up the valley.
+- **Landscape reveal:** a short, text-free pause between Beat 02 and Beat 03 (`round(50svh, 1px)` on desktop, `round(40svh, 1px)` below 64rem), present only while the camera travels, in which the camera descends to B. B is held at 0.75 of it, before Beat 03 and the Gua Kajang plate. It is not an empty hold: the camera moves throughout.
+- **Exit:** from B the camera rejoins the established flight to Kuala Lumpur, exactly on it from Kuala Lumpur's start (§9.2).
+- **Restraint:** no cave interiors, burials, human remains, prehistoric structures or new archaeological objects. The documentary photograph remains the primary discovery.
+- **Reduced motion, low tier, no WebGL:** the static arrival, with no reveal and no added scroll. Without WebGL the full HTML story remains.
+- **Cost:** two draw calls, and no new passes, programs, textures, dependencies or assets. The forest canopy noise runs only on forested surfaces.
+- **Accepted limitations:** stylised rock with angular faces and pale patches, a modest gain at the arrival, more limited immersion on phones and a late exit near the GPU target (PROJECT_STATUS.md, Phase 7 log).
 
 ## 10. Signature opening and epilogue (Phase 6)
 
