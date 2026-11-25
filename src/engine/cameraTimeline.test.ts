@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildCameraTimeline, cameraProgressAt, type TimelineSection } from './cameraTimeline.ts';
+import {
+  buildCameraTimeline,
+  cameraProgressAt,
+  PASSAGE_SHARE,
+  type TimelineSection,
+} from './cameraTimeline.ts';
 import { sectionProgress } from './useScrollTracking.ts';
 
 /** A phone-like page: hero, three chapters arriving 357px below their tops, epilogue. */
@@ -135,16 +140,24 @@ describe('camera passage (Phase 7B)', () => {
       buildCameraTimeline(page, factor, 0.5),
     );
 
-  it('keeps the arrival exactly: the camera reaches the chapter as it did without it', () => {
-    for (let line = 0; line <= 900 + 1400; line += 37) {
-      expect(progressAt(withPassage, line)).toBeCloseTo(progressAt(desktop, line), 12);
-    }
-    expect(progressAt(withPassage, 900 + 1400)).toBeCloseTo(1.5, 12);
+  // Phase 8C.2.4A.3: these replace "keeps the arrival exactly" (the arrival held at the
+  // chapter's middle), the timing that let added content re-order or drop stations.
+  it('reaches the chapter as its passage begins, and gives the passage its own share', () => {
+    expect(progressAt(withPassage, 900)).toBeCloseTo(1, 12);
+    expect(progressAt(withPassage, 900 + 750)).toBeCloseTo(1.25, 12);
+    expect(progressAt(withPassage, passageTop)).toBeCloseTo(1.5, 12);
+    expect(progressAt(withPassage, passageTop + X / 2)).toBeCloseTo(1.5 + PASSAGE_SHARE / 2, 12);
+    expect(progressAt(withPassage, passageTop + X)).toBeCloseTo(1.5 + PASSAGE_SHARE, 12);
   });
 
   it('spreads the rest of the chapter evenly to its end, and leaves other sections alone', () => {
-    expect(progressAt(withPassage, 900 + 1400 + (1400 + X) / 2)).toBeCloseTo(1.75, 12);
-    expect(progressAt(withPassage, 3700 + X)).toBeCloseTo(2, 12);
+    const passageEnd = passageTop + X;
+    const end = 3700 + X;
+    expect(progressAt(withPassage, (passageEnd + end) / 2)).toBeCloseTo(
+      1.5 + PASSAGE_SHARE + (0.5 - PASSAGE_SHARE) / 2,
+      12,
+    );
+    expect(progressAt(withPassage, end)).toBeCloseTo(2, 12);
     // Every later section is plain section progress, shifted by the passage.
     for (let line = 3700; line < 11600; line += 113) {
       expect(progressAt(withPassage, line + X)).toBe(progressAt(desktop, line));
@@ -157,6 +170,26 @@ describe('camera passage (Phase 7B)', () => {
     expect(progressAt(phone, 900 + 357, 1)).toBeCloseTo(1.5, 9);
     expect(progressAt(phone, passageTop, 1)).toBeCloseTo(1.5, 9);
     expect(progressAt(phone, passageTop + X / 2, 1)).toBeGreaterThan(1.5);
+    // The passage keeps its share on every screen (Phase 8C.2.4A.3).
+    for (const factor of [0.5, 1]) {
+      expect(progressAt(phone, passageTop + X, factor)).toBeCloseTo(1.5 + PASSAGE_SHARE, 9);
+    }
+  });
+
+  it('on portrait screens, centres the flight out no earlier than the end of the discoveries', () => {
+    const phone = withPassage.map((s, i) => (i > 0 && i < 4 ? { ...s, arrival: s.top + 357 } : s));
+    phone[0] = { ...phone[0]!, arrival: 450 };
+    const discoveriesEnd = passageTop + X + 900;
+    const read = phone.map((s, i) => (i === 1 ? { ...s, holdThrough: discoveriesEnd } : s));
+    const knots = buildCameraTimeline(read, 1, 0.5);
+    const midpoint = knots.find(([, progress]) => progress === 2)![0];
+    expect(midpoint).toBeCloseTo((discoveriesEnd + (phone[2]!.top + 357)) / 2, 9);
+    // Without discoveries the flight is centred from the passage's start, as before.
+    const plain = buildCameraTimeline(phone, 1, 0.5);
+    expect(plain.find(([, progress]) => progress === 2)![0]).toBeCloseTo(
+      (passageTop + (phone[2]!.top + 357)) / 2,
+      9,
+    );
   });
 
   it('has no effect while the passage has no height (reduced motion, low tier, no WebGL)', () => {

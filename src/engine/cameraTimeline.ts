@@ -43,12 +43,22 @@ export interface TimelineSection {
   holdThrough?: number;
   /**
    * Phase 7B: a chapter's text-free camera passage (document lines; `.chapter-passage`),
-   * while it has height. The chapter's arrival keeps exactly the timing it had without the
-   * passage: on desktop the pose is still reached where the middle of the chapter was
-   * (`top + (height - passage) / 2`), and everything after maps evenly onto the rest of the
-   * chapter, through which the camera travels between its stations. On portrait screens
-   * the arrival hold ends where the passage begins, so the camera travels through the
-   * passage and the stations after it instead of holding through the discoveries.
+   * while it has height. Its start and end anchor the chapter's camera to its story
+   * (Phase 8C.2.4A.3), on every screen:
+   *
+   * - the chapter's pose (its arrival, k + 0.5) is reached where the passage begins
+   *   (portrait screens hold it from the chapter's arrival until then);
+   * - the passage spans a fixed share of the chapter's camera progress, to k + 0.5 +
+   *   PASSAGE_SHARE at its end, so the stations inside it keep their place and spacing;
+   * - on blended and portrait screens, the flight to the next chapter is centred no
+   *   earlier than the end of the chapter's discoveries (`holdThrough`).
+   *
+   * Editorial content around the passage (an opening photograph moved, documentary
+   * photographs, opened discoveries, larger text) therefore cannot move the arrival past
+   * the passage's stations or squeeze them together. Until then the desktop arrival was
+   * held at the chapter's middle (`top + (height - passage) / 2`) and the rest of the
+   * chapter mapped evenly: added content silently re-ordered or dropped stations
+   * (journeyKeyframes, MIN_GAP), Perak's since its documentary photograph (Phase 8C.2.3).
    */
   passage?: { top: number; height: number };
 }
@@ -58,12 +68,24 @@ export type TimelineKnot = readonly [line: number, progress: number];
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/**
+ * The share of a chapter's camera progress its passage spans (Phase 8C.2.4A.3): from the
+ * arrival (k + 0.5) at the passage's start to k + 0.5 + PASSAGE_SHARE at its end. 0.15
+ * keeps the stations where the approved desktop journeys measured them (Penang's kerb at
+ * about k + 0.6, Perak's stop at k + 0.61, Kuala Lumpur's kerb at k + 0.6) while every
+ * station stays well over MIN_GAP (cameraJourney.ts) from its neighbours.
+ */
+export const PASSAGE_SHARE = 0.15;
+
 const passageOf = (section: TimelineSection) =>
   section.passage && section.passage.height > 0 ? section.passage : null;
 
-/** Where a section's pose is held on desktop: its middle, as if it had no passage. */
+/**
+ * Where a section's pose is held on desktop: where its camera passage begins, or its
+ * middle when it has none.
+ */
 const desktopHold = (section: TimelineSection) =>
-  section.top + (section.height - (passageOf(section)?.height ?? 0)) / 2;
+  passageOf(section)?.top ?? section.top + section.height / 2;
 
 /** Only strictly increasing knots; otherwise none (section progress). */
 function ordered(knots: TimelineKnot[]): TimelineKnot[] {
@@ -80,10 +102,12 @@ function ordered(knots: TimelineKnot[]): TimelineKnot[] {
 function desktopPassageKnots(sections: readonly TimelineSection[]): TimelineKnot[] {
   const knots: TimelineKnot[] = [];
   sections.forEach((section, index) => {
-    if (!passageOf(section) || index === 0 || index === sections.length - 1) return;
+    const passage = passageOf(section);
+    if (!passage || index === 0 || index === sections.length - 1) return;
     const previous = knots.at(-1);
     if (!previous || previous[0] < section.top) knots.push([section.top, index]);
-    knots.push([desktopHold(section), index + 0.5]);
+    knots.push([passage.top, index + 0.5]);
+    knots.push([passage.top + passage.height, index + 0.5 + PASSAGE_SHARE]);
     knots.push([section.top + section.height, index + 1]);
   });
   return ordered(knots);
@@ -103,7 +127,15 @@ export function buildCameraTimeline(
   if (sections.length < 3 || sections.some((s) => !(s.height > 0))) return [];
   if (f === 0) return sections.some(passageOf) ? desktopPassageKnots(sections) : [];
 
-  const holds = sections.map((section, index) => {
+  interface Hold {
+    start: number;
+    end: number;
+    /** The passage's end (k + 0.5 + PASSAGE_SHARE). */
+    passageEnd?: number;
+    /** Where the flight to the next section is centred from, if not `end`. */
+    depart?: number;
+  }
+  const holds = sections.map((section, index): Hold => {
     const mid = desktopHold(section);
     if (index === 0 && section.arrival !== undefined) {
       const held = lerp(mid, Math.min(mid, Math.max(section.top, section.arrival)), f);
@@ -114,9 +146,18 @@ export function buildCameraTimeline(
     const arrival = section.arrival as number;
     const passage = passageOf(section);
     if (passage) {
-      // Hold until the passage begins; the stations after it take over (Phase 7B).
-      const until = Math.min(section.top + section.height, Math.max(arrival, passage.top));
-      return { start: lerp(mid, arrival, f), end: lerp(mid, until, f) };
+      // Hold until the passage begins; the stations after it take over (Phase 7B). The
+      // passage keeps its share of progress, and the flight out is centred no earlier than
+      // the end of the discoveries (Phase 8C.2.4A.3).
+      const bottom = section.top + section.height;
+      const until = Math.min(bottom, Math.max(arrival, passage.top));
+      const depart = Math.min(bottom, Math.max(until, section.holdThrough ?? until));
+      return {
+        start: lerp(mid, arrival, f),
+        end: lerp(mid, until, f),
+        passageEnd: passage.top + passage.height,
+        depart: lerp(mid, depart, f),
+      };
     }
     const end = Math.min(
       section.top + section.height,
@@ -128,13 +169,17 @@ export function buildCameraTimeline(
   // From the top of the page: the hero's hold may now begin before its middle.
   const knots: TimelineKnot[] = [[(sections[0] as TimelineSection).top, 0]];
   sections.forEach((section, index) => {
-    const hold = holds[index] as { start: number; end: number };
+    const hold = holds[index] as Hold;
     if (index > 0) {
-      const previous = holds[index - 1] as { start: number; end: number };
-      knots.push([lerp(section.top, (previous.end + hold.start) / 2, f), index]);
+      const previous = holds[index - 1] as Hold;
+      knots.push([
+        lerp(section.top, ((previous.depart ?? previous.end) + hold.start) / 2, f),
+        index,
+      ]);
     }
     knots.push([hold.start, index + 0.5]);
     if (hold.end > hold.start) knots.push([hold.end, index + 0.5]);
+    if (hold.passageEnd !== undefined) knots.push([hold.passageEnd, index + 0.5 + PASSAGE_SHARE]);
   });
 
   // A layout that does not give strictly increasing lines falls back to section progress.
