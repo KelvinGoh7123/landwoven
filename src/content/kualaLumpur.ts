@@ -12,8 +12,10 @@
  *   front veranda (serambi). Roofs vary between the long gable roof and the hipped roof,
  *   and the houses differ in size, height and orientation. No ornament, carving,
  *   signage, sacred buildings or people.
- * - Towers: generic high-rise masses of different heights, plans and setbacks, with a
- *   few simple crowns. None reproduces a real building (PROJECT_PLAN.md §3.4 IP note).
+ * - Towers: generic high-rise forms in five families (Phase 8C.3B: a principal pair,
+ *   stepped, tapered, glass and residential towers), with mid-rise buildings on the far
+ *   riverbank and simplified distant masses. None reproduces a real building
+ *   (PROJECT_PLAN.md §3.4 IP note): the pair has no star plan, skybridge or pinnacle rings.
  *
  * References: S. R. Ju, S. Omar and Y. E. Ko, "Modernization of the Vernacular Malay
  * House in Kampong Bharu, Kuala Lumpur", Journal of Asian Architecture and Building
@@ -63,29 +65,60 @@ export interface HouseSpec {
   weathering: number;
 }
 
-/** A crown on top of a tower (decorative silhouette only, never a real building's). */
-export type CrownForm = 'flat' | 'step' | 'slant' | 'fin';
+/**
+ * A tower's architectural family (Phase 8C.3B). Each is a different way of building a
+ * high-rise, not a different height or colour, and none reproduces a real building:
+ * - `pair`: one of the skyline's principal pair, a faceted round plan that steps in
+ *   through tiers and tapers to a slender crown and mast (`variant` 0 or 1 gives each
+ *   tower of the pair its own setback rhythm and crown);
+ * - `stepped`: a chamfered tower stepping in at its setbacks, crowned by a glazed lantern
+ *   between corner fins;
+ * - `tapered`: a chamfered shaft narrowing as it rises, crowned by an open concrete
+ *   frame (`variant` 0) or a sloping cap (`variant` 1);
+ * - `glass`: a slender glass office tower, recessed at the middle of its long faces,
+ *   with a sheared top and a blade fin;
+ * - `residential`: a broad slab with balconies on its long faces and plant on its roof.
+ */
+export type TowerFamily = 'pair' | 'stepped' | 'tapered' | 'glass' | 'residential';
 
-/** A modern tower: base centre on the ground, plan size, height and silhouette. */
+/** A modern tower: base centre on the ground, plan size, height and family. */
 export interface TowerSpec {
   x: number;
   z: number;
   width: number;
   depth: number;
+  /** Height of the main shaft; crowns and masts rise above it (see `skyline.maxHeight`). */
   height: number;
   /** Rotation about y, radians. */
   facing: number;
-  /** Cut corners in plan (shown from the standard tier up). */
-  chamfer: boolean;
+  family: TowerFamily;
+  /** A second form within the family (see `TowerFamily`). */
+  variant?: 0 | 1;
   /** Setbacks: [share of the height where it steps in, plan scale above it]. */
   setbacks: readonly (readonly [number, number])[];
-  crown: CrownForm;
   /**
    * Façade: a glass curtain wall with thin floor lines, horizontal concrete bands between
    * glazed floors, or vertical concrete fins between narrow glazed bays.
    */
   facade: 'curtain' | 'banded' | 'ribbed';
   /** Width of one glazed bay, world units (smaller is a denser façade). */
+  bay: number;
+}
+
+/**
+ * A plain city block (Phase 8C.3B): a mid-rise building on the far riverbank, or one of
+ * the simplified distant masses. `setback` steps its top storeys in: [share of the
+ * height, plan scale above it].
+ */
+export interface BlockSpec {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  height: number;
+  facing: number;
+  setback?: readonly [number, number];
+  facade: 'curtain' | 'banded' | 'ribbed';
   bay: number;
 }
 
@@ -323,46 +356,53 @@ export const KL_CITY = {
     { x: -6.35, z: -33.25, radius: 0.34, height: 0.66 },
   ] as readonly TreeSpec[],
   /**
-   * Towers (Phase 6I.3): a composed skyline set along the sightline behind the village,
-   * low at the kampung's edge and rising to one tall, stepped tower at its centre, with
-   * layered flanks. Each has its own silhouette (setbacks, stepped, slanted, finned or
-   * flat crowns, façade rhythm), and heights are kept so the crowns stay in the desktop
-   * frame. None reproduces a real building.
+   * Towers (Phase 6I.3, rebuilt in Phase 8C.3B): a composed skyline set along the
+   * sightline behind the village, with residential slabs at its river edge rising to the
+   * principal pair at its centre, and layered flanks. Families are assigned by hand, not
+   * at random. Every crown and mast stays below `skyline.maxHeight`, so the crowns stay in
+   * the frame on short landscape screens. None reproduces a real building.
    */
   towers: [
-    // The tallest, slender and stepping in three times: the composition's centre.
+    // The principal pair: two coordinated towers, each with its own setbacks and crown.
     {
-      x: -8.4,
-      z: -45.2,
-      width: 1.0,
-      depth: 1.0,
-      height: 5.8,
+      x: -7.85,
+      z: -45.55,
+      width: 0.86,
+      depth: 0.86,
+      height: 5.2,
       facing: 0.4,
-      chamfer: true,
-      setbacks: [
-        [0.52, 0.86],
-        [0.78, 0.68],
-        [0.92, 0.46],
-      ],
-      crown: 'step',
+      family: 'pair',
+      setbacks: [],
       facade: 'ribbed',
-      bay: 0.14,
+      bay: 0.12,
     },
-    // A broad banded slab beside it, about half its height.
+    {
+      x: -9.15,
+      z: -44.75,
+      width: 0.86,
+      depth: 0.86,
+      height: 5.0,
+      facing: 0.4,
+      family: 'pair',
+      variant: 1,
+      setbacks: [],
+      facade: 'ribbed',
+      bay: 0.12,
+    },
+    // Residential slabs at the city's edge, nearest the river and the kampung.
     {
       x: -6.2,
-      z: -43.0,
+      z: -43,
       width: 1.7,
       depth: 0.7,
       height: 3.5,
       facing: 0.62,
-      chamfer: false,
+      family: 'residential',
       setbacks: [],
-      crown: 'flat',
       facade: 'banded',
       bay: 0.24,
     },
-    // A slanted crown, right of centre.
+    // Slender glass offices.
     {
       x: -4.2,
       z: -46.4,
@@ -370,13 +410,11 @@ export const KL_CITY = {
       depth: 0.85,
       height: 4.9,
       facing: 0.3,
-      chamfer: false,
-      setbacks: [[0.68, 0.82]],
-      crown: 'slant',
+      family: 'glass',
+      setbacks: [],
       facade: 'curtain',
       bay: 0.16,
     },
-    // A finned tower on the left flank.
     {
       x: -11.6,
       z: -43.6,
@@ -384,13 +422,11 @@ export const KL_CITY = {
       depth: 0.85,
       height: 4.6,
       facing: 0.45,
-      chamfer: true,
-      setbacks: [[0.8, 0.78]],
-      crown: 'fin',
-      facade: 'ribbed',
+      family: 'glass',
+      setbacks: [],
+      facade: 'curtain',
       bay: 0.15,
     },
-    // Lower towers at the edge of the kampung, so the city steps up behind it.
     {
       x: -9.6,
       z: -41.7,
@@ -398,39 +434,37 @@ export const KL_CITY = {
       depth: 0.7,
       height: 3.4,
       facing: 0.7,
-      chamfer: false,
+      family: 'residential',
       setbacks: [],
-      crown: 'flat',
       facade: 'banded',
       bay: 0.22,
     },
+    // At (-1.8, -43.4) before Phase 8C.3B; moved clear of the gold thread's path.
     {
-      x: -1.8,
-      z: -43.4,
+      x: -2.2,
+      z: -44.0,
       width: 0.9,
       depth: 0.9,
       height: 3.6,
       facing: 0.2,
-      chamfer: false,
+      family: 'residential',
       setbacks: [],
-      crown: 'flat',
       facade: 'banded',
       bay: 0.2,
     },
-    // A second rank, between and behind.
+    // Stepped and tapered towers in the second rank and on the flanks.
     {
       x: -13.8,
       z: -47.6,
       width: 1.1,
       depth: 1.1,
-      height: 5.2,
+      height: 5.15,
       facing: 0.45,
-      chamfer: true,
+      family: 'stepped',
       setbacks: [
-        [0.6, 0.86],
-        [0.86, 0.7],
+        [0.55, 0.84],
+        [0.8, 0.66],
       ],
-      crown: 'step',
       facade: 'curtain',
       bay: 0.19,
     },
@@ -441,9 +475,8 @@ export const KL_CITY = {
       depth: 0.8,
       height: 4.4,
       facing: 0.15,
-      chamfer: false,
-      setbacks: [[0.75, 0.8]],
-      crown: 'fin',
+      family: 'tapered',
+      setbacks: [],
       facade: 'banded',
       bay: 0.23,
     },
@@ -454,9 +487,9 @@ export const KL_CITY = {
       depth: 0.9,
       height: 3.8,
       facing: 0.45,
-      chamfer: false,
+      family: 'tapered',
+      variant: 1,
       setbacks: [],
-      crown: 'slant',
       facade: 'curtain',
       bay: 0.18,
     },
@@ -465,11 +498,10 @@ export const KL_CITY = {
       z: -50.4,
       width: 1.0,
       depth: 1.0,
-      height: 4.9,
+      height: 4.8,
       facing: 0.45,
-      chamfer: false,
-      setbacks: [[0.7, 0.84]],
-      crown: 'flat',
+      family: 'tapered',
+      setbacks: [],
       facade: 'ribbed',
       bay: 0.16,
     },
@@ -480,9 +512,8 @@ export const KL_CITY = {
       depth: 0.85,
       height: 3.5,
       facing: 0.45,
-      chamfer: true,
-      setbacks: [],
-      crown: 'step',
+      family: 'stepped',
+      setbacks: [[0.7, 0.8]],
       facade: 'curtain',
       bay: 0.17,
     },
@@ -493,13 +524,179 @@ export const KL_CITY = {
       depth: 0.9,
       height: 4.2,
       facing: 0.45,
-      chamfer: false,
+      family: 'tapered',
+      variant: 1,
       setbacks: [],
-      crown: 'flat',
       facade: 'banded',
       bay: 0.22,
     },
   ] as readonly TowerSpec[],
+  /**
+   * Mid-rise buildings on the far riverbank (Phase 8C.3B): the city's lower fringe, which
+   * steps up from the river to the towers, so they no longer stand on an empty floor.
+   * Kept clear of the towers, the river and the gold thread's path.
+   */
+  midrise: [
+    {
+      x: 1.2,
+      z: -43.4,
+      width: 0.75,
+      depth: 0.55,
+      height: 0.9,
+      facing: 0.25,
+      facade: 'banded',
+      bay: 0.2,
+    },
+    {
+      x: -3.5,
+      z: -42.75,
+      width: 0.8,
+      depth: 0.55,
+      height: 1.05,
+      facing: 0.1,
+      setback: [0.75, 0.82],
+      facade: 'banded',
+      bay: 0.22,
+    },
+    {
+      x: -4.65,
+      z: -42.6,
+      width: 0.65,
+      depth: 0.5,
+      height: 0.7,
+      facing: 0.1,
+      facade: 'curtain',
+      bay: 0.18,
+    },
+    {
+      x: -7.9,
+      z: -42.5,
+      width: 0.85,
+      depth: 0.5,
+      height: 1.2,
+      facing: 0.2,
+      setback: [0.7, 0.8],
+      facade: 'banded',
+      bay: 0.24,
+    },
+    {
+      x: -11.0,
+      z: -42.25,
+      width: 0.8,
+      depth: 0.55,
+      height: 0.85,
+      facing: 0.3,
+      facade: 'curtain',
+      bay: 0.2,
+    },
+    {
+      x: -13.35,
+      z: -41.95,
+      width: 1.0,
+      depth: 0.5,
+      height: 1.3,
+      facing: 0.35,
+      setback: [0.78, 0.84],
+      facade: 'banded',
+      bay: 0.22,
+    },
+  ] as readonly BlockSpec[],
+  /**
+   * Distant masses (Phase 8C.3B): simplified buildings behind the skyline, within the
+   * city's far fade and haze, for depth. They are not a fix for the horizon band.
+   */
+  distant: [
+    {
+      x: -3.2,
+      z: -55.2,
+      width: 1.2,
+      depth: 0.9,
+      height: 3.1,
+      facing: 0.4,
+      facade: 'curtain',
+      bay: 0.24,
+    },
+    {
+      x: -8.6,
+      z: -56.4,
+      width: 1.0,
+      depth: 1.0,
+      height: 3.9,
+      facing: 0.45,
+      setback: [0.72, 0.8],
+      facade: 'ribbed',
+      bay: 0.22,
+    },
+    {
+      x: -12.6,
+      z: -54.6,
+      width: 1.4,
+      depth: 0.9,
+      height: 2.6,
+      facing: 0.35,
+      facade: 'banded',
+      bay: 0.26,
+    },
+    {
+      x: -16.4,
+      z: -53.4,
+      width: 1.0,
+      depth: 0.9,
+      height: 3.4,
+      facing: 0.5,
+      setback: [0.8, 0.78],
+      facade: 'curtain',
+      bay: 0.22,
+    },
+    {
+      x: -1.0,
+      z: -57.4,
+      width: 1.1,
+      depth: 0.9,
+      height: 2.7,
+      facing: 0.3,
+      facade: 'banded',
+      bay: 0.26,
+    },
+    {
+      x: 4.6,
+      z: -54.2,
+      width: 1.3,
+      depth: 0.9,
+      height: 2.2,
+      facing: 0.4,
+      facade: 'curtain',
+      bay: 0.26,
+    },
+    {
+      x: -6.0,
+      z: -58.6,
+      width: 1.5,
+      depth: 1.0,
+      height: 3.3,
+      facing: 0.45,
+      facade: 'banded',
+      bay: 0.28,
+    },
+    {
+      x: -19.5,
+      z: -51.8,
+      width: 1.2,
+      depth: 0.9,
+      height: 2.4,
+      facing: 0.5,
+      setback: [0.7, 0.82],
+      facade: 'curtain',
+      bay: 0.24,
+    },
+  ] as readonly BlockSpec[],
+  /**
+   * The skyline's height limit (Phase 8C.3B): the top of the tallest crown before Phase
+   * 8C.3B (a 5.8 shaft and its 0.58 stepped crown, above the ground). No tower, crown or
+   * mast is taller, because the raised view (C) on short landscape screens has little
+   * room above the skyline.
+   */
+  skyline: { maxHeight: 6.38 },
   /** Restrained tones from the Kuala Lumpur palette (timber, roofs, glass) and the night. */
   tones: {
     timber: { base: 'kl-river', toward: 'kl-dome', amount: 0.25 } as ToneMix,
@@ -556,8 +753,11 @@ export const KL_CITY = {
     corrugation: 0.04,
     /** Veranda baluster spacing. */
     baluster: 0.032,
-    /** Tower floor-to-floor height. */
-    floor: 0.36,
+    /**
+     * Tower floor-to-floor height: finer since Phase 8C.3B (0.36 before), so the towers
+     * read at their intended scale against the kampung.
+     */
+    floor: 0.2,
     /**
      * Lit windows (Phase 6I.3), a restrained scatter, never whole floors: the share of
      * tower panes that are lit, and the share of house windows with a warm light.

@@ -90,8 +90,11 @@ export interface QualitySettings {
    * its roof form and setbacks; lower tiers drop secondary geometry:
    * - houseDetail: 1 corner posts only; 2 adds middle posts, front steps, roof ridge
    *   caps and veranda balustrades; 3 adds a full post grid.
-   * - towerDetail: 1 square plans; 2 cuts the chamfered corners; 3 adds podiums and
-   *   tower crowns (the flat roof otherwise).
+   * - towerDetail (Phase 8C.3B): 1 keeps every tower family's silhouette (setbacks,
+   *   tapers, the pair's crowns and masts, lanterns, sheared and sloping tops) on simple
+   *   plans; 2 adds chamfers, recesses and twelve-sided plans, setback bands, crown
+   *   frames, blade fins, balconies on every fourth floor and roof plant; 3 adds corner
+   *   fins, ring beams and balconies on every second floor.
    * - groundSegments: grid resolution of the village ground and its lanes.
    * - treeSides: facets around each tree canopy.
    * - surfaceDetail: procedural material layers (Step 5.2, cityMaterial.ts): 1 keeps the

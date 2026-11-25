@@ -27,6 +27,7 @@
 import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from 'three';
 import {
   KL_CITY,
+  type BlockSpec,
   type HouseSpec,
   type PalmSpec,
   type TowerSpec,
@@ -759,19 +760,19 @@ function lanes(b: Builder, detail: Detail) {
   }
 }
 
-/** A tower's plan: a rectangle, or (from the standard tier) one with cut corners. */
-function plan(spec: TowerSpec, detail: Detail): [number, number][] {
-  const hu = spec.width / 2;
-  const hw = spec.depth / 2;
-  if (!spec.chamfer || detail.towerDetail < 2) {
-    return [
-      [-hu, -hw],
-      [hu, -hw],
-      [hu, hw],
-      [-hu, hw],
-    ];
-  }
-  const c = Math.min(hu, hw) * 0.36;
+/** A building plan: corners around its centre in its local frame (u across, w along). */
+type Plan = readonly (readonly [number, number])[];
+
+const rectangle = (hu: number, hw: number): Plan => [
+  [-hu, -hw],
+  [hu, -hw],
+  [hu, hw],
+  [-hu, hw],
+];
+
+/** A rectangle with its corners cut (by `cut` of its smaller half-size). */
+const chamfered = (hu: number, hw: number, cut: number): Plan => {
+  const c = Math.min(hu, hw) * cut;
   return [
     [-hu + c, -hw],
     [hu - c, -hw],
@@ -782,113 +783,438 @@ function plan(spec: TowerSpec, detail: Detail): [number, number][] {
     [-hu, hw - c],
     [-hu, -hw + c],
   ];
-}
+};
+
+/** A regular polygon (a faceted round plan), with a flat face to the front. */
+const polygon = (r: number, sides: number): Plan =>
+  Array.from({ length: sides }, (_, i) => {
+    const a = ((i + 0.5) / sides) * Math.PI * 2;
+    return [Math.cos(a) * r, Math.sin(a) * r] as const;
+  });
+
+/** A rectangle recessed at the middle of its long (±w) faces, by `depth` over `half`. */
+const recessed = (hu: number, hw: number, depth: number, half: number): Plan => [
+  [-hu, -hw],
+  [-half, -hw],
+  [-half, -hw + depth],
+  [half, -hw + depth],
+  [half, -hw],
+  [hu, -hw],
+  [hu, hw],
+  [half, hw],
+  [half, hw - depth],
+  [-half, hw - depth],
+  [-half, hw],
+  [-hu, hw],
+];
 
 /** Height over which tower glass brightens from its foot tone to its upper tone. */
 const TOWER_TONE_HEIGHT = 5;
 /** Opacity at a tower's foot, so it rises out of the night yet stands on its ground. */
 const FOOT_ALPHA = C.towerFootAlpha;
 
+// Glass brightens with height in absolute terms (the same at the same height on every
+// tower), so even the lower floors seen from the chapter's high viewpoint read as glass.
+const glassTone = (y: number) =>
+  T.towerFoot.clone().lerp(T.towerTop, Math.pow(Math.min(1, y / TOWER_TONE_HEIGHT), 0.8));
+const footFade = (y: number) => FOOT_ALPHA + (1 - FOOT_ALPHA) * smooth(0, 1.2, y);
+
 /**
- * A modern tower: straight shafts stepping in at its setbacks, darker and fading into
- * the night at its foot, with a flat roof or (on the high tier) a simple crown and a
- * podium at its base. Each façade face carries the tower's façade type and bay width;
- * setback ledges, crowns and the podium are concrete.
+ * One shaft of a building, from height y0 to y1, its plan scaled from s0 at its foot to
+ * s1 at its top (a taper when they differ), with a fan over its top: a setback ledge or
+ * roof. `lift` raises points of the top ring (a sloping or sheared top).
  */
-function tower(b: Builder, spec: TowerSpec, detail: Detail) {
-  const at = frame(spec.x, spec.z, spec.facing);
-  const outline = plan(spec, detail);
+function shaft(
+  b: Builder,
+  at: Frame,
+  outline: Plan,
+  [y0, y1]: readonly [number, number],
+  [s0, s1]: readonly [number, number],
+  surface: Surface,
+  bay: number,
+  {
+    top = CONCRETE,
+    lift = () => 0,
+    tone = glassTone,
+  }: { top?: Surface; lift?: (u: number) => number; tone?: (y: number) => Color } = {},
+) {
   const n = outline.length;
-  // Glass brightens with height in absolute terms (the same at the same height on every
-  // tower), so even the lower floors seen from the chapter's high viewpoint read as glass.
-  const colourAt = (y: number) =>
-    T.towerFoot.clone().lerp(T.towerTop, Math.pow(Math.min(1, y / TOWER_TONE_HEIGHT), 0.8));
-  const alphaAt = (y: number) => FOOT_ALPHA + (1 - FOOT_ALPHA) * smooth(0, 1.2, y);
-  const stops = [0, ...spec.setbacks.map(([share]) => share * spec.height), spec.height];
-  const scales = [1, ...spec.setbacks.map(([, scale]) => scale)];
-  const slant = detail.towerDetail === 3 && spec.crown === 'slant';
-  const glass: Surface = { kind: SURFACE.glass, variant: FACADE[spec.facade] };
-
-  for (let s = 0; s < scales.length; s += 1) {
-    const y0 = stops[s] as number;
-    const y1 = stops[s + 1] as number;
-    const scale = scales[s] as number;
-    const last = s === scales.length - 1;
-    // A slanted crown lifts one side of the top ring.
-    const lift = (u: number) =>
-      last && slant ? (u / (spec.width / 2) + 1) * spec.width * 0.35 : 0;
-    const bottom = outline.map(([u, w]) => at(u * scale, y0, w * scale));
-    const top = outline.map(([u, w]) => at(u * scale, y1 + lift(u * scale), w * scale));
-    const shade: readonly [Color, Color] = [colourAt(y0), colourAt(y1)];
-    const fade: readonly [number, number] = [alphaAt(y0), alphaAt(y1)];
-    for (let j = 0; j < n; j += 1) {
-      const next = (j + 1) % n;
-      b.face(
-        [bottom[j] as Point, bottom[next] as Point, top[next] as Point, top[j] as Point],
-        shade,
-        fade,
-        glass,
-        spec.bay,
-      );
-    }
-    // Roof or setback ledge: a concrete fan over the top of this shaft.
-    const ledge = top.map((p) => b.vertex(p, shade[1], fade[1], CONCRETE, 0, 1));
-    for (let j = 1; j < n - 1; j += 1)
-      b.tri(ledge[0] as number, ledge[j] as number, ledge[j + 1] as number);
+  const bottom = outline.map(([u, w]) => at(u * s0, y0, w * s0));
+  const upper = outline.map(([u, w]) => at(u * s1, y1 + lift(u * s1), w * s1));
+  const shade: readonly [Color, Color] = [tone(y0), tone(y1)];
+  const fade: readonly [number, number] = [footFade(y0), footFade(y1)];
+  for (let j = 0; j < n; j += 1) {
+    const next = (j + 1) % n;
+    b.face(
+      [bottom[j] as Point, bottom[next] as Point, upper[next] as Point, upper[j] as Point],
+      shade,
+      fade,
+      surface,
+      bay,
+    );
   }
+  const ledge = upper.map((p) => b.vertex(p, shade[1], fade[1], top, 0, 1));
+  for (let j = 1; j < n - 1; j += 1)
+    b.tri(ledge[0] as number, ledge[j] as number, ledge[j + 1] as number);
+}
 
-  // Podium: a low, wider base that grounds the tower in the street (every tier since
-  // Phase 6I.3).
+/** A thin concrete band around a plan at height y (a setback's slab edge). */
+function band(b: Builder, at: Frame, outline: Plan, y: number, scale: number, colour: Color) {
+  shaft(b, at, outline, [y - 0.035, y + 0.012], [scale * 1.05, scale * 1.05], CONCRETE, 0, {
+    tone: () => colour,
+  });
+}
+
+/** A slender mast: a square spike from y0 to y1, `r` wide at its foot. */
+function mast(b: Builder, at: Frame, y0: number, y1: number, r: number) {
+  const foot = rectangle(r, r).map(([u, w]) => at(u, y0, w));
+  const tip = at(0, y1, 0);
+  for (let j = 0; j < 4; j += 1) {
+    b.tri(
+      b.vertex(foot[j] as Point, T.crown, 1, CONCRETE, 0, 0),
+      b.vertex(foot[(j + 1) % 4] as Point, T.crown, 1, CONCRETE, 0, 0),
+      b.vertex(tip, T.crown, 1, CONCRETE, 0, 1),
+    );
+  }
+}
+
+/** A podium: a low, wider base that grounds a tower in the street (every tier). */
+function podium(b: Builder, at: Frame, hu: number, hw: number, height = 0.26) {
   box(
     b,
     at,
-    [-spec.width * 0.62, spec.width * 0.62],
-    [0, 0.26],
-    [-spec.depth * 0.62, spec.depth * 0.62],
+    [-hu, hu],
+    [0, height],
+    [-hw, hw],
     T.towerFoot,
     Math.min(1, FOOT_ALPHA + 0.15),
     CONCRETE,
   );
-  if (detail.towerDetail < 3) return;
-  const lastScale = scales.at(-1) as number;
-  const hu = (spec.width / 2) * lastScale;
-  const hw = (spec.depth / 2) * lastScale;
+}
+
+/**
+ * The principal pair (L1): a faceted round plan (twelve faces, eight on Low) that steps
+ * in through tiers, each setback edged by a slab band, and tapers to a slender crown and
+ * mast. The two towers share the language but not the design: variant 0 rises in four
+ * tiers to a tapered cone; variant 1 rises in three to a glazed lantern under a shallow
+ * cap. Deliberately generic: no star-shaped plan, no skybridge, no pinnacle rings.
+ */
+function pairTower(b: Builder, spec: TowerSpec, detail: Detail, glass: Surface) {
+  const at = frame(spec.x, spec.z, spec.facing);
+  const outline = polygon(spec.width / 2, detail.towerDetail >= 2 ? 12 : 8);
   const H = spec.height;
-  if (spec.crown === 'step') {
+  const tiers: readonly (readonly [number, number, number, number])[] =
+    spec.variant === 1
+      ? [
+          [0, 0.6, 1, 1],
+          [0.6, 0.76, 0.88, 0.88],
+          [0.76, 0.9, 0.76, 0.68],
+        ]
+      : [
+          [0, 0.56, 1, 1],
+          [0.56, 0.7, 0.9, 0.9],
+          [0.7, 0.82, 0.8, 0.8],
+          [0.82, 0.92, 0.7, 0.6],
+        ];
+  podium(b, at, spec.width * 0.62, spec.depth * 0.62, 0.22);
+  for (const [a, c, s0, s1] of tiers)
+    shaft(b, at, outline, [a * H, c * H], [s0, s1], glass, spec.bay);
+  if (detail.towerDetail >= 2) {
+    for (const [, c, , s1] of tiers.slice(0, -1)) band(b, at, outline, c * H, s1, T.crown);
+  }
+  const top = (tiers.at(-1) as readonly number[])[1] as number;
+  const last = (tiers.at(-1) as readonly number[])[3] as number;
+  const crownTone = () => T.crown;
+  if (spec.variant === 1) {
+    // A glazed lantern, a shallow cap and a short mast.
+    shaft(b, at, outline, [top * H, H], [last * 0.8, last * 0.8], glass, spec.bay * 0.7, {
+      tone: crownTone,
+    });
+    shaft(b, at, outline, [H, H + 0.12], [last * 0.86, last * 0.3], CONCRETE, 0, {
+      tone: crownTone,
+    });
+    mast(b, at, H + 0.12, H + 1.02, 0.03);
+  } else {
+    // A tapered crown cone and a slender mast.
+    shaft(b, at, outline, [top * H, H + 0.3], [last, last * 0.22], CONCRETE, 0, {
+      tone: crownTone,
+    });
+    mast(b, at, H + 0.3, H + 1.1, 0.035);
+  }
+}
+
+/** A stepped tower: chamfered shafts stepping in, and a glazed lantern between fins. */
+function steppedTower(b: Builder, spec: TowerSpec, detail: Detail, glass: Surface) {
+  const at = frame(spec.x, spec.z, spec.facing);
+  const hu = spec.width / 2;
+  const hw = spec.depth / 2;
+  const outline = detail.towerDetail >= 2 ? chamfered(hu, hw, 0.36) : rectangle(hu, hw);
+  const H = spec.height;
+  const stops = [0, ...spec.setbacks.map(([share]) => share * H), H];
+  const scales = [1, ...spec.setbacks.map(([, scale]) => scale)];
+  podium(b, at, spec.width * 0.62, spec.depth * 0.62);
+  scales.forEach((scale, s) =>
+    shaft(
+      b,
+      at,
+      outline,
+      [stops[s] as number, stops[s + 1] as number],
+      [scale, scale],
+      glass,
+      spec.bay,
+    ),
+  );
+  if (detail.towerDetail >= 2) {
+    stops.slice(1, -1).forEach((y, s) => band(b, at, outline, y, scales[s + 1] as number, T.crown));
+  }
+  const k = scales.at(-1) as number;
+  // The lantern: a recessed glazed storey under a flat concrete cap.
+  shaft(
+    b,
+    at,
+    rectangle(hu * k * 0.55, hw * k * 0.55),
+    [H, H + 0.26],
+    [1, 1],
+    glass,
+    spec.bay * 0.7,
+    {
+      tone: () => T.crown,
+    },
+  );
+  if (detail.towerDetail < 3) return;
+  for (const [su, sw] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const) {
+    const u = su * hu * k * 0.78;
+    const w = sw * hw * k * 0.78;
     box(
       b,
       at,
-      [-hu * 0.62, hu * 0.62],
-      [H, H + 0.32],
-      [-hw * 0.62, hw * 0.62],
-      T.crown,
-      1,
-      CONCRETE,
-    );
-    box(
-      b,
-      at,
-      [-hu * 0.32, hu * 0.32],
-      [H + 0.32, H + 0.58],
-      [-hw * 0.32, hw * 0.32],
-      T.crown,
-      1,
-      CONCRETE,
-    );
-  } else if (spec.crown === 'fin') {
-    box(b, at, [-0.035, 0.035], [H, H + 0.9], [-hw * 0.55, hw * 0.55], T.crown, 1, CONCRETE);
-  } else if (spec.crown === 'flat') {
-    box(
-      b,
-      at,
-      [-hu * 0.45, hu * 0.45],
-      [H, H + 0.14],
-      [-hw * 0.45, hw * 0.45],
+      [u - 0.03, u + 0.03],
+      [H - 0.1, H + 0.46],
+      [w - 0.03, w + 0.03],
       T.crown,
       1,
       CONCRETE,
     );
   }
+}
+
+/** A tapered tower: a chamfered shaft narrowing as it rises, with a frame or a slope. */
+function taperedTower(b: Builder, spec: TowerSpec, detail: Detail, glass: Surface) {
+  const at = frame(spec.x, spec.z, spec.facing);
+  const hu = spec.width / 2;
+  const hw = spec.depth / 2;
+  const outline = detail.towerDetail >= 2 ? chamfered(hu, hw, 0.5) : rectangle(hu, hw);
+  const H = spec.height;
+  const k = 0.84;
+  podium(b, at, spec.width * 0.62, spec.depth * 0.62);
+  if (spec.variant === 1) {
+    // A sloping cap: the top ring rises towards one side.
+    shaft(b, at, outline, [0, H * 0.9], [1, k * 1.02], glass, spec.bay);
+    shaft(b, at, outline, [H * 0.9, H], [k * 1.02, k], glass, spec.bay, {
+      lift: (u) => (u / (hu * k) + 1) * hu * 0.42,
+    });
+    return;
+  }
+  shaft(b, at, outline, [0, H], [1, k], glass, spec.bay);
+  if (detail.towerDetail < 2) return;
+  // An open crown frame: four corner posts carrying a ring beam.
+  const fu = hu * k * 0.8;
+  const fw = hw * k * 0.8;
+  for (const [su, sw] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const) {
+    box(
+      b,
+      at,
+      [su * fu - 0.025, su * fu + 0.025],
+      [H, H + 0.34],
+      [sw * fw - 0.025, sw * fw + 0.025],
+      T.crown,
+      1,
+      CONCRETE,
+    );
+  }
+  if (detail.towerDetail < 3) return;
+  for (const side of [-1, 1] as const) {
+    box(
+      b,
+      at,
+      [-fu - 0.025, fu + 0.025],
+      [H + 0.3, H + 0.36],
+      [side * fw - 0.025, side * fw + 0.025],
+      T.crown,
+      1,
+      CONCRETE,
+    );
+    box(
+      b,
+      at,
+      [side * fu - 0.025, side * fu + 0.025],
+      [H + 0.3, H + 0.36],
+      [-fw, fw],
+      T.crown,
+      1,
+      CONCRETE,
+    );
+  }
+}
+
+/** A slender glass tower: recessed long faces, a sheared top and a blade fin. */
+function glassTower(b: Builder, spec: TowerSpec, detail: Detail, glass: Surface) {
+  const at = frame(spec.x, spec.z, spec.facing);
+  const hu = spec.width / 2;
+  const hw = spec.depth / 2;
+  const outline =
+    detail.towerDetail >= 2 ? recessed(hu, hw, hw * 0.16, hu * 0.24) : rectangle(hu, hw);
+  const H = spec.height;
+  const shear = spec.width * 0.55;
+  podium(b, at, spec.width * 0.62, spec.depth * 0.62);
+  shaft(b, at, outline, [0, H - shear], [1, 1], glass, spec.bay);
+  shaft(b, at, outline, [H - shear, H - shear], [1, 1], glass, spec.bay, {
+    lift: (u) => ((u / hu + 1) / 2) * shear,
+  });
+  if (detail.towerDetail < 2) return;
+  // A blade fin rising past the sheared top on its high side.
+  box(b, at, [hu - 0.01, hu + 0.04], [H * 0.3, H + 0.3], [-0.045, 0.045], T.crown, 1, CONCRETE);
+}
+
+/** A residential slab: balconies on its long faces and plant on its roof. */
+function residentialTower(b: Builder, spec: TowerSpec, detail: Detail, glass: Surface) {
+  const at = frame(spec.x, spec.z, spec.facing);
+  const hu = spec.width / 2;
+  const hw = spec.depth / 2;
+  const H = spec.height;
+  podium(b, at, spec.width * 0.6, spec.depth * 0.66, 0.3);
+  shaft(b, at, rectangle(hu, hw), [0.3, H], [1, 1], glass, spec.bay);
+  // Balcony slabs every second floor (High) or fourth (Standard) along the long faces,
+  // one strip per floor and face (a silhouette in the oblique views), never on Low.
+  if (detail.towerDetail >= 2) {
+    const step = C.surface.floor * (detail.towerDetail >= 3 ? 2 : 4);
+    for (let y = 0.3 + step; y < H - 0.15; y += step) {
+      for (const side of [-1, 1] as const) {
+        const w = side * hw;
+        box(
+          b,
+          at,
+          [-hu + 0.05, hu - 0.05],
+          [y - 0.022, y],
+          side < 0 ? [w - 0.06, w] : [w, w + 0.06],
+          T.crown,
+          1,
+          CONCRETE,
+        );
+      }
+    }
+    // Plant room and a water tank on the roof.
+    box(b, at, [-hu * 0.45, hu * 0.1], [H, H + 0.16], [-hw * 0.4, hw * 0.4], T.crown, 1, CONCRETE);
+    shaft(
+      b,
+      (u, y, w) => at(u + hu * 0.5, y, w),
+      polygon(0.07, 6),
+      [H, H + 0.14],
+      [1, 1],
+      CONCRETE,
+      0,
+      {
+        tone: () => T.crown,
+      },
+    );
+  }
+}
+
+/** A mid-rise block or a distant mass: one shaft, an optional setback, and roof plant. */
+function block(b: Builder, spec: BlockSpec, detail: Detail, distant: boolean) {
+  const at = frame(spec.x, spec.z, spec.facing);
+  const glass: Surface = { kind: SURFACE.glass, variant: FACADE[spec.facade] };
+  const outline = rectangle(spec.width / 2, spec.depth / 2);
+  const H = spec.height;
+  const [share, scale] = spec.setback ?? [1, 1];
+  shaft(b, at, outline, [0, H * share], [1, 1], glass, spec.bay);
+  if (share < 1) shaft(b, at, outline, [H * share, H], [scale, scale], glass, spec.bay);
+  if (distant || detail.towerDetail < 2) return;
+  box(
+    b,
+    at,
+    [-spec.width * 0.18, spec.width * 0.12],
+    [H, H + 0.1],
+    [-spec.depth * 0.2, spec.depth * 0.2],
+    T.crown,
+    1,
+    CONCRETE,
+  );
+}
+
+const TOWER_BUILDERS = {
+  pair: pairTower,
+  stepped: steppedTower,
+  tapered: taperedTower,
+  glass: glassTower,
+  residential: residentialTower,
+} as const;
+
+/** The extent of one skyline building as built: its plan radius and top, world units. */
+export interface SkylineBounds {
+  kind: 'tower' | 'midrise' | 'distant';
+  family: TowerSpec['family'] | 'block';
+  x: number;
+  z: number;
+  /** Largest horizontal distance of any of its vertices from (x, z). */
+  radius: number;
+  /** Highest point above the ground. */
+  height: number;
+}
+
+/** Records what one building added to the builder, as built. */
+function measure(
+  b: Builder,
+  from: number,
+  kind: SkylineBounds['kind'],
+  family: SkylineBounds['family'],
+  { x, z }: { x: number; z: number },
+): SkylineBounds {
+  let radius = 0;
+  let height = 0;
+  for (let i = from; i < b.positions.length; i += 3) {
+    const px = b.positions[i] as number;
+    const py = b.positions[i + 1] as number;
+    const pz = b.positions[i + 2] as number;
+    radius = Math.max(radius, Math.hypot(px - x, pz - z));
+    height = Math.max(height, py - G);
+  }
+  return { kind, family, x, z, radius, height };
+}
+
+/**
+ * The skyline (Phase 8C.3B): the towers in their families, the mid-rise fringe on the far
+ * riverbank and the distant masses, all in the merged geometry and the same materials.
+ */
+function skyline(b: Builder, detail: Detail): SkylineBounds[] {
+  const bounds: SkylineBounds[] = [];
+  for (const spec of C.towers) {
+    const from = b.positions.length;
+    const glass: Surface = { kind: SURFACE.glass, variant: FACADE[spec.facade] };
+    TOWER_BUILDERS[spec.family](b, spec, detail, glass);
+    bounds.push(measure(b, from, 'tower', spec.family, spec));
+  }
+  for (const [kind, list] of [
+    ['midrise', C.midrise],
+    ['distant', C.distant],
+  ] as const) {
+    for (const spec of list) {
+      const from = b.positions.length;
+      block(b, spec, detail, kind === 'distant');
+      bounds.push(measure(b, from, kind, 'block', spec));
+    }
+  }
+  return bounds;
 }
 
 export interface CityParts {
@@ -899,8 +1225,12 @@ export interface CityParts {
   palms: number;
 }
 
-/** Builds the merged city geometry for one tier. */
-export function buildCity(detail: Detail): { geometry: BufferGeometry; parts: CityParts } {
+/** Builds the merged city geometry for one tier, with the skyline's measured extents. */
+export function buildCity(detail: Detail): {
+  geometry: BufferGeometry;
+  parts: CityParts;
+  skyline: SkylineBounds[];
+} {
   const builder = new Builder();
   pavement(builder, detail);
   ground(builder, detail);
@@ -909,7 +1239,7 @@ export function buildCity(detail: Detail): { geometry: BufferGeometry; parts: Ci
   C.houses.forEach((spec) => house(builder, spec, detail));
   C.trees.forEach((spec) => tree(builder, spec, detail));
   C.palms.forEach((spec) => palm(builder, spec, detail));
-  C.towers.forEach((spec) => tower(builder, spec, detail));
+  const bounds = skyline(builder, detail);
   return {
     geometry: builder.geometry(),
     parts: {
@@ -919,5 +1249,6 @@ export function buildCity(detail: Detail): { geometry: BufferGeometry; parts: Ci
       lanes: C.village.lanes.length,
       palms: C.palms.length,
     },
+    skyline: bounds,
   };
 }

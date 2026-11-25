@@ -32,22 +32,35 @@ describe('Kuala Lumpur arrival (Phase 6I.3)', () => {
 });
 
 describe('Kuala Lumpur city (Phase 6I.3)', () => {
-  it('composes a varied skyline: distinct heights, crowns, setbacks and façades', () => {
+  it('composes a varied skyline: distinct heights, families, setbacks and façades', () => {
     const heights = KL_CITY.towers.map((tower) => tower.height);
     expect(new Set(heights).size).toBeGreaterThanOrEqual(KL_CITY.towers.length - 2);
     expect(Math.max(...heights) / Math.min(...heights)).toBeGreaterThan(1.5);
-    expect(new Set(KL_CITY.towers.map((tower) => tower.crown))).toEqual(
-      new Set(['flat', 'step', 'slant', 'fin']),
+    // Phase 8C.3B: every architectural family, each crown form within it, is used.
+    expect(new Set(KL_CITY.towers.map((tower) => tower.family))).toEqual(
+      new Set(['pair', 'stepped', 'tapered', 'glass', 'residential']),
     );
+    for (const family of ['pair', 'tapered'] as const) {
+      expect(
+        new Set(KL_CITY.towers.filter((t) => t.family === family).map((t) => t.variant ?? 0)),
+      ).toEqual(new Set([0, 1]));
+    }
     expect(new Set(KL_CITY.towers.map((tower) => tower.facade))).toEqual(
       new Set(['curtain', 'banded', 'ribbed']),
     );
-    // The tallest tower steps in at least three times.
+    // The tallest tower is one of the principal pair, the composition's centre.
     const tallest = KL_CITY.towers.find((tower) => tower.height === Math.max(...heights));
-    expect(tallest?.setbacks.length).toBeGreaterThanOrEqual(3);
+    expect(tallest?.family).toBe('pair');
     // No two towers share a silhouette.
     const silhouettes = KL_CITY.towers.map((tower) =>
-      JSON.stringify([tower.height, tower.crown, tower.setbacks, tower.width, tower.depth]),
+      JSON.stringify([
+        tower.height,
+        tower.family,
+        tower.variant ?? 0,
+        tower.setbacks,
+        tower.width,
+        tower.depth,
+      ]),
     );
     expect(new Set(silhouettes).size).toBe(KL_CITY.towers.length);
   });
@@ -68,7 +81,7 @@ describe('Kuala Lumpur city (Phase 6I.3)', () => {
       const z = riverZ(house.x);
       if (z !== null) expect(house.z - house.length / 2).toBeGreaterThan(z + half);
     }
-    for (const tower of KL_CITY.towers) {
+    for (const tower of [...KL_CITY.towers, ...KL_CITY.midrise]) {
       const z = riverZ(tower.x);
       // The podium (0.62 of the plan either side) stays clear of the water.
       if (z !== null)

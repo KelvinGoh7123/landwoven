@@ -8,6 +8,8 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cameraPoses, threadPoint, type CameraPose, type Vec3 } from '../content/cameraPath.ts';
 import { KL_CITY } from '../content/kualaLumpur.ts';
+import { buildCity } from '../scenes/kuala-lumpur/city.ts';
+import { QUALITY, QUALITY_TIERS } from './quality.ts';
 import { journeyKeyframes, milestoneKey } from './cameraJourney.ts';
 import { frameForAspect, posesForComposition, sampleCamera } from './cameraPath.ts';
 
@@ -125,6 +127,29 @@ describe("Kuala Lumpur's camera stations", () => {
           expect(clearance(position, 'palm')).toBeGreaterThan(2);
           expect(clearance(position, 'tree')).toBeGreaterThan(2);
           expect(position[1] - G).toBeGreaterThan(1.2);
+        }
+      }
+    }
+  });
+
+  it('keep clear of the skyline as built (crowns, masts, podiums, mid-rise, distant)', () => {
+    // Phase 8C.3B: the towers' measured extents on every tier, not only their layout.
+    const skyline = QUALITY_TIERS.flatMap((tier) => buildCity(QUALITY[tier].kualaLumpur).skyline);
+    const nearest = ([x, y, z]: Vec3) =>
+      Math.min(
+        ...skyline.map((b) =>
+          Math.hypot(
+            Math.max(0, Math.hypot(x - b.x, z - b.z) - b.radius),
+            Math.max(0, y - (G + b.height)),
+          ),
+        ),
+      );
+    for (const factor of [0, 0.5, 1]) {
+      const poses = posesForComposition(factor);
+      for (const milestones of layouts) {
+        for (let p = 3; p <= 4; p += 0.0025) {
+          const { position } = sampleCamera(p, poses, { milestones });
+          expect([factor, p, nearest(position) > 4]).toEqual([factor, p, true]);
         }
       }
     }
