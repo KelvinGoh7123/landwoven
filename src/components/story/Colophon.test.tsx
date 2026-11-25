@@ -110,8 +110,9 @@ describe('Colophon', () => {
       'Plate 01·1',
       'Plate 01·2',
       'Plate 01·3',
-      'Plate 02·1',
-      'Plates 02·2 and E·2',
+      // Since Phase 8C.2.6 the Lenggong aerial is the Perak memory, not Gua Kajang.
+      'Plates 02·1 and E·2',
+      'Plate 02·2',
       'Plates 03·1 and E·3',
       'Plate 03·2',
       'Plate E·1',

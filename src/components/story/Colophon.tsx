@@ -10,7 +10,8 @@ import type { Photograph } from '../../content/photographs.ts';
 import { chapterContent, memoryPhotoOf, memoryPlate } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { ExternalLink } from '../ui/ExternalLink.tsx';
-import { EXHIBIT_SIZES, MEMORY_SIZES, OPENING_PLATE_SIZES, THUMB_SIZES } from './photoSizes.ts';
+import { hasSources, PhotoSources } from './PhotoSources.tsx';
+import { EXHIBIT_SIZES, memorySizes, OPENING_PLATE_SIZES, THUMB_SIZES } from './photoSizes.ts';
 import { useNearViewport } from './useNearViewport.ts';
 
 const chapters = Object.values(chapterContent);
@@ -37,15 +38,31 @@ const plateSizes = new Map<string, string>(
  * here; the one shown only in a discovery asks for its smallest file.
  */
 const thumbSizes = (photo: Photograph) =>
-  memoryNumbers.has(photo.id) ? MEMORY_SIZES : (plateSizes.get(photo.id) ?? THUMB_SIZES);
+  memoryNumbers.has(photo.id) ? memorySizes(photo) : (plateSizes.get(photo.id) ?? THUMB_SIZES);
 
 /**
  * Every plate number a photograph is shown under: its own, and its epilogue memory's
- * when that differs (Gua Kajang: 02·2 in Perak, E·2 in the epilogue).
+ * when that differs (the Lenggong aerial: 02·1 in Perak, E·2 in the epilogue).
  */
 const plateNumbers = (photo: Photograph) => [
   ...new Set([photo.plate, memoryNumbers.get(photo.id) ?? photo.plate]),
 ];
+
+/** A credit's small copy of the photograph (decorative). */
+function thumbImage(photo: Photograph) {
+  return (
+    <img
+      src={photo.src}
+      srcSet={photo.srcSet}
+      sizes={thumbSizes(photo)}
+      width={photo.width}
+      height={photo.height}
+      alt=""
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
 
 /** A small arrow after an external link's text (decorative: the link says it opens a new tab). */
 function OutArrow() {
@@ -115,16 +132,17 @@ function Credit({ credit: { photo, shown } }: { credit: PhotoCredit }) {
         style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
       >
         {near ? (
-          <img
-            src={photo.src}
-            srcSet={photo.srcSet}
-            sizes={thumbSizes(photo)}
-            width={photo.width}
-            height={photo.height}
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
+          // An epilogue memory with AVIF (the Lenggong aerial, Phase 8C.2.6) offers the same
+          // sources as its memory, so the thumbnail reuses the file the memory loaded
+          // rather than fetching its WebP as well.
+          memoryNumbers.has(photo.id) && hasSources(photo) ? (
+            <picture>
+              <PhotoSources photo={photo} sizes={thumbSizes(photo)} />
+              {thumbImage(photo)}
+            </picture>
+          ) : (
+            thumbImage(photo)
+          )
         ) : null}
       </div>
       <div className="colophon__credit-body">

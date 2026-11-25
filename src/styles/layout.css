@@ -2698,6 +2698,22 @@
     border-block-start: 0;
   }
 
+  /*
+   * Phase 8C.2.6: every memory is framed at 4:3, so the three hold equal weight in the
+   * triptych and the rows. The 4:3 photographs fill it as they are; the Lenggong aerial
+   * (16:9) shows its centre, the causeway curving past the island beneath the forested
+   * hills (honest cropping by the frame, the same files as its chapter plate).
+   * !important: the photograph's own ratio is set on the element.
+   */
+  .plate--memory .plate__frame {
+    aspect-ratio: 4 / 3 !important;
+  }
+
+  .plate--memory .plate__image {
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+
   .plate--memory .plate__caption {
     margin-block-start: calc(var(--space-4) + var(--plate-mat));
   }

@@ -24,6 +24,21 @@ export const PANEL_PLATE_SIZES =
  */
 export const MEMORY_SIZES = '(min-width: 72rem) 25vw, (min-width: 40rem) 40vw, 100vw';
 
+/** The epilogue memories' frame (Phase 8C.2.6): every memory is shown at 4:3. */
+export const MEMORY_RATIO = 4 / 3;
+
+/**
+ * A memory's sizes attribute (Phase 8C.2.6): a photograph wider than the 4:3 frame (the
+ * Lenggong aerial, 16:9) fills it by its height, so it is shown that much wider than
+ * the frame and asks for a file to match; a 4:3 photograph keeps MEMORY_SIZES.
+ */
+export function memorySizes(photo: { width: number; height: number }): string {
+  const scale = photo.width / photo.height / MEMORY_RATIO;
+  if (scale <= 1.001) return MEMORY_SIZES;
+  const vw = (n: number) => `${Math.ceil(n * scale)}vw`;
+  return `(min-width: 72rem) ${vw(25)}, (min-width: 40rem) ${vw(40)}, ${vw(100)}`;
+}
+
 /** Colophon thumbnails of a photograph shown nowhere else on the way there. */
 export const THUMB_SIZES = '6rem';
 

@@ -4,7 +4,7 @@ import { volume01 } from '../../content/volume01.ts';
 import { focusTarget, hrefFor, navigateInstantly, TOP_ID } from '../../lib/hashNavigation.ts';
 import { Colophon } from './Colophon.tsx';
 import { DocumentaryPlate } from './DocumentaryPlate.tsx';
-import { MEMORY_SIZES } from './photoSizes.ts';
+import { memorySizes } from './photoSizes.ts';
 import { RichText } from './RichText.tsx';
 import { MEMORY_GAP } from './wovenMemory.ts';
 import { WovenMemory } from './WovenMemory.tsx';
@@ -72,7 +72,7 @@ export function Epilogue() {
                 caption={photo.memoryCaption ?? photo.caption}
                 context={photo.memoryCaption ? null : (photo.context ?? null)}
                 numberIn="caption"
-                sizes={MEMORY_SIZES}
+                sizes={memorySizes(photo)}
                 className="plate--memory"
               />
             </li>

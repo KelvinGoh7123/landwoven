@@ -323,7 +323,7 @@ describe('plates in the story', () => {
     }
   });
 
-  it('numbers every plate once, and links both Gua Kajang plates to its one credit', () => {
+  it('numbers every plate once, and links both Lenggong plates to its one credit', () => {
     render(<App />);
     const numbers = [...document.querySelectorAll<HTMLAnchorElement>('a.plate__number')];
     const shown = numbers.map((link) => [
@@ -339,7 +339,8 @@ describe('plates in the story', () => {
       ['photo-kuala-lumpur-kampung-baru', 'Plate 03·1'],
       ['photo-kuala-lumpur-skyline-2023', 'Plate 03·2'],
       ['memory-photo-penang-street-junction', 'Plate E·1'],
-      ['memory-photo-perak-gua-kajang', 'Plate E·2'],
+      // Phase 8C.2.6: Perak is remembered by the Lenggong aerial (Gua Kajang until then).
+      ['memory-photo-perak-lenggong-aerial', 'Plate E·2'],
       ['memory-photo-kuala-lumpur-kampung-baru', 'Plate E·3'],
     ]);
     // Each number leads to an existing credit entry, which can take focus.
@@ -348,12 +349,16 @@ describe('plates in the story', () => {
       expect(link.getAttribute('href')).toBe(`#${creditId(photo)}`);
       expect(document.getElementById(creditId(photo))).toHaveAttribute('tabindex', '-1');
     }
-    // Gua Kajang and the 2010 house are each shown twice (chapter and epilogue), and both
-    // of their numbers lead to the one credit.
-    for (const photo of [perakGuaKajang, kualaLumpurKampungBaru]) {
+    // The Lenggong aerial (Gua Kajang until Phase 8C.2.6) and the 2010 house are each shown
+    // twice (chapter and epilogue), and both of their numbers lead to the one credit.
+    for (const photo of [perakLenggongAerial, kualaLumpurKampungBaru]) {
       const twice = numbers.filter((link) => link.closest('figure')!.id.endsWith(photo.id));
       expect(twice).toHaveLength(2);
     }
+    // Gua Kajang is shown once now, in the chapter.
+    expect(
+      numbers.filter((link) => link.closest('figure')!.id.endsWith(perakGuaKajang.id)),
+    ).toHaveLength(1);
     // A photograph shown only in the epilogue is numbered there by its own plate number.
     for (const photo of EPILOGUE_ONLY) {
       expect(document.querySelector(`#memory-${photo.id} a.plate__number`)?.textContent).toContain(
@@ -403,9 +408,11 @@ describe('plates in the story', () => {
     expect(
       chapterContent['kuala-lumpur'].beats.find((b) => b.id === klReveal.before)?.heading,
     ).toBe('Between two worlds');
-    // The epilogue: Penang Street, Gua Kajang, and (approved in Phase 8A) the 2010 house.
+    // The epilogue: Penang Street, the Lenggong aerial (Phase 8C.2.6; Gua Kajang until
+    // then, still the chapter's exhibit) and (approved in Phase 8A) the 2010 house.
     expect(memoryPhotoOf(chapterContent.penang)).toBe(penangStreetJunction);
-    expect(memoryPhotoOf(chapterContent.perak)).toBe(perakGuaKajang);
+    expect(memoryPhotoOf(chapterContent.perak)).toBe(perakLenggongAerial);
+    expect(chapterContent.perak.exhibit?.photo).toBe(perakGuaKajang);
     expect(memoryPhotoOf(chapterContent['kuala-lumpur'])).toBe(kualaLumpurKampungBaru);
     // The 2023 photograph is numbered as the chapter's second plate, no longer E·3.
     expect(kualaLumpurSkyline2023.plate).toBe('03·2');

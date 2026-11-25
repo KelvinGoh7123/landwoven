@@ -9,6 +9,7 @@ import {
   kualaLumpurKampungBaru,
   penangStreetJunction,
   perakGuaKajang,
+  perakLenggongAerial,
 } from '../../content/photographs.ts';
 import { Epilogue } from './Epilogue.tsx';
 import { DROP_X, MEMORY_GAP, MEMORY_W, WOVEN_MEMORY, ARRIVAL_PATHS } from './wovenMemory.ts';
@@ -23,7 +24,8 @@ const memoryCaption = (photo: { caption: string; memoryCaption?: string }) =>
 const region = () => screen.getByRole('region', { name: 'Three places. One woven story.' });
 const MEMORIES = [
   ['Penang', 'The Streets of Memory', penangStreetJunction],
-  ['Perak', 'The Echoes of Time', perakGuaKajang],
+  // Phase 8C.2.6: the valley from the air (Plate 02·1); Gua Kajang until then.
+  ['Perak', 'The Echoes of Time', perakLenggongAerial],
   // Phase 8A: the 2010 house (the chapter's opening plate); the 2023 photograph moved
   // into the chapter, beside "A rising skyline".
   ['Kuala Lumpur', 'Between Two Worlds', kualaLumpurKampungBaru],
@@ -49,7 +51,7 @@ describe('Epilogue', () => {
     expect(region()).not.toHaveTextContent(/indigo|jade|tungsten/i);
   });
 
-  it('remembers the three places in order: Penang Street, Gua Kajang and the 2010 house', () => {
+  it('remembers the three places in order: Penang Street, the Lenggong aerial and the 2010 house', () => {
     render(<Epilogue />);
     const list = within(region()).getByRole('list', { name: 'Three remembered places' });
     const items = within(list).getAllByRole('listitem');
@@ -87,13 +89,20 @@ describe('Epilogue', () => {
     const kl = screen.getByRole('figure', { name: kualaLumpurKampungBaru.caption });
     expect(kl).toHaveTextContent('by Elisa.rolle, Wikimedia Commons, CC BY-SA 4.0');
     expect(kl).toHaveTextContent('This adapted image is licensed under CC BY-SA 4.0');
-    // The memory's own short caption: no chapter comparison, and never Perak Man's cave.
-    const perak = screen.getByRole('figure', { name: memoryCaption(perakGuaKajang) });
-    expect(perak).toHaveTextContent('distributed via imaggeo.egu.eu');
+    // Phase 8C.2.6: the Lenggong aerial under the Pexels Licence (not Creative Commons),
+    // with its chapter caption: no lake named, nothing called limestone or a massif.
+    const perak = screen.getByRole('figure', { name: memoryCaption(perakLenggongAerial) });
+    expect(perak).toHaveTextContent('by Kz Chai, Pexels, Pexels Licence');
     expect(perak).toHaveTextContent(
-      'Gua Kajang, a prehistoric limestone cave site in the Lenggong Valley, Perak.',
+      'Lenggong, Perak, from the air. A causeway crosses the water beneath forested hills.',
     );
-    expect(perak).not.toHaveTextContent(/Gunung Runtuh|Perak Man/i);
+    expect(perak).not.toHaveTextContent(/Creative Commons|CC BY|limestone|massif|lake|Tasik/i);
+    expect(perak).not.toHaveTextContent('adapted image');
+    // Gua Kajang is no longer remembered here, but stays in the chapter (Plate 02·2).
+    expect(document.getElementById(`memory-${perakGuaKajang.id}`)).toBeNull();
+    expect(
+      within(region()).getByRole('list', { name: 'Three remembered places' }),
+    ).not.toHaveTextContent(/Gua Kajang|Gunung Runtuh|Perak Man/i);
   });
 
   it('describes each photograph with its alt text once it loads', () => {

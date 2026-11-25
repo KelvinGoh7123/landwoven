@@ -279,7 +279,8 @@ export const penangLimJetty: Photograph = {
 
 /**
  * K2 (Phase 8C.2.3): the Perak landscape, the chapter's cinematic documentary reveal after
- * the valley-floor view (story.ts `reveal`, CinematicDocumentaryPlate.tsx). Pexels Licence
+ * the valley-floor view (story.ts `reveal`, CinematicDocumentaryPlate.tsx), and since Phase
+ * 8C.2.6 the Perak epilogue memory, E·2 (its 4:3 centre, the same files). Pexels Licence
  * (not Creative Commons): free use and modification, attribution not required (credited
  * anyway); see ASSETS_LICENSES.md for its restrictions. The location is the photographer's
  * statement; the lake is not named (unverified), and the hills are not called limestone:
@@ -317,7 +318,8 @@ export const perakLenggongAerial: Photograph = {
 };
 
 /**
- * K1: the Perak main plate, beside Beat 03, and the Perak epilogue memory. It shows Gua
+ * K1: the Perak main plate, beside Beat 03 (and the Perak epilogue memory until Phase
+ * 8C.2.6, whose short `memoryCaption` is kept with the record). It shows Gua
  * Kajang, not Gua Gunung Runtuh. Department of National Heritage Malaysia, "Gua Kajang, Gua
  * Ngaum, Gua Asar, Gua Teluk Kelawar": a cave in the Bukit Kepala Gajah limestone massif,
  * the site of Malaysia's first cave excavation (1917), with prehistoric burials; H. M. Goh

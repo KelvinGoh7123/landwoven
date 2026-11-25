@@ -232,7 +232,10 @@ describe('Perak’s landscape in the story', () => {
     for (const travel of [false, true]) {
       if (travel) document.documentElement.setAttribute('data-camera-travel', '');
       const { unmount } = render(<App />);
-      const figure = screen.getByRole('figure', { name: photo.caption });
+      // In the chapter (since Phase 8C.2.6 it is also the epilogue's Perak memory).
+      const figure = within(document.getElementById('perak')!).getByRole('figure', {
+        name: photo.caption,
+      });
       expect(figure).not.toHaveAttribute('aria-hidden');
       expect(figure).not.toHaveAttribute('hidden');
       expect(within(figure).getByRole('img', { name: photo.alt })).toBeInTheDocument();

@@ -269,6 +269,9 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
     },
     features: { intro: PERAK_DISCOVERY_INTRO, items: perakDiscoveries },
     exhibit: { photo: perakGuaKajang, after: 'perak-caves', layout: 'evidence' },
+    // Phase 8C.2.6: Perak is remembered by its valley from the air (Plate 02·1), whose
+    // winding causeway answers the gold thread; Gua Kajang stays in the chapter (02·2).
+    memoryPhoto: perakLenggongAerial,
     lede: [
       'In the Lenggong Valley, the Perak River runs between forested granite ranges and steep-walled limestone hills. Along it, open-air and cave sites hold traces of early people across an immense span of time.',
     ],
@@ -405,14 +408,16 @@ export const epilogue = {
 
 /**
  * A memory's plate number: E·1 to E·3 in story order. A photograph shown only here has
- * the same number as its own (photographs.ts); one shown again (Gua Kajang) keeps its
- * chapter number on its credit, beside this one.
+ * the same number as its own (photographs.ts); one shown again (the Lenggong aerial since
+ * Phase 8C.2.6, Gua Kajang before it) keeps its chapter number on its credit, beside this one.
  */
 export const memoryPlate = (index: number) => `E·${index + 1}`;
 
 /**
  * The photograph a chapter is remembered by in the epilogue: its own memory photograph,
- * else its opening plate's, else its exhibit's (Perak: Gua Kajang).
+ * else its opening plate's, else its exhibit's (Penang: Penang Street, its memory photograph;
+ * Perak: the Lenggong aerial, its memory photograph since Phase 8C.2.6; Kuala Lumpur: the
+ * 2010 house, its opening plate).
  */
 export const memoryPhotoOf = (content: ChapterContent): Photograph | undefined =>
   content.memoryPhoto ?? content.plate?.photo ?? content.exhibit?.photo;

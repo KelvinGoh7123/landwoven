@@ -13,7 +13,8 @@ import { expect, openStory, test } from './fixtures.ts';
  */
 const MEMORIES = [
   { id: 'photo-penang-street-junction', place: 'Penang', file: 'penang-street-junction' },
-  { id: 'photo-perak-gua-kajang', place: 'Perak', file: 'perak-gua-kajang' },
+  // Phase 8C.2.6: the Lenggong aerial (Plate 02·1); Gua Kajang until then.
+  { id: 'photo-perak-lenggong-aerial', place: 'Perak', file: 'perak-lenggong-aerial' },
   // Phase 8A: the 2010 house; the 2023 photograph is now in the Kuala Lumpur chapter.
   {
     id: 'photo-kuala-lumpur-kampung-baru',
@@ -24,7 +25,7 @@ const MEMORIES = [
 
 /** Every documentary photograph's files (chapter plates and epilogue memories). */
 const PHOTOS =
-  /(penang-shophouses|penang-street-junction|perak-gua-kajang|kuala-lumpur-kampung-baru|kuala-lumpur-skyline-2023)-\d+/;
+  /(penang-shophouses|penang-street-junction|perak-gua-kajang|perak-lenggong-aerial|kuala-lumpur-kampung-baru|kuala-lumpur-skyline-2023)-\d+/;
 
 async function setTextSize(page: Page, standard: number) {
   const cdp = await page.context().newCDPSession(page);
