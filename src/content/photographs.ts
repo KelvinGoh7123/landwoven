@@ -1,13 +1,16 @@
 /**
- * Documentary photographs (Phase 6): seven approved, licensed photographs (six openly
- * licensed since Phase 6, and since Phase 8C.2.3 one under the Pexels Licence), shown as
+ * Documentary photographs (Phase 6): eight approved, licensed photographs (six openly
+ * licensed since Phase 6, one under the Pexels Licence since Phase 8C.2.3 and, since
+ * Phase 8C.2.4B, Lim Jetty under CC BY-SA 4.0), shown as
  * plain HTML figures beside the 3D story (never on the WebGL canvas). Each one is cropped
  * and resized from its original; the records below and ASSETS_LICENSES.md carry the full
  * attribution, and every figure credits its photographer, source and licence visibly.
  *
  * The images are local, Vite-managed WebP files (src/assets/photos/), so their URLs follow
- * the /landwoven/ base path; a photograph may also offer AVIF (`avifSrcSet`, Phase 8C.2.3). Widths are listed in `srcSet`; `width` and `height` give the
- * intrinsic ratio of the crop so the page reserves the space before an image loads.
+ * the /landwoven/ base path; a photograph may also offer AVIF (`avifSrcSet`, Phase 8C.2.3)
+ * and a separately cropped export for narrow screens (`narrow`, Phase 8C.2.4B). Widths are
+ * listed in `srcSet`; `width` and `height` give the intrinsic ratio of the crop so the page
+ * reserves the space before an image loads.
  */
 import kualaLumpur480 from '../assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-480.webp';
 import kualaLumpur800 from '../assets/photos/kuala-lumpur/kuala-lumpur-kampung-baru-800.webp';
@@ -17,9 +20,35 @@ import klSkyline800 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-202
 import klSkyline1200 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-1200.webp';
 import fiveFootWay480 from '../assets/photos/penang/penang-five-foot-way-480.webp';
 import fiveFootWay800 from '../assets/photos/penang/penang-five-foot-way-800.webp';
+import limJetty480 from '../assets/photos/penang/penang-lim-jetty-480.webp';
+import limJetty800 from '../assets/photos/penang/penang-lim-jetty-800.webp';
+import limJetty1200 from '../assets/photos/penang/penang-lim-jetty-1200.webp';
+import limJetty480Avif from '../assets/photos/penang/penang-lim-jetty-480.avif';
+import limJetty800Avif from '../assets/photos/penang/penang-lim-jetty-800.avif';
+import limJetty1200Avif from '../assets/photos/penang/penang-lim-jetty-1200.avif';
+import limJettyNarrow480 from '../assets/photos/penang/penang-lim-jetty-narrow-480.webp';
+import limJettyNarrow800 from '../assets/photos/penang/penang-lim-jetty-narrow-800.webp';
+import limJettyNarrow1200 from '../assets/photos/penang/penang-lim-jetty-narrow-1200.webp';
+import limJettyNarrow480Avif from '../assets/photos/penang/penang-lim-jetty-narrow-480.avif';
+import limJettyNarrow800Avif from '../assets/photos/penang/penang-lim-jetty-narrow-800.avif';
+import limJettyNarrow1200Avif from '../assets/photos/penang/penang-lim-jetty-narrow-1200.avif';
 import shophouses480 from '../assets/photos/penang/penang-shophouses-480.webp';
 import shophouses800 from '../assets/photos/penang/penang-shophouses-800.webp';
 import shophouses1200 from '../assets/photos/penang/penang-shophouses-1200.webp';
+import shophouses1600 from '../assets/photos/penang/penang-shophouses-1600.webp';
+import shophouses2000 from '../assets/photos/penang/penang-shophouses-2000.webp';
+import shophouses480Avif from '../assets/photos/penang/penang-shophouses-480.avif';
+import shophouses800Avif from '../assets/photos/penang/penang-shophouses-800.avif';
+import shophouses1200Avif from '../assets/photos/penang/penang-shophouses-1200.avif';
+import shophouses1600Avif from '../assets/photos/penang/penang-shophouses-1600.avif';
+import shophouses2000Avif from '../assets/photos/penang/penang-shophouses-2000.avif';
+import shophouses2400Avif from '../assets/photos/penang/penang-shophouses-2400.avif';
+import shophousesNarrow480 from '../assets/photos/penang/penang-shophouses-narrow-480.webp';
+import shophousesNarrow800 from '../assets/photos/penang/penang-shophouses-narrow-800.webp';
+import shophousesNarrow1200 from '../assets/photos/penang/penang-shophouses-narrow-1200.webp';
+import shophousesNarrow480Avif from '../assets/photos/penang/penang-shophouses-narrow-480.avif';
+import shophousesNarrow800Avif from '../assets/photos/penang/penang-shophouses-narrow-800.avif';
+import shophousesNarrow1200Avif from '../assets/photos/penang/penang-shophouses-narrow-1200.avif';
 import streetJunction480 from '../assets/photos/penang/penang-street-junction-480.webp';
 import streetJunction800 from '../assets/photos/penang/penang-street-junction-800.webp';
 import streetJunction1200 from '../assets/photos/penang/penang-street-junction-1200.webp';
@@ -55,6 +84,12 @@ export interface Photograph {
    * WebP `srcSet` is the fallback. Only on photographs exported in both formats.
    */
   avifSrcSet?: string;
+  /**
+   * Phase 8C.2.4B: a separately cropped export of the same photograph for narrow screens
+   * (below 64rem), where the wide crop would be a thin strip: the browser loads only the
+   * crop its screen shows (PhotoSources.tsx), and the frame takes its ratio there.
+   */
+  narrow?: NarrowCrop;
   /** Intrinsic size of the fallback source; fixes the aspect ratio before load. */
   width: number;
   height: number;
@@ -100,21 +135,66 @@ export interface Photograph {
   adaptationLicence?: PhotoLicence;
 }
 
+/** A narrow-screen crop of a photograph (Photograph.narrow). */
+export interface NarrowCrop {
+  srcSet: string;
+  avifSrcSet?: string;
+  /** Its intrinsic size, which sets the frame's ratio on narrow screens. */
+  width: number;
+  height: number;
+}
+
 const srcSet = (sources: Readonly<Record<number, string>>) =>
   Object.entries(sources)
     .map(([width, url]) => `${url} ${width}w`)
     .join(', ');
 
-/** P1: the Penang main plate. */
+/**
+ * P1: the Penang cinematic documentary plate (Phase 8C.2.4B; until then a smaller plate
+ * after the chapter opening), before Beat 02 "Shop below, home above". The photographer's
+ * own description places it on Lebuh Armenian (Armenian Street); taken 15 January 2020.
+ * Two honest crops of the original, exported separately so a screen loads only the one it
+ * shows: on desktop the full width of the three shophouses, from the roof tiles to the
+ * ground-floor openings (it stops just above a parked car); on phones and tablets 4:3 on
+ * the two left-hand houses. Nothing is removed from the photograph.
+ */
 export const penangShophouses: Photograph = {
   id: 'photo-penang-shophouses',
   plate: '01·1',
-  src: shophouses800,
-  srcSet: srcSet({ 480: shophouses480, 800: shophouses800, 1200: shophouses1200 }),
-  width: 800,
-  height: 600,
-  alt: 'A row of two-storey shophouses with louvred timber shutters on the upper floor, lime-washed walls and a covered walkway behind square pillars at street level, under a strung line of red lanterns.',
-  caption: 'Shophouses in George Town, Penang.',
+  src: shophouses1600,
+  srcSet: srcSet({
+    480: shophouses480,
+    800: shophouses800,
+    1200: shophouses1200,
+    1600: shophouses1600,
+    2000: shophouses2000,
+  }),
+  avifSrcSet: srcSet({
+    480: shophouses480Avif,
+    800: shophouses800Avif,
+    1200: shophouses1200Avif,
+    1600: shophouses1600Avif,
+    2000: shophouses2000Avif,
+    2400: shophouses2400Avif,
+  }),
+  narrow: {
+    srcSet: srcSet({
+      480: shophousesNarrow480,
+      800: shophousesNarrow800,
+      1200: shophousesNarrow1200,
+    }),
+    avifSrcSet: srcSet({
+      480: shophousesNarrow480Avif,
+      800: shophousesNarrow800Avif,
+      1200: shophousesNarrow1200Avif,
+    }),
+    width: 1200,
+    height: 900,
+  },
+  width: 1600,
+  height: 757,
+  alt: 'Adjoining two-storey shophouses in bright morning sun: rows of louvred timber shutters and pierced green vents on the upper floors, lime-washed walls and arched openings at street level, and red lanterns strung across the façades.',
+  caption: 'Shophouses on Armenian Street, George Town, Penang, January 2020.',
   title: 'Penang.Shophouse (VI)',
   credit: 'Supanut Arunoprayote',
   sourceUrl: 'https://commons.wikimedia.org/wiki/File:Penang.Shophouse_(VI).jpg',
@@ -142,6 +222,45 @@ export const penangFiveFootWay: Photograph = {
   sourceName: 'Wikimedia Commons',
   licence: { name: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' },
   changes: 'Cropped and resized.',
+};
+
+/**
+ * N2 (Phase 8C.2.4B): the Penang secondary exhibit beside Beat 03 "The clan jetties". The
+ * source describes it as a drone photograph of Lim Jetty, taken in December 2023 (21
+ * December); the caption says no more than that. CC BY-SA 4.0 (ShareAlike): this adapted
+ * image is itself licensed under CC BY-SA 4.0; ShareAlike covers the adapted photograph
+ * only. Two honest crops: 21:9 on desktop, 3:2 on the jetty walkway on phones and tablets.
+ */
+export const penangLimJetty: Photograph = {
+  id: 'photo-penang-lim-jetty',
+  plate: '01·3',
+  src: limJetty800,
+  srcSet: srcSet({ 480: limJetty480, 800: limJetty800, 1200: limJetty1200 }),
+  avifSrcSet: srcSet({ 480: limJetty480Avif, 800: limJetty800Avif, 1200: limJetty1200Avif }),
+  narrow: {
+    srcSet: srcSet({ 480: limJettyNarrow480, 800: limJettyNarrow800, 1200: limJettyNarrow1200 }),
+    avifSrcSet: srcSet({
+      480: limJettyNarrow480Avif,
+      800: limJettyNarrow800Avif,
+      1200: limJettyNarrow1200Avif,
+    }),
+    width: 1200,
+    height: 800,
+  },
+  width: 1200,
+  height: 514,
+  alt: 'Seen from the air, timber houses with red and grey corrugated roofs stand on stilts over dark water along a plank walkway, with small boats moored beside them, and the buildings and towers of the city rise behind under a blue sky.',
+  caption: 'Lim Jetty, George Town, Penang, from the air, December 2023.',
+  title: 'Lim Jetty in George Town, Penang',
+  credit: 'HundenvonPenang',
+  sourceUrl: 'https://commons.wikimedia.org/wiki/File:Lim_Jetty_in_George_Town,_Penang.jpg',
+  sourceName: 'Wikimedia Commons',
+  licence: { name: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  changes: 'Cropped and resized.',
+  adaptationLicence: {
+    name: 'CC BY-SA 4.0',
+    url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  },
 };
 
 /**
@@ -290,6 +409,7 @@ export const kualaLumpurSkyline2023: Photograph = {
 export const photographs: readonly Photograph[] = [
   penangShophouses,
   penangFiveFootWay,
+  penangLimJetty,
   perakLenggongAerial,
   perakGuaKajang,
   kualaLumpurKampungBaru,

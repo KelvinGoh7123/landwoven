@@ -121,14 +121,14 @@ describe('colophon', () => {
     }
   });
 
-  it('credits all seven photographs once, with unique ids and where each is shown', () => {
+  it('credits all eight photographs once, with unique ids and where each is shown', () => {
     const credits = colophon.photography.credits;
-    expect(credits).toHaveLength(7);
+    expect(credits).toHaveLength(8);
     expect(credits.map(({ photo }) => photo.id).sort()).toEqual(
       photographs.map((photo) => photo.id).sort(),
     );
     const ids = credits.map(({ photo }) => creditId(photo));
-    expect(new Set(ids).size).toBe(7);
+    expect(new Set(ids).size).toBe(8);
     // Distinct from the figures' own ids (the photo id, and memory-<id> in the epilogue).
     for (const { photo, shown } of credits) {
       expect(creditId(photo)).not.toBe(photo.id);

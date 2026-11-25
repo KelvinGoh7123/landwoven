@@ -1,6 +1,6 @@
 /**
  * Phase 8C.2.4A.3: camera stations on measured layouts. Each test changes the real page
- * the way future editorial work could (an opening photograph moved after the passage,
+ * the way future editorial work could (a photograph moved before or after the passage,
  * screens of documentary content, opened discoveries, other fonts, 200% text, a resize),
  * lets the browser lay it out, measures it exactly as the Stage does (useScrollTracking:
  * section boxes, scroll padding, `.chapter-passage`, `.features` and the milestone
@@ -176,15 +176,15 @@ function expectJourney(m: Awaited<ReturnType<typeof measure>>, label: string) {
 /** Editorial changes, applied in the page (temporary content only). */
 const CHANGES: Record<string, string> = {
   original: '',
-  // Penang's opening photograph moved after the passage (photography Direction A).
-  'opening photograph after the passage': `
-    const plate = document.querySelector('#penang .plate--opening');
-    document.getElementById('penang-passage').after(plate);`,
-  // Moved after the discoveries, with two more screens there (as Direction B).
-  'opening photograph after the discoveries, and two more screens': `
-    const plate = document.querySelector('#penang .plate--opening');
-    const features = document.querySelector('#penang .features');
-    features.after(plate);
+  // Phase 8C.2.4B: Penang's cinematic photograph (before Beat 02 since then) moved back
+  // before the passage, where the smaller opening photograph was until then.
+  'cinematic photograph before the passage': `
+    const plate = document.getElementById('photo-penang-shophouses');
+    document.getElementById('penang-passage').before(plate);`,
+  // Moved straight after the passage, with two more screens after it.
+  'cinematic photograph after the passage, and two more screens': `
+    const plate = document.getElementById('photo-penang-shophouses');
+    document.getElementById('penang-passage').after(plate);
     plate.after(Object.assign(document.createElement('div'), { style: 'block-size: 200svh' }));`,
   // About one and two screens of documentary content after every chapter's passage.
   'two more screens after each passage': `
@@ -252,7 +252,7 @@ test.describe('camera stations on measured layouts (Phase 8C.2.4A.3)', () => {
 
   test('a resize during a chapter re-measures to a valid journey', async ({ page }) => {
     await page.setViewportSize(VIEWPORTS[0]!);
-    await open(page, CHANGES['opening photograph after the passage']);
+    await open(page, CHANGES['cinematic photograph after the passage, and two more screens']);
     for (const viewport of [VIEWPORTS[2]!, VIEWPORTS[4]!, VIEWPORTS[1]!]) {
       await page.setViewportSize(viewport);
       await settle(page);
@@ -277,7 +277,11 @@ test('the kerb station renders the same frame forwards and backwards with the ph
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, CHANGES['opening photograph after the passage']);
+  await open(page, CHANGES['cinematic photograph after the passage, and two more screens']);
+  // Moved there, the cinematic plate overlaps the canvas at the kerb line, and its
+  // scroll-driven gold strand would be in the screenshot; hidden (it keeps its space, so
+  // the layout is unchanged), so only the camera's frame is compared.
+  await page.addStyleTag({ content: '#photo-penang-shophouses { visibility: hidden }' });
   const at = async (from: number) => {
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), from);
     await settle(page);

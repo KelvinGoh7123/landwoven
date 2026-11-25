@@ -15,6 +15,8 @@ import {
   kualaLumpurKampungBaru,
   kualaLumpurSkyline2023,
   penangFiveFootWay,
+  penangLimJetty,
+  penangShophouses,
   penangStreetJunction,
   perakGuaKajang,
   perakLenggongAerial,
@@ -41,8 +43,8 @@ const EPILOGUE_ONLY = [penangStreetJunction];
 
 describe('photograph records', () => {
   it('are complete for every photograph', () => {
-    expect(photographs).toHaveLength(7);
-    expect(new Set(photographs.map((photo) => photo.id)).size).toBe(7);
+    expect(photographs).toHaveLength(8);
+    expect(new Set(photographs.map((photo) => photo.id)).size).toBe(8);
     for (const photo of photographs) {
       for (const field of ['alt', 'caption', 'title', 'credit', 'sourceName', 'changes'] as const) {
         expect(photo[field].trim(), `${photo.id}.${field}`).not.toBe('');
@@ -75,7 +77,12 @@ describe('photograph records', () => {
   it('records the ShareAlike licence of each adapted ShareAlike photograph', () => {
     expect(kualaLumpurKampungBaru.licence.name).toBe('CC BY-SA 4.0');
     expect(penangStreetJunction.licence.name).toBe('CC BY-SA 2.0');
-    const shareAlike = [kualaLumpurKampungBaru, penangStreetJunction];
+    // Phase 8C.2.4B: Lim Jetty; ShareAlike covers the adapted photograph only.
+    expect(penangLimJetty.licence).toEqual({
+      name: 'CC BY-SA 4.0',
+      url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    });
+    const shareAlike = [kualaLumpurKampungBaru, penangStreetJunction, penangLimJetty];
     for (const photo of shareAlike) {
       expect(photo.adaptationLicence).toEqual(photo.licence);
     }
@@ -240,18 +247,32 @@ describe('plates in the story', () => {
     const perak = document.getElementById('perak')!;
     const kl = document.getElementById('kuala-lumpur')!;
 
-    // Penang and Kuala Lumpur: right after the chapter opening, before the features.
-    for (const [section, id] of [
-      [penang, 'photo-penang-shophouses'],
-      [kl, 'photo-kuala-lumpur-kampung-baru'],
-    ] as const) {
-      const plate = section.querySelector(`#${id}`)!;
-      expect(plate.previousElementSibling).toHaveClass('chapter-section__opening');
-      // Phases 7B and 7C: each chapter's text-free camera passage sits between its plate
-      // and features.
-      expect(plate.nextElementSibling).toHaveClass('chapter-passage');
-      expect(plate.nextElementSibling?.nextElementSibling).toHaveClass('features');
-    }
+    // Kuala Lumpur: right after the chapter opening, before the features. Phases 7B and
+    // 7C: the text-free camera passage sits between its plate and features.
+    const klPlate = kl.querySelector('#photo-kuala-lumpur-kampung-baru')!;
+    expect(klPlate.previousElementSibling).toHaveClass('chapter-section__opening');
+    expect(klPlate.nextElementSibling).toHaveClass('chapter-passage');
+    expect(klPlate.nextElementSibling?.nextElementSibling).toHaveClass('features');
+
+    // Phase 8C.2.4B (Direction B): Penang has no plate after its opening any more; the
+    // passage follows the opening, and the shophouse photograph is the cinematic plate
+    // between "Arrival by sea" and "Shop below, home above", once.
+    const passage = document.getElementById('penang-passage')!;
+    expect(passage.previousElementSibling).toHaveClass('chapter-section__opening');
+    expect(passage.nextElementSibling).toHaveClass('features');
+    const shophouses = penang.querySelector('#photo-penang-shophouses')!;
+    expect(shophouses).toHaveClass('cine-plate', 'cine-plate--full');
+    expect(shophouses.previousElementSibling).toBe(
+      within(penang).getByRole('article', { name: 'Arrival by sea' }),
+    );
+    expect(shophouses.nextElementSibling).toBe(
+      within(penang).getByRole('article', { name: 'Shop below, home above' }),
+    );
+    // Lim Jetty, the quieter secondary exhibit, straight after the beat about the jetties.
+    const jetties = within(penang).getByRole('article', { name: 'The clan jetties' });
+    expect(jetties.nextElementSibling).toHaveAttribute('id', 'photo-penang-lim-jetty');
+    expect(jetties.nextElementSibling).toHaveClass('plate', 'plate--exhibit', 'plate--secondary');
+    expect(jetties.nextElementSibling).not.toHaveClass('cine-plate');
 
     // Phase 8A: each chapter's exhibit directly after the beat it follows, inside the
     // beats grid, which takes the exhibit's composition.
@@ -299,6 +320,7 @@ describe('plates in the story', () => {
     expect(shown).toEqual([
       ['photo-penang-shophouses', 'Plate 01·1'],
       ['photo-penang-five-foot-way', 'Plate 01·2'],
+      ['photo-penang-lim-jetty', 'Plate 01·3'],
       ['photo-perak-lenggong-aerial', 'Plate 02·1'],
       ['photo-perak-gua-kajang', 'Plate 02·2'],
       ['photo-kuala-lumpur-kampung-baru', 'Plate 03·1'],
@@ -328,10 +350,25 @@ describe('plates in the story', () => {
   });
 
   it('keeps the plate content in step with the chapter config', () => {
-    // The opening plates are unchanged; Perak has none (its photograph is its exhibit).
-    expect(chapterContent.penang.plate?.photo.id).toBe('photo-penang-shophouses');
+    // Kuala Lumpur keeps its opening plate; Perak has none (its photograph is its
+    // exhibit), and since Phase 8C.2.4B neither has Penang: its shophouse photograph is
+    // the cinematic plate before the beat about shophouses, and Lim Jetty follows the
+    // beat about the clan jetties.
     expect(chapterContent['kuala-lumpur'].plate?.photo).toBe(kualaLumpurKampungBaru);
     expect(chapterContent.perak.plate).toBeUndefined();
+    expect(chapterContent.penang.plate).toBeUndefined();
+    const reveal = chapterContent.penang.reveal!;
+    expect(reveal.photo).toBe(penangShophouses);
+    expect(chapterContent.penang.beats.find((beat) => beat.id === reveal.before)?.heading).toBe(
+      'Shop below, home above',
+    );
+    const secondary = chapterContent.penang.secondaryExhibit!;
+    expect(secondary.photo).toBe(penangLimJetty);
+    expect(chapterContent.penang.beats.find((beat) => beat.id === secondary.after)?.heading).toBe(
+      'The clan jetties',
+    );
+    expect(chapterContent.perak.secondaryExhibit).toBeUndefined();
+    expect(chapterContent['kuala-lumpur'].secondaryExhibit).toBeUndefined();
     // Phase 8A: the exhibits, each after the beat it belongs with.
     const exhibits = [
       ['penang', penangFiveFootWay, 'Shop below, home above'],
@@ -355,14 +392,16 @@ describe('plates in the story', () => {
 });
 
 describe('Phase 8A labels', () => {
-  it('names each exhibit (and Perak’s landscape) a documentary photograph, and only those', () => {
+  it('names each exhibit and cinematic plate a documentary photograph, and only those', () => {
     render(<App />);
     const labelled = [...document.querySelectorAll('.plate__kind')].map((label) => [
       label.closest('figure')!.id,
       label.textContent,
     ]);
     expect(labelled).toEqual([
+      ['photo-penang-shophouses', '· Documentary photograph'],
       ['photo-penang-five-foot-way', '· Documentary photograph'],
+      ['photo-penang-lim-jetty', '· Documentary photograph'],
       ['photo-perak-lenggong-aerial', '· Documentary photograph'],
       ['photo-perak-gua-kajang', '· Documentary photograph'],
       ['photo-kuala-lumpur-skyline-2023', '· Documentary photograph'],

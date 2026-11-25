@@ -279,8 +279,8 @@ test('Sources and image credits: footer link, focus, header offset, history and 
   await openStory(page, '#epilogue');
   const colophon = page.getByRole('region', { name: 'Sources and Image Credits' });
   await expect(colophon).toHaveAttribute('id', 'colophon');
-  // Seven photo credits, and every colophon link opens a new tab and says so.
-  await expect(colophon.locator('li[id^="credit-"]')).toHaveCount(7);
+  // Eight photo credits, and every colophon link opens a new tab and says so.
+  await expect(colophon.locator('li[id^="credit-"]')).toHaveCount(8);
   for (const link of await colophon.getByRole('link').all()) {
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAccessibleName(/\(opens in a new tab\)$/);

@@ -15,6 +15,7 @@ import {
   kualaLumpurKampungBaru,
   kualaLumpurSkyline2023,
   penangFiveFootWay,
+  penangLimJetty,
   penangShophouses,
   penangStreetJunction,
   perakGuaKajang,
@@ -76,7 +77,7 @@ export interface PlateFraming {
  * where the interpretive 3D scene hands over to a real photograph of the place: a large
  * photograph on an opaque ground, led in by a gold strand. It stands just before the beat
  * it names, after any landscape reveal there, across the full width of the beats.
- * - `full`: near-full width (Perak's landscape);
+ * - `full`: near-full width (Perak's landscape, Penang's shophouses);
  * - `framed`: a framed window within the column (for later chapters).
  * `wide` frames it from 64rem, `narrow` below.
  */
@@ -85,6 +86,12 @@ export interface DocumentaryReveal {
   before: string;
   composition: 'full' | 'framed';
   framing: { wide: PlateFraming; narrow: PlateFraming };
+}
+
+/** A chapter's second documentary exhibit (ChapterContent.secondaryExhibit). */
+export interface SecondaryExhibit {
+  photo: Photograph;
+  after: string;
 }
 
 export interface ChapterContent {
@@ -101,6 +108,12 @@ export interface ChapterContent {
   exhibit?: ChapterExhibit;
   /** Optional cinematic documentary moment among the beats (Phase 8C.2.3). */
   reveal?: DocumentaryReveal;
+  /**
+   * Phase 8C.2.4B: an optional second, smaller documentary exhibit, right after the beat it
+   * documents (`after`). Quieter than the exhibit and the cinematic moment: a framed plate
+   * beside its beat on desktop, after it on phones.
+   */
+  secondaryExhibit?: SecondaryExhibit;
   /**
    * Optional photograph for this place in the epilogue, so it is remembered through a
    * different image from the one the chapter shows last; without one the epilogue reuses
@@ -155,15 +168,32 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
   penang: {
     passage: true,
     features: { intro: HERITAGE_INTRO, items: penangFeatures },
-    plate: { photo: penangShophouses },
+    // Phase 8C.2.4B (Direction B): the real street after the interpretive one. The
+    // shophouse photograph, until then a smaller plate after the opening, is the chapter's
+    // cinematic moment, after "Arrival by sea" and before the beat about shophouses.
+    // Wide: its own export, the full width from the roof tiles to the ground-floor
+    // openings (at most 68% of the screen's height, so at 1440 x 900 a few rows of tiles
+    // go); narrow: its own 4:3 export of the two left-hand houses.
+    reveal: {
+      photo: penangShophouses,
+      before: 'penang-shophouse-row',
+      composition: 'full',
+      framing: {
+        wide: { aspect: '2400 / 1136', position: '50% 40%' },
+        narrow: { aspect: '4 / 3', position: '50% 50%' },
+      },
+    },
     // Phase 8A: the five-foot way photograph, surfaced from its discovery panel, beside
-    // the beats after Camera B's walk along the stylised one.
+    // the beats after Camera B's walk along the stylised one (since Phase 8C.2.4B beside
+    // Beat 02, the beat about shophouses, which it follows).
     exhibit: {
       photo: penangFiveFootWay,
       after: 'penang-shophouse-row',
       layout: 'portrait',
       details: PENANG_FIVE_FOOT_WAY_DETAILS,
     },
+    // Phase 8C.2.4B: a real clan jetty beside the beat about them.
+    secondaryExhibit: { photo: penangLimJetty, after: 'penang-jetties' },
     memoryPhoto: penangStreetJunction,
     lede: [
       'George Town grew as a trading port on the Strait of Malacca, drawing traders from Sumatra, the Malay Peninsula, India and China. Its shophouse streets, clan jetties and lime-washed façades hold the memory of the many communities who settled here.',

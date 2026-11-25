@@ -1,5 +1,5 @@
 /**
- * The colophon (Phase 6): its headings, the cultural source links, the seven photo credits
+ * The colophon (Phase 6): its headings, the cultural source links, the eight photo credits
  * with their source and licence links and ShareAlike notices, and unique ids on the page.
  */
 import { render, screen, within } from '@testing-library/react';
@@ -109,6 +109,7 @@ describe('Colophon', () => {
     expect(plates).toEqual([
       'Plate 01·1',
       'Plate 01·2',
+      'Plate 01·3',
       'Plate 02·1',
       'Plates 02·2 and E·2',
       'Plates 03·1 and E·3',
@@ -120,12 +121,12 @@ describe('Colophon', () => {
     }
   });
 
-  it('records the ShareAlike notices for the two ShareAlike photographs', () => {
+  it('records the ShareAlike notices for the three ShareAlike photographs', () => {
     render(<Colophon />);
     const notices = colophon.photography.credits.filter(({ photo }) =>
       photo.licence.name.startsWith('CC BY-SA'),
     );
-    expect(notices).toHaveLength(2);
+    expect(notices).toHaveLength(3);
     for (const { photo } of notices) {
       expect(document.getElementById(creditId(photo))).toHaveTextContent(
         `This adapted image is licensed under ${photo.licence.name}`,

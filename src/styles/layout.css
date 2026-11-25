@@ -1392,35 +1392,54 @@
     }
   }
 
+  /*
+   * A photograph with its own narrow crop (Phase 8C.2.4B, PhotoSources.tsx: NARROW_MEDIA)
+   * takes that crop's ratio on narrow portrait screens. !important: the wide ratio is set
+   * on the element. A short landscape screen keeps the wide crop and ratio.
+   */
+  @media (width < 64rem) and (orientation: portrait) {
+    .plate__frame--narrow-crop {
+      aspect-ratio: var(--plate-aspect-narrow) !important;
+    }
+  }
+
   @media (width >= 64rem) {
     /*
-     * Portrait (Penang): the beats in one column, at a closer rhythm, and the tall
-     * photograph beside all of them, on the right where the street was. It is kept
-     * within the viewport's height, so the whole photograph can be seen at once.
+     * Portrait (Penang; Phase 8C.2.4B, Direction B): rows in reading order. "Arrival by
+     * sea"; the cinematic shophouse photograph across the width (.cine-plate); "Shop
+     * below, home above" beside the tall five-foot-way photograph, on the right where the
+     * street was; "The clan jetties" beside Lim Jetty (.plate--secondary); "A living
+     * heritage". Every item follows its neighbour in the markup, so placement is plain
+     * auto-flow and the reading and focus order are the markup's.
      *
-     * A last, flexible row takes any height the exhibit has beyond the beats (its "Look
-     * closer" list, when open), so the beats never move when it opens: spread over their
-     * rows, that height would shift them, and the browser's scroll anchoring would then
-     * scroll the page. The beats are spaced by margins, so the empty row adds no gap.
+     * The beat beside the five-foot way sits at the top of its row, level with the
+     * photograph's label, and its row is as tall as the exhibit: opening "Look closer"
+     * lengthens only that row, below the beat, so nothing above the button moves and the
+     * browser's scroll anchoring keeps the reader's place. (Until Phase 8C.2.4B the beats
+     * stood in one column beside the photograph, which spanned all their rows.)
      */
-    .chapter-section__beats--portrait {
-      grid-template-rows: repeat(var(--beat-count), auto) 1fr;
-      row-gap: 0;
-    }
-
     .chapter-section__beats--portrait > .beat {
       grid-column: 1 / span 5;
     }
 
-    .chapter-section__beats--portrait > .beat:not(:nth-last-child(1 of .beat)) {
-      margin-block-end: var(--space-9);
-    }
-
     .chapter-section__beats--portrait > .plate--portrait {
       grid-column: 7 / -1;
-      grid-row: 1 / -1;
       justify-self: end;
       inline-size: min(100%, 32rem, calc(68svh * 0.8 + 2 * var(--plate-mat)));
+    }
+
+    /*
+     * Lim Jetty (Phase 8C.2.4B): a quieter, framed panorama in the right eight columns,
+     * level with the beat about the clan jetties in the left four, so the two read as one
+     * line; a plate like the other exhibits, without the cinematic band or strand.
+     */
+    .chapter-section__beats--portrait > .beat:has(+ .plate--secondary) {
+      grid-column: 1 / span 4;
+      align-self: center;
+    }
+
+    .chapter-section__beats--portrait > .plate--secondary {
+      grid-column: 5 / -1;
     }
 
     /*
@@ -1738,6 +1757,22 @@
 
     .cine-plate__caption .plate__credit {
       margin-block-start: 0;
+    }
+  }
+
+  /*
+   * A cinematic photograph with its own narrow crop (Phase 8C.2.4B, Penang's shophouses):
+   * on a short landscape screen below 64rem the browser loads the wide crop
+   * (PhotoSources.tsx), so the frame takes the wide ratio and focal point, and the
+   * photograph stays about a screen high instead of the narrow crop's one and a half.
+   */
+  @media (width < 64rem) and (orientation: landscape) {
+    .cine-plate--narrow-crop .cine-plate__frame {
+      aspect-ratio: var(--cine-ratio-wide);
+    }
+
+    .cine-plate--narrow-crop .cine-plate__image {
+      object-position: var(--cine-position-wide);
     }
   }
 

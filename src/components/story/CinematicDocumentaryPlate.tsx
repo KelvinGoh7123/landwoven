@@ -4,6 +4,7 @@ import type { Photograph } from '../../content/photographs.ts';
 import type { DocumentaryReveal } from '../../content/story.ts';
 import { focusTarget, hrefFor } from '../../lib/hashNavigation.ts';
 import { PlateCredit } from './DocumentaryPlate.tsx';
+import { PhotoSources } from './PhotoSources.tsx';
 import { CINEMATIC_SIZES } from './photoSizes.ts';
 import { useNearViewport } from './useNearViewport.ts';
 
@@ -22,8 +23,9 @@ import { useNearViewport } from './useNearViewport.ts';
  *   Both follow the reader's scroll (CSS scroll-driven animations), so they reverse with
  *   it. The strand is decorative (aria-hidden).
  * - The photograph: AVIF where supported, else WebP, at the widths the frame needs
- *   (`sizes`). The frame is art-directed (`framing`: aspect and focal point, wide and
- *   narrow), cropped by CSS from the one export, and reserves its space before the image
+ *   (`sizes`), and its own narrow crop on narrow screens when it has one (PhotoSources.tsx,
+ *   Phase 8C.2.4B). The frame is art-directed (`framing`: aspect and focal point, wide and
+ *   narrow), cropped by CSS from the export it shows, and reserves its space before the image
  *   arrives, so nothing moves. The image is created only near the viewport
  *   (useNearViewport.ts), so nothing is requested earlier.
  * - The label: the plate number (linked to its credit in Sources and Image Credits) and
@@ -73,7 +75,15 @@ export function CinematicDocumentaryPlate({
   return (
     <figure
       id={photo.id}
-      className={['cine-plate', `cine-plate--${composition}`, className].filter(Boolean).join(' ')}
+      className={[
+        'cine-plate',
+        `cine-plate--${composition}`,
+        // Its own narrow crop (Phase 8C.2.4B): the wide one on short landscape screens.
+        photo.narrow ? 'cine-plate--narrow-crop' : null,
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       aria-labelledby={`${photo.id}-caption`}
       style={style}
     >
@@ -104,9 +114,7 @@ export function CinematicDocumentaryPlate({
         <div className="cine-plate__image-wrap">
           {near ? (
             <picture>
-              {photo.avifSrcSet ? (
-                <source type="image/avif" srcSet={photo.avifSrcSet} sizes={sizes} />
-              ) : null}
+              <PhotoSources photo={photo} sizes={sizes} />
               <img
                 className="cine-plate__image"
                 src={photo.src}

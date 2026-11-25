@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { creditId } from '../../content/colophon.ts';
 import type { Photograph } from '../../content/photographs.ts';
 import type { PhotoDetail } from '../../content/story.ts';
 import { focusTarget, hrefFor } from '../../lib/hashNavigation.ts';
 import { ExternalLink } from '../ui/ExternalLink.tsx';
+import { hasSources, PhotoSources } from './PhotoSources.tsx';
 import { PLATE_SIZES } from './photoSizes.ts';
 import { useNearViewport } from './useNearViewport.ts';
 
@@ -33,6 +34,9 @@ import { useNearViewport } from './useNearViewport.ts';
  * - Phase 8A: `kind` names what the photograph is beside its number ("Documentary
  *   photograph"), where the chapter sets it against the interpretive 3D scene, and
  *   `details` adds the optional "Look closer" (PhotoDetails, below).
+ * - Phase 8C.2.4B: a photograph with AVIF or a narrow crop (Penang's Lim Jetty) is shown
+ *   in a <picture> (PhotoSources.tsx), and its frame takes the narrow crop's ratio below
+ *   64rem; every other plate keeps its single WebP image.
  */
 export function DocumentaryPlate({
   photo,
@@ -72,6 +76,19 @@ export function DocumentaryPlate({
   const near = useNearViewport(frame);
   const credit = creditId(photo);
   const [inspecting, setInspecting] = useState(false);
+  const image = (
+    <img
+      className="plate__image"
+      src={photo.src}
+      srcSet={photo.srcSet}
+      sizes={sizes}
+      width={photo.width}
+      height={photo.height}
+      alt={photo.alt}
+      loading="lazy"
+      decoding="async"
+    />
+  );
 
   const plateNumber = (
     <p className="plate__head">
@@ -99,21 +116,27 @@ export function DocumentaryPlate({
       {numberIn === 'head' ? plateNumber : null}
       <div
         ref={frame}
-        className="plate__frame"
-        style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
+        className={photo.narrow ? 'plate__frame plate__frame--narrow-crop' : 'plate__frame'}
+        style={
+          {
+            aspectRatio: `${photo.width} / ${photo.height}`,
+            // Its narrow crop's ratio, which layout.css applies below 64rem (Phase 8C.2.4B).
+            ...(photo.narrow
+              ? { '--plate-aspect-narrow': `${photo.narrow.width} / ${photo.narrow.height}` }
+              : {}),
+          } as CSSProperties
+        }
       >
         {near ? (
-          <img
-            className="plate__image"
-            src={photo.src}
-            srcSet={photo.srcSet}
-            sizes={sizes}
-            width={photo.width}
-            height={photo.height}
-            alt={photo.alt}
-            loading="lazy"
-            decoding="async"
-          />
+          hasSources(photo) ? (
+            // AVIF and a narrow crop where the photograph has them (PhotoSources.tsx).
+            <picture>
+              <PhotoSources photo={photo} sizes={sizes} />
+              {image}
+            </picture>
+          ) : (
+            image
+          )
         ) : null}
         {details && inspecting ? (
           // The markers repeat the numbers of the list below, which carries their meaning.

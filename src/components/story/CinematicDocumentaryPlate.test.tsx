@@ -9,11 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App.tsx';
 import { creditId } from '../../content/colophon.ts';
-import {
-  perakGuaKajang,
-  perakLenggongAerial,
-  penangShophouses,
-} from '../../content/photographs.ts';
+import { perakGuaKajang, perakLenggongAerial } from '../../content/photographs.ts';
 import { chapterContent } from '../../content/story.ts';
 import { CinematicDocumentaryPlate } from './CinematicDocumentaryPlate.tsx';
 import { DOCUMENTARY_KIND } from './ChapterSection.tsx';
@@ -92,13 +88,13 @@ describe('CinematicDocumentaryPlate', () => {
   it('offers WebP alone for a photograph without AVIF, and takes the framed sizes', () => {
     const { container } = render(
       <CinematicDocumentaryPlate
-        photo={penangShophouses}
+        photo={perakGuaKajang}
         kind="Documentary photograph"
         composition="framed"
       />,
     );
     expect(container.querySelector('source')).toBeNull();
-    expect(screen.getByRole('img', { name: penangShophouses.alt })).toHaveAttribute(
+    expect(screen.getByRole('img', { name: perakGuaKajang.alt })).toHaveAttribute(
       'sizes',
       CINEMATIC_SIZES.framed,
     );
@@ -219,10 +215,13 @@ describe('Perak’s landscape in the story', () => {
       'Beneath the limestone',
       'photo-perak-gua-kajang',
     ]);
-    // Once, and only in Perak.
-    expect(document.querySelectorAll('.cine-plate')).toHaveLength(1);
-    expect(perak.querySelector('.cine-plate')).toBe(document.querySelector('.cine-plate'));
-    expect(chapterContent.penang.reveal).toBeUndefined();
+    // Once in Perak; since Phase 8C.2.4B Penang has its own (the shophouses), and Kuala
+    // Lumpur none.
+    expect(perak.querySelectorAll('.cine-plate')).toHaveLength(1);
+    expect([...document.querySelectorAll('.cine-plate')].map((plate) => plate.id)).toEqual([
+      'photo-penang-shophouses',
+      'photo-perak-lenggong-aerial',
+    ]);
     expect(chapterContent['kuala-lumpur'].reveal).toBeUndefined();
   });
 

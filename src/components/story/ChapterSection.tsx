@@ -1,5 +1,5 @@
 import type { ChapterMeta } from '../../content/volume01.ts';
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment } from 'react';
 import { PROVISIONAL_NOTE, type ChapterContent } from '../../content/story.ts';
 import { Beat } from './Beat.tsx';
 import { ChapterTitle } from './ChapterTitle.tsx';
@@ -69,8 +69,6 @@ export function ChapterSection({
             ? `chapter-section__beats chapter-section__beats--${exhibit.layout}`
             : 'chapter-section__beats'
         }
-        // The portrait exhibit spans the rows of all the beats beside it.
-        style={{ '--beat-count': content.beats.length } as CSSProperties}
       >
         {content.beats.map((beat) => (
           <Fragment key={beat.id}>
@@ -100,6 +98,15 @@ export function ChapterSection({
                 kind={DOCUMENTARY_KIND}
                 details={exhibit.details}
                 className={`plate--exhibit plate--${exhibit.layout}`}
+              />
+            ) : null}
+            {content.secondaryExhibit?.after === beat.id ? (
+              // A second, quieter exhibit beside the beat it documents (Phase 8C.2.4B).
+              <DocumentaryPlate
+                photo={content.secondaryExhibit.photo}
+                sizes={EXHIBIT_SIZES.secondary}
+                kind={DOCUMENTARY_KIND}
+                className="plate--exhibit plate--secondary"
               />
             ) : null}
           </Fragment>
