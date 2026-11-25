@@ -557,7 +557,7 @@ Direction A, "Refined Miniatures", with selected elements of B, "Cinematic Diora
 - **Kuala Lumpur** (`KL_CITY`, `cameraPath.ts`):
   - Desktop arrival: a lower, city-facing camera (distance 7, pitch 0.24, yaw 0.3) looking slightly upwards (target 0.7 above its orbit point), so the kampung is in the foreground and the tower crowns stay in frame. The departure waypoint keeps the turn towards the epilogue under the §9.2 limit. Portrait compositions are unchanged.
   - The village sits further left, away from the chapter rail.
-  - Twelve generic towers composed by height (3.4–5.8 units), setbacks (the tallest steps in three times), crowns (flat, stepped, slanted, fin) and façades (curtain, banded, ribbed), grounded by podiums on every tier and a fading paved ground. A restrained scatter of warm lit windows (about 11% of tower panes, 45% of house windows), fixed by position and thinned by haze; never whole lit floors.
+  - _Superseded by Phase 8C.3B (§9.13):_ Twelve generic towers composed by height (3.4–5.8 units), setbacks (the tallest steps in three times), crowns (flat, stepped, slanted, fin) and façades (curtain, banded, ribbed), grounded by podiums on every tier and a fading paved ground. A restrained scatter of warm lit windows (about 11% of tower panes, 45% of house windows), fixed by position and thinned by haze; never whole lit floors.
   - Kampung houses: wider eaves, taller roofs, ridge caps and steps on every tier; fascia boards and veranda posts on standard and high.
   - A river between the kampung and the towers, its banks fading into the ground (never a floating strip), with concrete embankments on standard and high.
   - Five restrained coconut palms among the houses, taller than the roofs.
@@ -694,6 +694,25 @@ How a chapter's camera stations stay attached to its story when the editorial co
 - **Rule for future content:** editorial changes in a chapter with a camera passage must keep the passage after the chapter's arrival. `src/engine/stationOrder.test.ts` and `e2e/camera-stations.spec.ts` guard the presence, order, spacing and authored poses of the stations. A layout whose landmarks are invalid or unordered still falls back to section progress.
 - **Rejected:** D2 (arrival and exit anchors without the passage share; it still dropped stations in 5 of 32 measured layouts).
 - **Accepted limitations:** the items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.2.4A), including faster Perak desktop and Kuala Lumpur portrait movements and verification limited to the tested configurations.
+
+### 9.13 Kuala Lumpur skyline architecture (approved, Phase 8C.3B)
+
+Direction B, the cinematic architectural miniature, from the 8C.3A exploration. It supersedes the twelve-tower description in §9.4, kept as the historical record. Values live in `src/content/kualaLumpur.ts` (`KL_CITY.towers`, `midrise`, `distant`, `skyline`, `surface.floor`) and `src/scenes/kuala-lumpur/city.ts`.
+
+- **Six building families**, hand-placed and deterministic, in one merged procedural geometry with two draw calls (depth pre-pass and colour), the existing city material and no textures:
+  1. **The generic tapering pair** (`pair`): two independently designed versions on a faceted round plan with tiered setbacks and slab bands; one with a tapered top tier, a crown cone and a mast, the other with a glazed lantern, a cap and a mast. They are the tallest buildings and the focal point.
+  2. **Stepped towers** (`stepped`: chamfered plans, setbacks, a lantern, corner fins on high) and **tapered towers** (`tapered`: narrowing shafts with an open crown frame or a sloping cap).
+  3. **Slender glass towers** (`glass`): recessed long faces, a sheared top and a blade fin.
+  4. **Residential slabs** (`residential`): a podium, balcony bands at the floor rhythm, roof plant and a water tank.
+  5. **Six mid-rise buildings** (`midrise`) on the far riverbank, the transition between the kampung and the towers.
+  6. **Eight distant building masses** (`distant`) deep in the haze.
+- **Scale and façade:** tower floor spacing 0.20 (0.36 before), so the towers read at their intended scale against the kampung; the lit-pane share is unchanged, so more, smaller windows are lit; fine lines fade with distance before they alias.
+- **Interpretive, not a replica:** the pair is a generic tapering pair, not the Petronas Twin Towers. It does not reproduce their star-shaped plan, skybridge or pinnacle rings, and carries no names or branding. The current cone and mast are approved; no further landmark-specific detailing is authorised.
+- **Height:** no building above 6.38 (the former tallest crown); the tallest point is 6.30 on every tier.
+- **Gold thread:** every building stays clear of the thread's path; tower #6 was moved to keep its gap at 0.83.
+- **Quality tiers:** every family keeps its silhouette on low; standard adds chamfers, recesses, twelve-sided plans, bands, frames, fins, balconies on every fourth floor and roof plant; high adds corner fins, ring beams and balconies on every second floor. City geometry stays within the 6k / 10k / 14k triangle maximums (`PROJECT_PLAN.md` §5.1).
+- **Unchanged:** the camera journey and stations, the houses and vegetation, the atmosphere and nightfall, the lighting, and the dark horizon band (assigned to 8C.3D).
+- **Accepted limitations:** the items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.3B), including simple tower shafts, stepped and tapered towers hard to tell apart on narrow phones, a barely visible distant layer and the raised low and standard maximum height.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
