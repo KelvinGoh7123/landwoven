@@ -215,14 +215,15 @@ describe('Perak’s landscape in the story', () => {
       'Beneath the limestone',
       'photo-perak-gua-kajang',
     ]);
-    // Once in Perak; since Phase 8C.2.4B Penang has its own (the shophouses), and Kuala
-    // Lumpur none.
+    // Once in Perak; since Phase 8C.2.4B Penang has its own (the shophouses), and since
+    // Phase 8C.2.5 Kuala Lumpur (the village and the towers, framed).
     expect(perak.querySelectorAll('.cine-plate')).toHaveLength(1);
     expect([...document.querySelectorAll('.cine-plate')].map((plate) => plate.id)).toEqual([
       'photo-penang-shophouses',
       'photo-perak-lenggong-aerial',
+      'photo-kuala-lumpur-skyline-2023',
     ]);
-    expect(chapterContent['kuala-lumpur'].reveal).toBeUndefined();
+    expect(chapterContent['kuala-lumpur'].reveal?.composition).toBe('framed');
   });
 
   it('is shown in full whether or not the camera travels (reduced motion, low tier, no WebGL)', () => {

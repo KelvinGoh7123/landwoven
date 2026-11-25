@@ -52,7 +52,8 @@ export interface PhotoDetail {
  * one of three compositions of the same 12-column grid:
  * - `portrait` (Penang): the beats in one column, the tall photograph beside all of them;
  * - `evidence` (Perak): a large photograph to the left of the beat it documents;
- * - `panorama` (Kuala Lumpur): a wide frame beside the beat it follows and the next.
+ * - `panorama` (Kuala Lumpur until Phase 8C.2.5, unused since): a wide frame beside the
+ *   beat it follows and the next.
  */
 export interface ChapterExhibit {
   photo: Photograph;
@@ -78,7 +79,7 @@ export interface PlateFraming {
  * photograph on an opaque ground, led in by a gold strand. It stands just before the beat
  * it names, after any landscape reveal there, across the full width of the beats.
  * - `full`: near-full width (Perak's landscape, Penang's shophouses);
- * - `framed`: a framed window within the column (for later chapters).
+ * - `framed`: a framed window within the column (Kuala Lumpur's village and towers).
  * `wide` frames it from 64rem, `narrow` below.
  */
 export interface DocumentaryReveal {
@@ -332,7 +333,19 @@ export const chapterContent: Record<ChapterId, ChapterContent> = {
     plate: { photo: kualaLumpurKampungBaru },
     // Phase 8A: the 2023 photograph of the village before the towers, moved here from the
     // epilogue, which now remembers Kuala Lumpur through the 2010 house (the plate).
-    exhibit: { photo: kualaLumpurSkyline2023, after: 'kl-ascent', layout: 'panorama' },
+    // Phase 8C.2.5: no longer an exhibit beside "A rising skyline" but the chapter's
+    // cinematic documentary moment, a framed architectural window right after that beat and
+    // before "Between two worlds": the low houses and the towers in one daylight view, on
+    // the plate's opaque ground, apart from the scene's interpretive nightfall.
+    reveal: {
+      photo: kualaLumpurSkyline2023,
+      before: 'kl-two-worlds',
+      composition: 'framed',
+      framing: {
+        wide: { aspect: '2 / 1', position: '50% 50%' },
+        narrow: { aspect: '4 / 3', position: '50% 50%' },
+      },
+    },
     lede: [
       'In the centre of Kuala Lumpur, Kampung Baru has been a Malay neighbourhood since the turn of the twentieth century. Its timber houses and tree-shaded lanes keep a village scale within sight of the city’s towers.',
     ],

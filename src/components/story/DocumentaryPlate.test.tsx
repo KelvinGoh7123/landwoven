@@ -279,18 +279,31 @@ describe('plates in the story', () => {
     for (const [section, beat, id, layout] of [
       [penang, 'Shop below, home above', 'photo-penang-five-foot-way', 'portrait'],
       [perak, 'Beneath the limestone', 'photo-perak-gua-kajang', 'evidence'],
-      [kl, 'A rising skyline', 'photo-kuala-lumpur-skyline-2023', 'panorama'],
     ] as const) {
       const article = within(section).getByRole('article', { name: beat });
       expect(article.nextElementSibling).toHaveAttribute('id', id);
       expect(article.nextElementSibling).toHaveClass('plate--exhibit', `plate--${layout}`);
       expect(article.parentElement).toHaveClass(`chapter-section__beats--${layout}`);
     }
+    // Phase 8C.2.5: Kuala Lumpur's 2023 photograph is no longer an exhibit but the
+    // chapter's framed cinematic plate, still straight after "A rising skyline", then
+    // "Between two worlds"; its beats keep the plain alternating grid.
+    const rising = within(kl).getByRole('article', { name: 'A rising skyline' });
+    const skyline = rising.nextElementSibling!;
+    expect(skyline).toHaveAttribute('id', 'photo-kuala-lumpur-skyline-2023');
+    expect(skyline).toHaveClass('cine-plate', 'cine-plate--framed');
+    expect(skyline).not.toHaveClass('plate--exhibit');
+    expect(skyline.nextElementSibling).toBe(
+      within(kl).getByRole('article', { name: 'Between two worlds' }),
+    );
+    expect(rising.parentElement!.className).toBe('chapter-section__beats');
 
     // Exactly the approved photographs, each once, all shown (none in a discovery now);
     // the epilogue remembers the three places under memory ids of their own, and its
     // epilogue-only photograph never appears in a chapter.
-    expect(document.querySelectorAll('.chapter-section figure.plate')).toHaveLength(5);
+    // (Five until Phase 8C.2.5; Kuala Lumpur's 2023 photograph is a cinematic plate now.)
+    expect(document.querySelectorAll('.chapter-section figure.plate')).toHaveLength(4);
+    expect(document.querySelectorAll('.chapter-section figure.cine-plate')).toHaveLength(3);
     expect(document.querySelectorAll('.features figure')).toHaveLength(0);
     expect(document.querySelectorAll('#epilogue figure.plate--memory')).toHaveLength(3);
     for (const photo of photographs.filter((p) => !EPILOGUE_ONLY.includes(p))) {
@@ -373,7 +386,6 @@ describe('plates in the story', () => {
     const exhibits = [
       ['penang', penangFiveFootWay, 'Shop below, home above'],
       ['perak', perakGuaKajang, 'Beneath the limestone'],
-      ['kuala-lumpur', kualaLumpurSkyline2023, 'A rising skyline'],
     ] as const;
     for (const [id, photo, heading] of exhibits) {
       const exhibit = chapterContent[id].exhibit!;
@@ -382,6 +394,15 @@ describe('plates in the story', () => {
         heading,
       );
     }
+    // Phase 8C.2.5: Kuala Lumpur has no exhibit; its 2023 photograph is the framed
+    // cinematic plate before "Between two worlds", right after "A rising skyline".
+    expect(chapterContent['kuala-lumpur'].exhibit).toBeUndefined();
+    const klReveal = chapterContent['kuala-lumpur'].reveal!;
+    expect(klReveal.photo).toBe(kualaLumpurSkyline2023);
+    expect(klReveal.composition).toBe('framed');
+    expect(
+      chapterContent['kuala-lumpur'].beats.find((b) => b.id === klReveal.before)?.heading,
+    ).toBe('Between two worlds');
     // The epilogue: Penang Street, Gua Kajang, and (approved in Phase 8A) the 2010 house.
     expect(memoryPhotoOf(chapterContent.penang)).toBe(penangStreetJunction);
     expect(memoryPhotoOf(chapterContent.perak)).toBe(perakGuaKajang);

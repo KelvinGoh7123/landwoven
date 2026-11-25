@@ -18,6 +18,20 @@ import kualaLumpur1200 from '../assets/photos/kuala-lumpur/kuala-lumpur-kampung-
 import klSkyline480 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-480.webp';
 import klSkyline800 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-800.webp';
 import klSkyline1200 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-1200.webp';
+import klSkyline1600 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-1600.webp';
+import klSkyline2000 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-2000.webp';
+import klSkyline480Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-480.avif';
+import klSkyline800Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-800.avif';
+import klSkyline1200Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-1200.avif';
+import klSkyline1600Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-1600.avif';
+import klSkyline2000Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-2000.avif';
+import klSkyline2400Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-2400.avif';
+import klSkylineNarrow480 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-narrow-480.webp';
+import klSkylineNarrow800 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-narrow-800.webp';
+import klSkylineNarrow1200 from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-narrow-1200.webp';
+import klSkylineNarrow480Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-narrow-480.avif';
+import klSkylineNarrow800Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-narrow-800.avif';
+import klSkylineNarrow1200Avif from '../assets/photos/kuala-lumpur/kuala-lumpur-skyline-2023-narrow-1200.avif';
 import fiveFootWay480 from '../assets/photos/penang/penang-five-foot-way-480.webp';
 import fiveFootWay800 from '../assets/photos/penang/penang-five-foot-way-800.webp';
 import limJetty480 from '../assets/photos/penang/penang-lim-jetty-480.webp';
@@ -383,18 +397,50 @@ export const penangStreetJunction: Photograph = {
 };
 
 /**
- * E2: the Kuala Lumpur exhibit beside "A rising skyline" (Phase 8A; until then the
- * epilogue memory, numbered E·3). Dedicated to the public domain (CC0 1.0): no attribution
- * is required, but it is credited like every other photograph.
+ * E2: Kuala Lumpur's cinematic documentary photograph, framed between "A rising skyline"
+ * and "Between two worlds" (Phase 8C.2.5; the exhibit beside "A rising skyline" from
+ * Phase 8A, and the epilogue memory, numbered E·3, until then). Re-exported in Phase
+ * 8C.2.5 from the verified original as two crops: on desktop the full width at 2:1, from
+ * the sky above the Petronas Towers' spires to the field in front of the houses; on phones
+ * 4:3, both yellow houses with the towers behind them. Dedicated to the public domain
+ * (CC0 1.0): no attribution is required, but it is credited like every other photograph.
  */
 export const kualaLumpurSkyline2023: Photograph = {
   id: 'photo-kuala-lumpur-skyline-2023',
   plate: '03·2',
-  src: klSkyline800,
-  srcSet: srcSet({ 480: klSkyline480, 800: klSkyline800, 1200: klSkyline1200 }),
-  width: 800,
-  height: 600,
-  alt: 'Low yellow houses with red-tiled roofs stand beyond an open grassy field, behind a wire fence, while the glass towers of the city centre, among them the twin spires of the Petronas Towers, rise close behind them under heavy grey clouds.',
+  src: klSkyline1600,
+  srcSet: srcSet({
+    480: klSkyline480,
+    800: klSkyline800,
+    1200: klSkyline1200,
+    1600: klSkyline1600,
+    2000: klSkyline2000,
+  }),
+  avifSrcSet: srcSet({
+    480: klSkyline480Avif,
+    800: klSkyline800Avif,
+    1200: klSkyline1200Avif,
+    1600: klSkyline1600Avif,
+    2000: klSkyline2000Avif,
+    2400: klSkyline2400Avif,
+  }),
+  narrow: {
+    srcSet: srcSet({
+      480: klSkylineNarrow480,
+      800: klSkylineNarrow800,
+      1200: klSkylineNarrow1200,
+    }),
+    avifSrcSet: srcSet({
+      480: klSkylineNarrow480Avif,
+      800: klSkylineNarrow800Avif,
+      1200: klSkylineNarrow1200Avif,
+    }),
+    width: 1200,
+    height: 900,
+  },
+  width: 1600,
+  height: 800,
+  alt: 'Low yellow houses with red-tiled roofs stand at the edge of an open grassy field, while the glass towers of the city centre, among them the twin spires of the Petronas Towers, rise close behind them under heavy grey clouds.',
   caption: 'Kampung Baru and Kuala Lumpur’s changing skyline, August 2023.',
   title: 'Kampung Baru, Kuala Lumpur 20230828 145020',
   credit: 'Wiki Farazi',
@@ -402,7 +448,7 @@ export const kualaLumpurSkyline2023: Photograph = {
     'https://commons.wikimedia.org/wiki/File:Kampung_Baru,_Kuala_Lumpur_20230828_145020.jpg',
   sourceName: 'Wikimedia Commons',
   licence: { name: 'CC0 1.0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
-  changes: 'Cropped (less of the grassy foreground) and resized.',
+  changes: 'Cropped and resized.',
 };
 
 /** Every photograph on the site, for the licence record and tests. */

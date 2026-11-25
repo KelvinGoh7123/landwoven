@@ -32,7 +32,7 @@ export const THUMB_SIZES = '6rem';
  * shares rows with the beats there), and the page width less its gutters below 64rem.
  * - portrait (Penang): at most 32rem wide, so the 4:5 photograph stays within the viewport;
  * - evidence (Perak): seven of the twelve columns;
- * - panorama (Kuala Lumpur): eight of the twelve columns;
+ * - panorama (Kuala Lumpur until Phase 8C.2.5, unused since): eight of the twelve columns;
  * - secondary (Penang's Lim Jetty, Phase 8C.2.4B): eight of the twelve columns, beside
  *   its beat (the 1200w file at most, so a DPR 2 screen gets 1200w).
  */
@@ -47,7 +47,8 @@ export const EXHIBIT_SIZES = {
  * Cinematic documentary plates (Phase 8C.2.3), by composition:
  * - full: on desktop the window less its gutters (the chapter's width, 90rem, plus the
  *   scene reserve, 12rem, at most); below 64rem the whole width, edge to edge;
- * - framed: a window of 84% of the chapter's width at most.
+ * - framed: a window of 84% of the chapter's width at most (Kuala Lumpur, Phase 8C.2.5:
+ *   about 950 CSS px at 1440, so a DPR 2 screen is given the 2000w file);
  * At 1440px and DPR 2 the full plate asks for about 2,650 device pixels and is given the
  * 2400w file, the largest exported (ASSETS_LICENSES.md).
  */

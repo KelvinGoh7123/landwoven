@@ -1,6 +1,7 @@
 /**
  * Phase 8A documentary exhibits: each chapter's photograph among its beats (Penang's
- * portrait, Perak's evidence plate, Kuala Lumpur's panorama), loaded lazily with its
+ * portrait, Perak's evidence plate; Kuala Lumpur's panorama until Phase 8C.2.5, when it
+ * became the chapter's framed cinematic plate, kl-documentary-plate.spec.ts), loaded lazily with its
  * space reserved, and Penang's optional "Look closer", by keyboard and by touch, keeping
  * focus and the reading position, at every width and with enlarged text.
  */
@@ -10,11 +11,6 @@ import { expect, openStory, test } from './fixtures.ts';
 const EXHIBITS = [
   { id: 'photo-penang-five-foot-way', file: 'penang-five-foot-way', after: 'penang-shophouse-row' },
   { id: 'photo-perak-gua-kajang', file: 'perak-gua-kajang', after: 'perak-caves' },
-  {
-    id: 'photo-kuala-lumpur-skyline-2023',
-    file: 'kuala-lumpur-skyline-2023',
-    after: 'kl-ascent',
-  },
 ];
 
 const overflow = (page: Page) =>

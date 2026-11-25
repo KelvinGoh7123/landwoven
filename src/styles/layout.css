@@ -1461,7 +1461,8 @@
     }
 
     /*
-     * Panorama (Kuala Lumpur): "A rising skyline" and "Between two worlds" stack in the
+     * Panorama (Kuala Lumpur until Phase 8C.2.5, when its photograph became the chapter's
+     * framed cinematic plate; unused since): "A rising skyline" and "Between two worlds" stack in the
      * left third, and the village before the towers spans the right two thirds beside
      * both, framed wider (15:8, from the 4:3 photograph) so the houses and the towers
      * read as one line. The crop keeps the towers' spires and the houses' full height,
@@ -1776,7 +1777,10 @@
     }
   }
 
-  /* Framed (later chapters): a window within the width, not edge to edge. */
+  /*
+   * Framed (Kuala Lumpur, Phase 8C.2.5): a window within the width, not edge to edge, with
+   * a hairline gold frame: a more intimate, architectural view than the full-width plates.
+   */
   .cine-plate--framed .cine-plate__frame {
     margin-inline: 0;
     outline: var(--line-hairline) solid var(--thread-gold);
@@ -1787,6 +1791,21 @@
     .cine-plate--framed {
       inline-size: 84%;
       justify-self: center;
+    }
+  }
+
+  /*
+   * A short landscape screen below 64rem (a phone on its side, or large text): the framed
+   * window keeps its wide ratio but narrows, centred, so the whole photograph fits between
+   * the fixed header and the chapter bar instead of filling the screen behind them.
+   */
+  @media (width < 64rem) and (orientation: landscape) {
+    .cine-plate--framed .cine-plate__frame {
+      max-inline-size: calc(
+        var(--cine-ratio-wide) *
+          (100svh - var(--header-h) - var(--rail-bar-h) - var(--safe-bottom) - 2 * var(--space-5))
+      );
+      margin-inline: auto;
     }
   }
 
