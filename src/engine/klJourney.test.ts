@@ -155,6 +155,34 @@ describe("Kuala Lumpur's camera stations", () => {
     }
   });
 
+  it('keep clear of the village as built (verandas, stairs, wings, canopies, fronds)', () => {
+    // Phase 8C.3C: every house's and plant's measured extent on every tier, protruding
+    // parts included, with the same thresholds as the layout volumes above (houses 2.5,
+    // palms, trees and banana clumps 2).
+    const village = QUALITY_TIERS.flatMap((tier) => buildCity(QUALITY[tier].kualaLumpur).village);
+    const nearest = ([x, y, z]: Vec3, houses: boolean) =>
+      Math.min(
+        ...village
+          .filter((p) => (p.kind === 'house') === houses)
+          .map((p) =>
+            Math.hypot(
+              Math.max(0, Math.hypot(x - p.x, z - p.z) - p.radius),
+              Math.max(0, y - (G + p.height)),
+            ),
+          ),
+      );
+    for (const factor of [0, 0.5, 1]) {
+      const poses = posesForComposition(factor);
+      for (const milestones of layouts) {
+        for (let p = 3; p <= 4; p += 0.0025) {
+          const { position } = sampleCamera(p, poses, { milestones });
+          expect([factor, p, nearest(position, true) > 2.5]).toEqual([factor, p, true]);
+          expect([factor, p, nearest(position, false) > 2]).toEqual([factor, p, true]);
+        }
+      }
+    }
+  });
+
   it('keep the gold thread in frame and in focus at both new viewpoints', () => {
     // Desktop (1440 × 900, beside the text column) and a phone (390 × 844, whole width).
     const screens = [

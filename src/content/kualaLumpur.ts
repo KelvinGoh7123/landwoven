@@ -38,6 +38,24 @@ import type { ToneMix } from './perak.ts';
 /** A house's roof form: the long gable roof, or the hipped roof. */
 export type RoofForm = 'long' | 'limas';
 
+/**
+ * A house's architectural family (Phase 8C.3C, the five archetypes of the Phase 8C.3A
+ * exploration). Related houses of one vernacular, not five styles; none reproduces a
+ * particular house:
+ * - `panjang` (H1): the long-gable timber house on posts, with vented gable panels, a
+ *   front veranda (serambi) under its own lower roof, an external stair and, on some, a
+ *   kitchen wing;
+ * - `modest` (H2): a smaller gable house on lower posts, plainer, entered from a small
+ *   landing and stair on its long side;
+ * - `limas` (H3): a raised timber house under a hipped roof, with a hipped serambi;
+ * - `transitional` (H4): a plastered masonry ground floor under a timber upper floor, a
+ *   hipped roof with small vented gables at its ridge, and an external side stair (the
+ *   modernisation described by Ju et al. 2012; no particular history is implied);
+ * - `bungalow` (H5): a single-storey plastered house on a low plinth under a hipped tile
+ *   roof, with a porch on two columns.
+ */
+export type HouseArchetype = 'panjang' | 'modest' | 'limas' | 'transitional' | 'bungalow';
+
 /** A traditional house. Lengths are world units; `facing` turns it about the vertical. */
 export interface HouseSpec {
   x: number;
@@ -47,11 +65,20 @@ export interface HouseSpec {
   /** Across the ridge, and along it. */
   width: number;
   length: number;
+  /** Its architectural family (Phase 8C.3C). */
+  archetype: HouseArchetype;
   /** The ground floor: open, on posts, or enclosed (a modernised house). */
   ground: 'posts' | 'enclosed';
-  /** Height of the floor above the ground (posts), or of the enclosed ground floor. */
+  /**
+   * Height of the floor above the ground (posts), or of the enclosed ground floor; for a
+   * bungalow, which has one storey, the height of its plinth.
+   */
   raise: number;
-  /** Height of the timber walls of the main floor, and of the roof above them. */
+  /**
+   * Height of the walls of the main floor, and the rise of the roof's ridge above their
+   * top (since Phase 8C.3C the roof's planes pass through the top of the walls, so its
+   * pitch is `roofHeight` over the half-width, and its eaves overhang below that line).
+   */
   wall: number;
   roofHeight: number;
   roof: RoofForm;
@@ -63,6 +90,19 @@ export interface HouseSpec {
   roofing: 'tile' | 'sheet';
   /** How weathered the timber is: 0 renewed, 1 long-weathered. */
   weathering: number;
+  /**
+   * Deterministic variation within the family (Phase 8C.3C): the entrance (the front
+   * gable end, or the long wall to the house's left (-u) or right (+u)); the veranda's
+   * depth; a kitchen wing behind (under its own gable roof) or beside (under a lean-to);
+   * and the wall and roof tints (0 to 2: timber or wash, and tile or sheet, see `tones`).
+   */
+  entrance: 'front' | 'left' | 'right';
+  verandaDepth?: number;
+  /** The veranda stair's offset across it: a share of its half-width, towards +u. */
+  stairOffset?: number;
+  kitchen?: 'rear' | 'left' | 'right';
+  wallTint: 0 | 1 | 2;
+  roofTint: 0 | 1 | 2;
 }
 
 /**
@@ -130,11 +170,22 @@ export interface PalmSpec {
   lean: readonly [number, number];
 }
 
-/** A clump of village trees: centre, radius and height of the canopy. */
+/**
+ * A village tree: centre, radius and height of the canopy (Phase 8C.3C: a trunk under
+ * several canopy lobes). `form`: a rounded fruit tree, or a broad spreading shade tree.
+ */
 export interface TreeSpec {
   x: number;
   z: number;
   radius: number;
+  height: number;
+  form: 'rounded' | 'spreading';
+}
+
+/** A banana clump (Phase 8C.3C): a few broad leaves on short stems, by the houses. */
+export interface BananaSpec {
+  x: number;
+  z: number;
   height: number;
 }
 
@@ -200,160 +251,223 @@ export const KL_CITY = {
   palms: [
     { x: -3.95, z: -35.75, height: 1.55, lean: [0.12, -0.05] },
     { x: -6.35, z: -36.65, height: 1.35, lean: [-0.1, 0.04] },
-    { x: -2.35, z: -38.25, height: 1.7, lean: [0.15, 0.08] },
+    // At (-2.35, -38.25) leaning [0.15, 0.08] before Phase 8C.3C: moved and turned a
+    // little away from the gold thread's path.
+    { x: -2.43, z: -38.25, height: 1.7, lean: [0.08, 0.1] },
     { x: -7.55, z: -39.05, height: 1.45, lean: [-0.08, -0.1] },
-    { x: -1.05, z: -37.55, height: 1.4, lean: [0.1, -0.06] },
+    // At x -1.05 before Phase 8C.3C: its fuller, drooping crown is kept clear of the thread.
+    { x: -0.92, z: -37.55, height: 1.4, lean: [0.1, -0.06] },
+    // Phase 8C.3C: one more, at the kampung's west edge.
+    { x: -8.9, z: -36.2, height: 1.5, lean: [-0.09, 0.05] },
   ] as readonly PalmSpec[],
+  /** Banana clumps beside the houses (Phase 8C.3C). */
+  bananas: [
+    { x: -6.1, z: -37.4, height: 0.5 },
+    { x: -3.0, z: -38.65, height: 0.46 },
+    { x: -7.45, z: -36.45, height: 0.52 },
+    { x: -5.0, z: -38.6, height: 0.44 },
+  ] as readonly BananaSpec[],
   /**
-   * House refinements (Phase 6I.3): eaves overhang the walls this far, and on the
-   * standard and high tiers slim posts carry the veranda roof and a fascia board runs
-   * along the eaves.
+   * House refinements (Phase 6I.3, Phase 8C.3C): eaves overhang the walls this far, and a
+   * gable roof overhangs its gable ends by `gableEaves`.
    */
-  eaves: 0.13,
+  eaves: 0.14,
+  gableEaves: 0.19,
   /**
    * Tower opacity at the foot (rising to 1 over the lowest floors). Higher since Phase
    * 6I.3, with a podium on every tier, so the towers are grounded.
    */
   towerFootAlpha: 0.55,
-  /** Houses, near to far. */
+  /**
+   * Houses, near to far (positions and orientations unchanged since Phase 5). Phase 8C.3C
+   * assigns the five archetypes by hand, following the 8C.3A study: H1 (panjang) to the
+   * nearest house and to #4, H2 (modest) to #2 and #7, H3 (limas) to #5 and #8, H4
+   * (transitional) to #3, the enclosed house, and H5 (bungalow) to #6.
+   */
   houses: [
     {
       x: -3.45,
       z: -35.15,
       facing: 0.5,
-      width: 0.74,
-      length: 0.95,
+      archetype: 'panjang',
+      width: 0.72,
+      length: 1.04,
       ground: 'posts',
-      raise: 0.28,
+      raise: 0.3,
       wall: 0.3,
-      roofHeight: 0.44,
+      roofHeight: 0.37,
       roof: 'long',
       veranda: true,
+      verandaDepth: 0.3,
+      entrance: 'front',
+      kitchen: 'rear',
       cladding: 'horizontal',
       roofing: 'tile',
       weathering: 0.7,
+      wallTint: 0,
+      roofTint: 0,
     },
     {
       x: -4.85,
       z: -34.25,
       facing: -0.35,
-      width: 0.7,
-      length: 0.84,
+      archetype: 'modest',
+      width: 0.6,
+      length: 0.78,
       ground: 'posts',
-      raise: 0.26,
-      wall: 0.27,
-      roofHeight: 0.35,
-      roof: 'limas',
+      raise: 0.24,
+      wall: 0.26,
+      roofHeight: 0.25,
+      roof: 'long',
       veranda: false,
+      entrance: 'right',
       cladding: 'vertical',
       roofing: 'sheet',
       weathering: 0.5,
+      wallTint: 1,
+      roofTint: 1,
     },
     {
       x: -5.65,
       z: -36.05,
       facing: 1.25,
-      width: 0.8,
-      length: 1.05,
+      archetype: 'transitional',
+      width: 0.78,
+      length: 1.0,
       ground: 'enclosed',
       raise: 0.34,
       wall: 0.28,
-      roofHeight: 0.42,
-      roof: 'long',
-      veranda: true,
+      roofHeight: 0.33,
+      roof: 'limas',
+      veranda: false,
+      entrance: 'left',
       cladding: 'horizontal',
       roofing: 'sheet',
       weathering: 0.2,
+      wallTint: 0,
+      roofTint: 2,
     },
     {
       x: -3.65,
       z: -37.85,
       facing: 0.1,
-      width: 0.7,
-      length: 0.9,
+      archetype: 'panjang',
+      width: 0.68,
+      length: 1.0,
       ground: 'posts',
       raise: 0.3,
       wall: 0.28,
-      roofHeight: 0.39,
+      roofHeight: 0.35,
       roof: 'long',
-      veranda: false,
+      veranda: true,
+      verandaDepth: 0.26,
+      entrance: 'front',
+      kitchen: 'left',
       cladding: 'vertical',
       roofing: 'tile',
       weathering: 0.8,
+      wallTint: 2,
+      roofTint: 1,
     },
     {
       x: -6.95,
       z: -37.85,
       facing: -0.6,
-      width: 0.84,
-      length: 0.95,
+      archetype: 'limas',
+      width: 0.76,
+      length: 1.02,
       ground: 'posts',
-      raise: 0.26,
+      raise: 0.28,
       wall: 0.3,
-      roofHeight: 0.37,
+      roofHeight: 0.34,
       roof: 'limas',
       veranda: true,
+      verandaDepth: 0.3,
+      entrance: 'front',
       cladding: 'horizontal',
       roofing: 'tile',
       weathering: 0.4,
+      wallTint: 1,
+      roofTint: 2,
     },
     {
       x: -5.55,
       z: -39.65,
       facing: 0.9,
-      width: 0.76,
+      archetype: 'bungalow',
+      width: 0.8,
       length: 0.98,
       ground: 'enclosed',
-      raise: 0.36,
-      wall: 0.27,
-      roofHeight: 0.39,
-      roof: 'long',
-      veranda: false,
+      raise: 0.07,
+      wall: 0.36,
+      roofHeight: 0.26,
+      roof: 'limas',
+      veranda: true,
+      verandaDepth: 0.24,
+      entrance: 'front',
       cladding: 'vertical',
-      roofing: 'sheet',
+      roofing: 'tile',
       weathering: 0.15,
+      wallTint: 1,
+      roofTint: 0,
     },
     {
       x: -7.85,
       z: -35.25,
       facing: 0.2,
-      width: 0.62,
-      length: 0.8,
+      archetype: 'modest',
+      width: 0.58,
+      length: 0.76,
       ground: 'posts',
-      raise: 0.24,
-      wall: 0.26,
-      roofHeight: 0.37,
+      raise: 0.22,
+      wall: 0.25,
+      roofHeight: 0.24,
       roof: 'long',
-      veranda: true,
+      veranda: false,
+      entrance: 'right',
       cladding: 'vertical',
       roofing: 'sheet',
       weathering: 0.9,
+      wallTint: 2,
+      roofTint: 0,
     },
+    // House #8, nearest the gold thread: at x -0.85 before Phase 8C.3C, moved 0.2 away
+    // from the thread's path; its stair keeps to the side away from it (`stairOffset`).
     {
-      x: -0.85,
+      x: -0.65,
       z: -39.05,
       facing: -0.2,
-      width: 0.72,
-      length: 0.9,
+      archetype: 'limas',
+      width: 0.7,
+      length: 0.92,
       ground: 'posts',
       raise: 0.28,
       wall: 0.28,
-      roofHeight: 0.39,
+      roofHeight: 0.32,
       roof: 'limas',
       veranda: true,
+      verandaDepth: 0.26,
+      stairOffset: 0.5,
+      entrance: 'front',
       cladding: 'horizontal',
       roofing: 'tile',
       weathering: 0.6,
+      wallTint: 0,
+      roofTint: 1,
     },
   ] as readonly HouseSpec[],
+  /** Village trees (Phase 8C.3C: three more along the near riverbank, behind the houses). */
   trees: [
-    { x: -4.25, z: -36.45, radius: 0.36, height: 0.7 },
-    { x: -6.35, z: -34.65, radius: 0.42, height: 0.8 },
-    { x: -2.75, z: -36.75, radius: 0.3, height: 0.6 },
-    { x: -6.75, z: -39.65, radius: 0.45, height: 0.85 },
-    { x: -4.55, z: -39.05, radius: 0.32, height: 0.62 },
-    { x: -8.35, z: -37.15, radius: 0.4, height: 0.75 },
-    { x: -6.35, z: -33.25, radius: 0.34, height: 0.66 },
+    { x: -4.25, z: -36.45, radius: 0.36, height: 0.7, form: 'rounded' },
+    { x: -6.35, z: -34.65, radius: 0.42, height: 0.8, form: 'spreading' },
+    { x: -2.75, z: -36.75, radius: 0.3, height: 0.6, form: 'rounded' },
+    { x: -6.75, z: -39.65, radius: 0.45, height: 0.85, form: 'spreading' },
+    { x: -4.55, z: -39.05, radius: 0.32, height: 0.62, form: 'rounded' },
+    { x: -8.35, z: -37.15, radius: 0.4, height: 0.75, form: 'rounded' },
+    { x: -6.35, z: -33.25, radius: 0.34, height: 0.66, form: 'rounded' },
+    { x: -9.4, z: -40.0, radius: 0.46, height: 0.9, form: 'spreading' },
+    { x: -3.75, z: -40.65, radius: 0.38, height: 0.78, form: 'rounded' },
+    { x: -7.9, z: -40.55, radius: 0.42, height: 0.84, form: 'spreading' },
   ] as readonly TreeSpec[],
   /**
    * Towers (Phase 6I.3, rebuilt in Phase 8C.3B): a composed skyline set along the
@@ -727,6 +841,23 @@ export const KL_CITY = {
     concrete: { base: 'kl-dome', toward: 'kl-night', amount: 0.5 } as ToneMix,
     /** Weathered timber turns towards this grey-brown. */
     weathered: { base: 'kl-river', toward: 'kl-night', amount: 0.25 } as ToneMix,
+    /**
+     * Phase 8C.3C, local variation from the existing palette (no new tokens): two more
+     * timber tints, two plaster washes, aged tile and two sheet tints, footings, and the
+     * vegetation's lighter and deeper foliage, dry fronds and banana leaves.
+     */
+    timberDark: { base: 'kl-river', toward: 'kl-night', amount: 0.12 } as ToneMix,
+    timberWarm: { base: 'kl-river', toward: 'kl-brick', amount: 0.16 } as ToneMix,
+    washOchre: { base: 'kl-dome', toward: 'kl-tungsten', amount: 0.28 } as ToneMix,
+    washSage: { base: 'kl-dome', toward: 'pk-jade', amount: 0.28 } as ToneMix,
+    roofAged: { base: 'kl-brick', toward: 'kl-river', amount: 0.72 } as ToneMix,
+    sheetRust: { base: 'kl-river', toward: 'kl-glass', amount: 0.4 } as ToneMix,
+    sheetGrey: { base: 'kl-glass', toward: 'kl-river', amount: 0.6 } as ToneMix,
+    footing: { base: 'kl-dome', toward: 'kl-river', amount: 0.55 } as ToneMix,
+    foliageLight: { base: 'env-canopy', toward: 'kl-night', amount: 0.32 } as ToneMix,
+    foliageDeep: { base: 'pk-jade', toward: 'kl-night', amount: 0.58 } as ToneMix,
+    frondDry: { base: 'kl-river', toward: 'pk-jade', amount: 0.45 } as ToneMix,
+    banana: { base: 'env-meadow', toward: 'kl-night', amount: 0.38 } as ToneMix,
   },
   /**
    * Procedural surface detail (Step 5.2), in world units: drawn in the colour pass from

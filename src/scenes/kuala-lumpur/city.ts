@@ -23,491 +23,38 @@
  * paved ground and a podium under every tower, and refines the houses (deeper eaves,
  * ridge caps and front steps on every tier; veranda posts and an eave fascia from the
  * standard tier).
+ *
+ * Phase 8C.3C moves the houses (houses.ts: five architectural families) and the trees,
+ * palms and banana clumps (vegetation.ts) into their own modules, and the builder into
+ * cityBuilder.ts; the skyline, grounds, river and lanes here are unchanged. `buildCity`
+ * also reports every house's and plant's extent and triangles as built.
  */
-import { BufferGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, Vector3 } from 'three';
+import { type BufferGeometry, CatmullRomCurve3, type Color, Vector3 } from 'three';
+import { KL_CITY, type BlockSpec, type TowerSpec } from '../../content/kualaLumpur.ts';
 import {
-  KL_CITY,
-  type BlockSpec,
-  type HouseSpec,
-  type PalmSpec,
-  type TowerSpec,
-  type TreeSpec,
-} from '../../content/kualaLumpur.ts';
-import type { ToneMix } from '../../content/perak.ts';
-import type { QualitySettings } from '../../engine/quality.ts';
-import { colors } from '../../styles/tokens.ts';
+  box,
+  Builder,
+  CONCRETE,
+  type Detail,
+  frame,
+  type Frame,
+  G,
+  type Point,
+  smooth,
+  SURFACE,
+  type Surface,
+  T,
+} from './cityBuilder.ts';
+import { house } from './houses.ts';
+import { banana, palm, tree } from './vegetation.ts';
 
-type Detail = Omit<QualitySettings['kualaLumpur'], 'surfaceDetail'>;
-type Point = readonly [number, number, number];
+export { ROLE, SURFACE, type SurfaceKind } from './cityBuilder.ts';
 
 const C = KL_CITY;
-const G = C.groundY;
-
-const tone = ({ base, toward, amount }: ToneMix) =>
-  new Color(colors[base]).lerp(new Color(colors[toward]), amount);
-
-const T = {
-  timber: tone(C.tones.timber),
-  posts: tone(C.tones.posts),
-  roof: tone(C.tones.roof),
-  sheet: tone(C.tones.sheet),
-  plaster: tone(C.tones.plaster),
-  ground: tone(C.tones.ground),
-  lane: tone(C.tones.lane),
-  trees: tone(C.tones.trees),
-  towerFoot: tone(C.tones.towerFoot),
-  towerTop: tone(C.tones.towerTop),
-  crown: tone(C.tones.crown),
-  pavement: tone(C.tones.pavement),
-  water: tone(C.tones.water),
-  waterLight: tone(C.tones.waterLight),
-  bank: tone(C.tones.bank),
-  palmTrunk: tone(C.tones.palmTrunk),
-  palmFrond: tone(C.tones.palmFrond),
-};
-
-/** Surface kinds, the first component of `aSurface` (see cityMaterial.ts). */
-export const SURFACE = {
-  plain: 0,
-  boardsHorizontal: 1,
-  boardsVertical: 2,
-  plaster: 3,
-  tile: 4,
-  sheet: 5,
-  timber: 6,
-  rail: 7,
-  glass: 8,
-  concrete: 9,
-} as const;
-export type SurfaceKind = (typeof SURFACE)[keyof typeof SURFACE];
-
-/** Wall roles, the second component of `aFace` on house walls. */
-export const ROLE = { none: 0, windows: 1, door: 2, footing: 3 } as const;
 
 const FACADE = { curtain: 0, banded: 1, ribbed: 2 } as const;
 
-interface Surface {
-  kind: SurfaceKind;
-  variant?: number;
-  /** Role for each side face, in order (the third is the front, towards +w). */
-  roles?: readonly [number, number, number, number];
-}
-
-const PLAIN: Surface = { kind: SURFACE.plain };
-
-const smooth = (edge0: number, edge1: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-};
-
-const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-/** Collects vertices (position, RGBA colour, surface) and triangles for one geometry. */
-class Builder {
-  positions: number[] = [];
-  colours: number[] = [];
-  surfaces: number[] = [];
-  faces: number[] = [];
-  indices: number[] = [];
-
-  vertex(
-    [x, y, z]: Point,
-    colour: Color,
-    alpha = 1,
-    surface: Surface = PLAIN,
-    s = 0,
-    v = 0,
-    span = 0,
-    role = 0,
-  ) {
-    this.positions.push(x, y, z);
-    this.colours.push(colour.r, colour.g, colour.b, alpha);
-    this.surfaces.push(surface.kind, surface.variant ?? 0, s, v);
-    this.faces.push(span, role);
-    return this.positions.length / 3 - 1;
-  }
-
-  tri(a: number, b: number, c: number) {
-    this.indices.push(a, b, c);
-  }
-
-  quad(a: number, b: number, c: number, d: number) {
-    this.indices.push(a, b, c, a, c, d);
-  }
-
-  /**
-   * One upright face with its own vertices, from its bottom edge (b0 → b1) to its top
-   * edge (t0 above b0, t1 above b1): `s` runs across it from its centre, `v` up it.
-   */
-  face(
-    [b0, b1, t1, t0]: readonly [Point, Point, Point, Point],
-    [bottom, top]: readonly [Color, Color],
-    [bottomAlpha, topAlpha]: readonly [number, number],
-    surface: Surface,
-    role = 0,
-  ) {
-    const half = distance(b0, b1) / 2;
-    this.quad(
-      this.vertex(b0, bottom, bottomAlpha, surface, -half, 0, half, role),
-      this.vertex(b1, bottom, bottomAlpha, surface, half, 0, half, role),
-      this.vertex(t1, top, topAlpha, surface, half, 1, half, role),
-      this.vertex(t0, top, topAlpha, surface, -half, 1, half, role),
-    );
-  }
-
-  /**
-   * A closed six-sided solid from eight corners (bottom ring then top ring, in order
-   * around), without its underside, which is never seen. Each face has its own vertices.
-   */
-  solid(corners: readonly Point[], colour: Color, alpha = 1, surface: Surface = PLAIN) {
-    const [b0, b1, b2, b3, t0, t1, t2, t3] = corners as [
-      Point,
-      Point,
-      Point,
-      Point,
-      Point,
-      Point,
-      Point,
-      Point,
-    ];
-    const ring: readonly [Point, Point, Point, Point][] = [
-      [b0, b1, t1, t0],
-      [b1, b2, t2, t1],
-      [b2, b3, t3, t2],
-      [b3, b0, t0, t3],
-    ];
-    ring.forEach((corners4, index) =>
-      this.face(corners4, [colour, colour], [alpha, alpha], surface, surface.roles?.[index] ?? 0),
-    );
-    const top = [t0, t1, t2, t3].map((p) => this.vertex(p, colour, alpha, surface, 0, 1));
-    this.quad(top[0] as number, top[1] as number, top[2] as number, top[3] as number);
-  }
-
-  geometry() {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(this.colours, 4));
-    geometry.setAttribute('aSurface', new Float32BufferAttribute(this.surfaces, 4));
-    geometry.setAttribute('aFace', new Float32BufferAttribute(this.faces, 2));
-    geometry.setIndex(this.indices);
-    geometry.computeVertexNormals();
-    geometry.computeBoundingSphere();
-    return geometry;
-  }
-}
-
-/** Maps local coordinates (u across, y up, w along) of a building into the world. */
-function frame(x: number, z: number, facing: number) {
-  const cos = Math.cos(facing);
-  const sin = Math.sin(facing);
-  return (u: number, y: number, w: number): Point => [
-    x + u * cos + w * sin,
-    G + y,
-    z - u * sin + w * cos,
-  ];
-}
-
-type Frame = ReturnType<typeof frame>;
-
-/** An axis-aligned box in a building's local frame. */
-function box(
-  b: Builder,
-  at: Frame,
-  [u0, u1]: readonly [number, number],
-  [y0, y1]: readonly [number, number],
-  [w0, w1]: readonly [number, number],
-  colour: Color,
-  alpha = 1,
-  surface: Surface = PLAIN,
-) {
-  b.solid(
-    [
-      at(u0, y0, w0),
-      at(u1, y0, w0),
-      at(u1, y0, w1),
-      at(u0, y0, w1),
-      at(u0, y1, w0),
-      at(u1, y1, w0),
-      at(u1, y1, w1),
-      at(u0, y1, w1),
-    ],
-    colour,
-    alpha,
-    surface,
-  );
-}
-
-/**
- * A pitched roof over a rectangle (half-widths `hu` across and `hw` along the ridge),
- * from the eaves at `eave` to the ridge at `ridge`. A long gable roof keeps its ridge to
- * the ends and shows timber gable panels; a hipped (limas) roof slopes on all four sides.
- * Each roof plane has its own vertices: `s` runs along the eave, `v` from eave to ridge.
- */
-function roof(
-  b: Builder,
-  at: Frame,
-  spec: HouseSpec,
-  form: 'long' | 'limas',
-  hu: number,
-  hw: number,
-  eave: number,
-  ridge: number,
-  w0 = 0,
-) {
-  const ridgeHalf = form === 'long' ? hw : Math.max(0.04, hw - hu * 0.85);
-  const surface: Surface = {
-    kind: spec.roofing === 'sheet' ? SURFACE.sheet : SURFACE.tile,
-    variant: spec.weathering,
-  };
-  const colour = spec.roofing === 'sheet' ? T.sheet : T.roof;
-  const V = (u: number, y: number, w: number, s: number, v: number, span: number) =>
-    b.vertex(at(u, y, w0 + w), colour, 1, surface, s, v, span);
-  // The two long slopes (towards -u and +u): `s` along the ridge.
-  for (const side of [-1, 1]) {
-    const e0 = V(side * hu, eave, -hw, -hw, 0, hw);
-    const e1 = V(side * hu, eave, hw, hw, 0, hw);
-    const r1 = V(0, ridge, ridgeHalf, ridgeHalf, 1, hw);
-    const r0 = V(0, ridge, -ridgeHalf, -ridgeHalf, 1, hw);
-    if (side < 0) b.quad(e0, r0, r1, e1);
-    else b.quad(e1, r1, r0, e0);
-  }
-  if (form === 'limas') {
-    // Hipped ends: `s` across the end.
-    for (const end of [-1, 1]) {
-      b.tri(
-        V(-hu, eave, end * hw, -hu, 0, hu),
-        V(hu, eave, end * hw, hu, 0, hu),
-        V(0, ridge, end * ridgeHalf, 0, 1, hu),
-      );
-    }
-  } else {
-    // Timber gable panels at both ends, just inside the roof edge (boards, no openings).
-    const boards: Surface = {
-      kind: spec.cladding === 'vertical' ? SURFACE.boardsVertical : SURFACE.boardsHorizontal,
-      variant: spec.weathering,
-    };
-    for (const end of [-1, 1]) {
-      const w = w0 + end * (hw - 0.015);
-      const u = hu * 0.92;
-      b.tri(
-        b.vertex(at(-u, eave, w), T.timber, 1, boards, -u, 0, u),
-        b.vertex(at(u, eave, w), T.timber, 1, boards, u, 0, u),
-        b.vertex(at(0, ridge - 0.02, w), T.timber, 1, boards, 0, 0, u),
-      );
-    }
-  }
-  return ridgeHalf;
-}
-
-const POST = 0.026;
-const POSTS: Surface = {
-  kind: SURFACE.timber,
-  roles: [ROLE.footing, ROLE.footing, ROLE.footing, ROLE.footing],
-};
-const TIMBER: Surface = { kind: SURFACE.timber };
-// Environmental motion markers (environmentalMotion.ts) on plain surfaces; the fragment
-// shader ignores a plain variant, so they draw exactly as before.
-const TURN = Math.PI * 2;
-const FROND: Surface = { kind: SURFACE.plain, variant: 7 };
 const WATER: Surface = { kind: SURFACE.plain, variant: 8 };
-const CONCRETE: Surface = { kind: SURFACE.concrete };
-
-/** Posts under a raised floor, on a grid of `columns` across by `rows` along. */
-function posts(
-  b: Builder,
-  at: Frame,
-  hu: number,
-  [w0, w1]: readonly [number, number],
-  top: number,
-  columns: number,
-  rows: number,
-) {
-  for (let i = 0; i < columns; i += 1) {
-    const u = columns === 1 ? 0 : -hu + (2 * hu * i) / (columns - 1);
-    for (let j = 0; j < rows; j += 1) {
-      const w = rows === 1 ? (w0 + w1) / 2 : w0 + ((w1 - w0) * j) / (rows - 1);
-      box(b, at, [u - POST, u + POST], [0, top], [w - POST, w + POST], T.posts, 1, POSTS);
-    }
-  }
-}
-
-/**
- * A Malay house: posts or an enclosed ground floor, timber walls, a steep roof with
- * overhanging eaves and, on some, a lower front veranda under its own smaller roof.
- */
-function house(b: Builder, spec: HouseSpec, detail: Detail) {
-  const at = frame(spec.x, spec.z, spec.facing);
-  const hu = spec.width / 2;
-  const hw = spec.length / 2;
-  const floor = spec.raise;
-  const eave = floor + spec.wall;
-  const overhang = C.eaves;
-  const level = detail.houseDetail;
-  const { windows, door } = ROLE;
-
-  // Ground floor: open posts (more of them on higher tiers), or enclosed and plastered,
-  // with its own windows and the front door.
-  if (spec.ground === 'posts') {
-    const inset = hu - POST;
-    const [columns, rows] = level === 1 ? [2, 2] : level === 2 ? [2, 3] : [3, 3];
-    posts(b, at, inset, [-hw + POST, hw - POST], floor, columns, rows);
-  } else {
-    box(b, at, [-hu, hu], [0, floor], [-hw, hw], T.plaster, 1, {
-      kind: SURFACE.plaster,
-      variant: spec.weathering,
-      roles: [windows, windows, door, windows],
-    });
-  }
-
-  // Main floor: timber walls under the roof, with windows; a raised house's front wall
-  // has its door (up the steps or from the veranda).
-  box(b, at, [-hu, hu], [floor, eave], [-hw, hw], T.timber, 1, {
-    kind: spec.cladding === 'vertical' ? SURFACE.boardsVertical : SURFACE.boardsHorizontal,
-    variant: spec.weathering,
-    roles: [windows, windows, spec.ground === 'posts' ? door : windows, windows],
-  });
-  const ridgeHalf = roof(
-    b,
-    at,
-    spec,
-    spec.roof,
-    hu + overhang,
-    hw + overhang,
-    eave,
-    eave + spec.roofHeight,
-  );
-  {
-    // Ridge cap along the top of the roof.
-    const y = eave + spec.roofHeight;
-    box(
-      b,
-      at,
-      [-0.018, 0.018],
-      [y - 0.012, y + 0.02],
-      [-ridgeHalf - 0.01, ridgeHalf + 0.01],
-      T.posts,
-      1,
-      TIMBER,
-    );
-  }
-  if (level >= 2) {
-    // A fascia board along the long eaves.
-    for (const side of [-1, 1]) {
-      const u = side * (hu + overhang);
-      box(
-        b,
-        at,
-        [u - 0.012, u + 0.012],
-        [eave - 0.03, eave],
-        [-hw - overhang, hw + overhang],
-        T.posts,
-        1,
-        TIMBER,
-      );
-    }
-  }
-
-  // Front veranda (serambi): a slightly lower floor under its own, lower roof.
-  const front = hw;
-  if (spec.veranda) {
-    const depth = Math.min(0.34, spec.length * 0.38);
-    const vu = hu * 0.82;
-    const vFloor = Math.max(0.06, floor - 0.05);
-    const vEave = vFloor + spec.wall * 0.78;
-    const vRidge = vEave + spec.roofHeight * 0.55;
-    box(b, at, [-vu, vu], [vFloor - 0.03, vFloor], [front, front + depth], T.timber, 1, TIMBER);
-    if (spec.ground === 'posts') {
-      posts(b, at, vu - POST, [front + depth - POST, front + depth - POST], vFloor - 0.03, 2, 1);
-    }
-    if (level >= 2) {
-      // Slim posts carrying the veranda roof at its front corners.
-      for (const u of [-vu + 0.02, vu - 0.02]) {
-        box(
-          b,
-          at,
-          [u - 0.012, u + 0.012],
-          [vFloor, vEave],
-          [front + depth - 0.03, front + depth - 0.006],
-          T.posts,
-          1,
-          TIMBER,
-        );
-      }
-    }
-    roof(
-      b,
-      at,
-      spec,
-      'long',
-      vu + 0.05,
-      (depth + 0.1) / 2,
-      vEave,
-      vRidge,
-      front + depth / 2 + 0.02,
-    );
-    if (level >= 2) {
-      // Low balustrade around the open sides of the veranda.
-      const rail: readonly [number, number] = [vFloor, vFloor + 0.08];
-      const RAIL: Surface = { kind: SURFACE.rail };
-      box(b, at, [-vu, vu], rail, [front + depth - 0.02, front + depth], T.timber, 1, RAIL);
-      box(b, at, [-vu, -vu + 0.02], rail, [front, front + depth], T.timber, 1, RAIL);
-      box(b, at, [vu - 0.02, vu], rail, [front, front + depth], T.timber, 1, RAIL);
-    }
-  }
-
-  // Front steps up to the raised floor (every tier since Phase 6I.3).
-  if (spec.ground === 'posts') {
-    const start = spec.veranda ? front + Math.min(0.34, spec.length * 0.38) : front;
-    const top = spec.veranda ? Math.max(0.06, floor - 0.05) - 0.03 : floor;
-    const run = 0.22;
-    b.solid(
-      [
-        at(-0.07, 0, start + run),
-        at(0.07, 0, start + run),
-        at(0.07, top - 0.02, start),
-        at(-0.07, top - 0.02, start),
-        at(-0.07, 0.03, start + run),
-        at(0.07, 0.03, start + run),
-        at(0.07, top, start),
-        at(-0.07, top, start),
-      ],
-      T.posts,
-      1,
-      TIMBER,
-    );
-  }
-}
-
-/** A village tree: a faceted canopy, wider below and closing to a rounded top. */
-function tree(b: Builder, spec: TreeSpec, detail: Detail) {
-  const sides = detail.treeSides;
-  const base = b.vertex([spec.x, G + spec.height * 0.12, spec.z], T.trees);
-  const top = b.vertex([spec.x, G + spec.height, spec.z], T.trees);
-  const rings = [
-    { y: 0.42, r: 1 },
-    { y: 0.74, r: 0.72 },
-  ].map(({ y, r }, ring) =>
-    Array.from({ length: sides }, (_, j) => {
-      const angle = (j / sides) * Math.PI * 2 + ring * (Math.PI / sides);
-      const lump = 1 + 0.12 * Math.sin(angle * 3 + spec.x);
-      return b.vertex(
-        [
-          spec.x + Math.cos(angle) * spec.radius * r * lump,
-          G + spec.height * y,
-          spec.z + Math.sin(angle) * spec.radius * r * lump,
-        ],
-        T.trees,
-      );
-    }),
-  ) as [number[], number[]];
-  const [lower, upper] = rings;
-  for (let j = 0; j < sides; j += 1) {
-    const next = (j + 1) % sides;
-    b.tri(base, lower[next] as number, lower[j] as number);
-    b.quad(lower[j] as number, lower[next] as number, upper[next] as number, upper[j] as number);
-    b.tri(upper[j] as number, upper[next] as number, top);
-  }
-}
 
 /**
  * The village ground: a round patch, slightly irregular at its edge, that fades into
@@ -668,56 +215,6 @@ function river(b: Builder, detail: Detail) {
       }
       last = pair;
     }
-  }
-}
-
-/**
- * A coconut palm (Phase 6I.3): a slender leaning trunk and a crown of fronds that rise a
- * little from the top and droop to their tips.
- */
-function palm(b: Builder, spec: PalmSpec, detail: Detail) {
-  // Each palm stirs out of step with the others: its x position (× 2.3 rad), as a turn.
-  const seed = ((((spec.x * 2.3) % TURN) + TURN) % TURN) / TURN;
-  const [lx, lz] = spec.lean;
-  const top: Point = [spec.x + lx, G + spec.height, spec.z + lz];
-  const r0 = 0.028;
-  const r1 = 0.017;
-  b.solid(
-    [
-      [spec.x - r0, G, spec.z - r0],
-      [spec.x + r0, G, spec.z - r0],
-      [spec.x + r0, G, spec.z + r0],
-      [spec.x - r0, G, spec.z + r0],
-      [top[0] - r1, top[1], top[2] - r1],
-      [top[0] + r1, top[1], top[2] - r1],
-      [top[0] + r1, top[1], top[2] + r1],
-      [top[0] - r1, top[1], top[2] + r1],
-    ],
-    T.palmTrunk,
-    1,
-    TIMBER,
-  );
-  const fronds = detail.treeSides >= 7 ? 8 : 6;
-  for (let i = 0; i < fronds; i += 1) {
-    const angle = (i / fronds) * Math.PI * 2 + spec.x * 1.7;
-    const length = 0.4 + 0.06 * Math.sin(i * 2.3 + spec.z);
-    const dx = Math.cos(angle);
-    const dz = Math.sin(angle);
-    const mid: Point = [top[0] + dx * length * 0.55, top[1] + 0.06, top[2] + dz * length * 0.55];
-    const tip: Point = [top[0] + dx * length, top[1] - 0.2, top[2] + dz * length];
-    const wx = -dz * 0.065;
-    const wz = dx * 0.065;
-    // Fronds are marked (variant 7) with a stir weight (s: 0 at the crown, 1 at the tip,
-    // within a span of 1) and the palm's phase as a fraction of a turn (v, 0..1). They
-    // drove Phase 6I.4's palm stir, retired with the city awakening in Phase 7C; the marks
-    // are kept so the geometry is unchanged.
-    const frond = (p: Point, weight: number) => b.vertex(p, T.palmFrond, 1, FROND, weight, seed, 1);
-    const base = frond(top, 0);
-    const left = frond([mid[0] + wx, mid[1], mid[2] + wz], 0.55);
-    const right = frond([mid[0] - wx, mid[1], mid[2] - wz], 0.55);
-    const end = frond(tip, 1);
-    b.tri(base, left, right);
-    b.tri(left, end, right);
   }
 }
 
@@ -1223,6 +720,24 @@ export interface CityParts {
   towers: number;
   lanes: number;
   palms: number;
+  bananas: number;
+}
+
+/**
+ * One house or plant as built (Phase 8C.3C): its family (a house's archetype or a tree's
+ * form), its plan radius and top around its position, and its triangles in the index
+ * (`from` to `to`, index positions), so its clearances can be measured on the real faces.
+ */
+export interface VillagePart {
+  kind: 'house' | 'tree' | 'palm' | 'banana';
+  index: number;
+  family: string | null;
+  x: number;
+  z: number;
+  radius: number;
+  height: number;
+  from: number;
+  to: number;
 }
 
 /** Builds the merged city geometry for one tier, with the skyline's measured extents. */
@@ -1230,15 +745,50 @@ export function buildCity(detail: Detail): {
   geometry: BufferGeometry;
   parts: CityParts;
   skyline: SkylineBounds[];
+  village: VillagePart[];
+  /** Index ranges of the skyline's triangles (towers, mid-rise and distant layers). */
+  ranges: { skyline: readonly [number, number] };
 } {
   const builder = new Builder();
   pavement(builder, detail);
   ground(builder, detail);
   river(builder, detail);
   lanes(builder, detail);
-  C.houses.forEach((spec) => house(builder, spec, detail));
-  C.trees.forEach((spec) => tree(builder, spec, detail));
-  C.palms.forEach((spec) => palm(builder, spec, detail));
+  const village: VillagePart[] = [];
+  const track = (
+    kind: VillagePart['kind'],
+    index: number,
+    family: string | null,
+    spec: { x: number; z: number },
+    build: () => void,
+  ) => {
+    const from = builder.indices.length;
+    const first = builder.positions.length;
+    build();
+    const { radius, height } = measure(builder, first, 'tower', 'block', spec);
+    village.push({
+      kind,
+      index,
+      family,
+      x: spec.x,
+      z: spec.z,
+      radius,
+      height,
+      from,
+      to: builder.indices.length,
+    });
+  };
+  C.houses.forEach((spec, i) =>
+    track('house', i, spec.archetype, spec, () => house(builder, spec, detail)),
+  );
+  C.trees.forEach((spec, i) =>
+    track('tree', i, spec.form, spec, () => tree(builder, spec, detail)),
+  );
+  C.palms.forEach((spec, i) => track('palm', i, null, spec, () => palm(builder, spec, detail)));
+  C.bananas.forEach((spec, i) =>
+    track('banana', i, null, spec, () => banana(builder, spec, detail)),
+  );
+  const skylineFrom = builder.indices.length;
   const bounds = skyline(builder, detail);
   return {
     geometry: builder.geometry(),
@@ -1248,7 +798,10 @@ export function buildCity(detail: Detail): {
       towers: C.towers.length,
       lanes: C.village.lanes.length,
       palms: C.palms.length,
+      bananas: C.bananas.length,
     },
     skyline: bounds,
+    village,
+    ranges: { skyline: [skylineFrom, builder.indices.length] },
   };
 }
