@@ -403,6 +403,8 @@
         transparent calc(var(--column-start) + 57rem)
       );
       pointer-events: none;
+      /* Kuala Lumpur sets it aside (Phase 8C.3E, at the end of this file). */
+      transition: opacity var(--dur-slow) var(--ease-out-silk);
     }
   }
 
@@ -3635,6 +3637,71 @@
         );
       mask-composite: intersect;
       pointer-events: none;
+    }
+  }
+
+  /*
+   * Kuala Lumpur's composition (Phase 8C.3E, desktop). The chapter's architecture fills
+   * the whole frame (the towers rise on the left as well as the right), so the fixed
+   * column wash, which dimmed the left of every Kuala Lumpur view, is set aside here: it
+   * fades out while Kuala Lumpur is the current chapter and back in after it. Every text
+   * block keeps its protection where it is. The beats, the discoveries and the plate texts
+   * already carry their own veils; the opening, which relied on the column wash, takes
+   * the same wash locally (below), so it scrolls away with the title and introduction
+   * instead of staying over the scene.
+   */
+  @media (width >= 64rem) {
+    :root[data-chapter='kuala-lumpur']:not([data-palette='opening']) .stage::after {
+      opacity: 0;
+    }
+
+    /*
+     * The opening's own wash: the column wash's fall-off, from the page's left edge to just
+     * past the title (the title, "Between Two Worlds", ends near 40rem from the column;
+     * the introduction is 34rem). It is strong under every word, gone 5rem sooner than the
+     * shared wash (which reaches under the longest chapter title), and feathered above
+     * and below. A pseudo-element at z-index -1, like the veils: under the text, above
+     * the Stage. Its left part lies off-screen, which adds no scrollable overflow.
+     */
+    #kuala-lumpur .chapter-section__opening {
+      --opening-wash: color-mix(in oklab, var(--chapter-bg) 84%, transparent);
+      --opening-feather: var(--space-8);
+      position: relative;
+    }
+
+    #kuala-lumpur .chapter-section__opening::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline-start: -100vw;
+      inline-size: calc(100vw + 52rem);
+      background: linear-gradient(
+        to right,
+        var(--opening-wash) 0,
+        var(--opening-wash) 100vw,
+        color-mix(in oklab, var(--chapter-bg) 80%, transparent) calc(100vw + 30rem),
+        color-mix(in oklab, var(--chapter-bg) 76%, transparent) calc(100vw + 43rem),
+        color-mix(in oklab, var(--chapter-bg) 30%, transparent) calc(100vw + 47rem),
+        transparent calc(100vw + 52rem)
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        var(--ink) var(--opening-feather),
+        var(--ink) calc(100% - var(--opening-feather)),
+        transparent
+      );
+      pointer-events: none;
+    }
+
+    /*
+     * The discoveries' veil, now seen against the lit towers rather than the column wash,
+     * fades out over twice the distance, so it reads as air around the panel rather than a
+     * card's edge. Its full strength under the panel, and so the contrast, is unchanged.
+     */
+    #kuala-lumpur .features {
+      --veil-reach: var(--space-9);
     }
   }
 }

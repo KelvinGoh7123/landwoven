@@ -188,3 +188,70 @@ test.describe("Kuala Lumpur's camera journey (Phase 7C)", () => {
     }
   });
 });
+
+/**
+ * Phase 8C.3E: Kuala Lumpur's composition. On desktop the fixed column wash steps aside
+ * while Kuala Lumpur is the current chapter, and comes back for the next one; the opening
+ * carries the same wash itself, strong under its title and introduction, so no text loses
+ * its protection; and the wash adds no horizontal overflow. Phones keep their bands.
+ */
+test.describe("Kuala Lumpur's composition (Phase 8C.3E)", () => {
+  const columnWash = (page: Page) =>
+    page.evaluate(() => getComputedStyle(document.querySelector('.stage')!, '::after').opacity);
+  const openingWash = (page: Page) =>
+    page.evaluate(() => {
+      const opening = document.querySelector('#kuala-lumpur .chapter-section__opening')!;
+      const style = getComputedStyle(opening, '::before');
+      const box = opening.getBoundingClientRect();
+      const right = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect().right;
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return {
+        content: style.content,
+        image: style.backgroundImage,
+        // Where the wash is still at full strength (76% or more): 43rem from the column.
+        strongUntil: box.left + 43 * rem,
+        title: right('#kuala-lumpur-title'),
+        lede: right('#kuala-lumpur .chapter-section__lede'),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+
+  test('desktop: the column wash gives way to local protection, and returns after', async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 1024, height: 768 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await open(page, '?quality=high#perak');
+      await expect(page.locator('html')).toHaveAttribute('data-chapter', 'perak');
+      await expect.poll(() => columnWash(page)).toBe('1');
+
+      await scrollToLine(page, 'kuala-lumpur-features-heading');
+      await expect(page.locator('html')).toHaveAttribute('data-chapter', 'kuala-lumpur');
+      await expect.poll(() => columnWash(page)).toBe('0');
+
+      const wash = await openingWash(page);
+      expect(wash.content).not.toBe('none');
+      expect(wash.image).toContain('linear-gradient');
+      expect(wash.title).toBeLessThanOrEqual(wash.strongUntil);
+      expect(wash.lede).toBeLessThanOrEqual(wash.strongUntil);
+      expect(wash.overflow).toBeLessThanOrEqual(0);
+
+      // The epilogue (and every other chapter) keeps the wash as before.
+      await scrollToLine(page, 'epilogue', 200);
+      await expect(page.locator('html')).not.toHaveAttribute('data-chapter', 'kuala-lumpur');
+      await expect.poll(() => columnWash(page)).toBe('1');
+    }
+  });
+
+  test('phones keep their full-bleed bands: no opening wash, no overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '?quality=standard#kuala-lumpur');
+    const wash = await openingWash(page);
+    expect(wash.content).toBe('none');
+    expect(wash.overflow).toBeLessThanOrEqual(0);
+  });
+});

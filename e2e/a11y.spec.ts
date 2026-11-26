@@ -50,6 +50,26 @@ test('desktop: dark Perak palette has no axe WCAG A/AA violations', async ({ pag
   expect(await violations(page)).toEqual([]);
 });
 
+/**
+ * Phase 8C.3E: Kuala Lumpur, which no scan visited before. The chapter's composition
+ * relies on local veils rather than the column wash, so the scans cover its opening and
+ * its discoveries, closed and with one open. axe cannot see through the WebGL canvas: the
+ * contrast over the live scene is measured separately, from pixels.
+ */
+test('desktop: Kuala Lumpur, with a discovery open, has no axe WCAG A/AA violations', async ({
+  page,
+}) => {
+  await openStory(page);
+  await chapterLink(page, 'Chapter 03 Kuala Lumpur').click();
+  await expect(page.locator('html')).toHaveAttribute('data-chapter', 'kuala-lumpur');
+  expect(await violations(page)).toEqual([]);
+  const discovery = page.locator('#kuala-lumpur .features__toggle').first();
+  await discovery.scrollIntoViewIfNeeded();
+  await discovery.click();
+  await expect(discovery).toHaveAttribute('aria-expanded', 'true');
+  expect(await violations(page)).toEqual([]);
+});
+
 test.describe('mobile (360px)', () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
@@ -58,6 +78,19 @@ test.describe('mobile (360px)', () => {
   }) => {
     await openStory(page, '#penang');
     await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test('dark Kuala Lumpur palette, discovery open, has no axe WCAG A/AA violations', async ({
+    page,
+  }) => {
+    await openStory(page, '#kuala-lumpur');
+    await expect(page.locator('html')).toHaveAttribute('data-chapter', 'kuala-lumpur');
+    expect(await violations(page)).toEqual([]);
+    const discovery = page.locator('#kuala-lumpur .features__toggle').first();
+    await discovery.scrollIntoViewIfNeeded();
+    await discovery.click();
+    await expect(discovery).toHaveAttribute('aria-expanded', 'true');
     expect(await violations(page)).toEqual([]);
   });
 });
