@@ -558,9 +558,9 @@ Direction A, "Refined Miniatures", with selected elements of B, "Cinematic Diora
   - Desktop arrival: a lower, city-facing camera (distance 7, pitch 0.24, yaw 0.3) looking slightly upwards (target 0.7 above its orbit point), so the kampung is in the foreground and the tower crowns stay in frame. The departure waypoint keeps the turn towards the epilogue under the §9.2 limit. Portrait compositions are unchanged.
   - The village sits further left, away from the chapter rail.
   - _Superseded by Phase 8C.3B (§9.13):_ Twelve generic towers composed by height (3.4–5.8 units), setbacks (the tallest steps in three times), crowns (flat, stepped, slanted, fin) and façades (curtain, banded, ribbed), grounded by podiums on every tier and a fading paved ground. A restrained scatter of warm lit windows (about 11% of tower panes, 45% of house windows), fixed by position and thinned by haze; never whole lit floors.
-  - Kampung houses: wider eaves, taller roofs, ridge caps and steps on every tier; fascia boards and veranda posts on standard and high.
+  - _Superseded by Phase 8C.3C (§9.14):_ Kampung houses: wider eaves, taller roofs, ridge caps and steps on every tier; fascia boards and veranda posts on standard and high.
   - A river between the kampung and the towers, its banks fading into the ground (never a floating strip), with concrete embankments on standard and high.
-  - Five restrained coconut palms among the houses, taller than the roofs.
+  - _Superseded by Phase 8C.3C (§9.14):_ Five restrained coconut palms among the houses, taller than the roofs.
   - Warm timber village against the cool glass skyline; environment opacity 0.88 (was 0.72).
   - _Known limitation:_ at 1024–1280px the kampung still sits partly behind the text column and the chapter rail; deferred to the Phase 6I.5 overlay redesign. _Phase 6I.5:_ the rail is gone, but the text column still overlaps part of the kampung; a KL-only lens shift would clip the knot, so an aspect-banded KL keyframe is deferred as a separate camera task.
 - **Performance:** DPR caps (1.0 / 1.25 / 1.25), draw calls and dependencies unchanged; no textures, shadow maps, post-processing or ambient animation. Perak at high is at the top of its 14–15 ms GPU p95 budget (accepted with limited headroom).
@@ -711,8 +711,26 @@ Direction B, the cinematic architectural miniature, from the 8C.3A exploration. 
 - **Height:** no building above 6.38 (the former tallest crown); the tallest point is 6.30 on every tier.
 - **Gold thread:** every building stays clear of the thread's path; tower #6 was moved to keep its gap at 0.83.
 - **Quality tiers:** every family keeps its silhouette on low; standard adds chamfers, recesses, twelve-sided plans, bands, frames, fins, balconies on every fourth floor and roof plant; high adds corner fins, ring beams and balconies on every second floor. City geometry stays within the 6k / 10k / 14k triangle maximums (`PROJECT_PLAN.md` §5.1).
-- **Unchanged:** the camera journey and stations, the houses and vegetation, the atmosphere and nightfall, the lighting, and the dark horizon band (assigned to 8C.3D).
+- **Unchanged:** the camera journey and stations, the houses and vegetation (at Phase 8C.3B; refined by Phase 8C.3C, §9.14), the atmosphere and nightfall, the lighting, and the dark horizon band (assigned to 8C.3D).
 - **Accepted limitations:** the items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.3B), including simple tower shafts, stepped and tapered towers hard to tell apart on narrow phones, a barely visible distant layer and the raised low and standard maximum height.
+
+### 9.14 Kampung Baru architecture and tropical vegetation (approved, Phase 8C.3C)
+
+Direction B continued for the village. It supersedes the kampung-house and palm descriptions in §9.4 (kept as the historical record). Values live in `src/content/kualaLumpur.ts` (`KL_CITY.houses`, `trees`, `palms`, `bananas`, `tones`); the construction in `src/scenes/kuala-lumpur/houses.ts` and `vegetation.ts`, on the builder extracted to `cityBuilder.ts` (with its approved `capped` option) and integrated by `city.ts`. An original architectural interpretation, not a surveyed reconstruction of actual buildings.
+
+- **Five traditional-house families**, one modular construction strategy, so they read as related houses of one place:
+  - **H1, long-gable timber (#1, #4):** long plan, deep gable overhang, raised structure, a veranda (serambi) under its own lower roof, a kitchen wing, timber walls.
+  - **H2, small gable (#2, #7):** compact plan, lower roof profile, a side landing and stairs, no veranda. A smaller related house, not a scaled H1.
+  - **H3, hipped roof (#5, #8):** hipped main roof and hipped veranda roof, on raised construction.
+  - **H4, part-masonry (#3):** plastered ground floor, timber upper floor, a vented gablet; a transitional character, without implying a specific construction history.
+  - **H5, plastered bungalow (#6):** low plinth, plastered walls, a porch on columns; grounded residential proportions.
+- **Construction vocabulary:** roof planes pass through the top of the walls, so the eaves overhang below and no roof floats; overhangs (eaves 0.14, gable ends 0.19), ridge caps, and fascia and barge boards from standard; vented gables (tebar layar); posts on footings under a floor beam; raised floor platforms; verandas; stepped staircases on stringers with handrails from standard; window sills, shutters and heads, and door heads, built only on walls facing the camera's side; secondary kitchen wings and lean-tos tucked under the main eaves. Tile courses, boards, openings and louvres stay in the existing procedural material (no per-tile modelling, no textures).
+- **Deterministic variation:** every variation comes from a house's authored fields (plan, roof rise, wall and roof tints, entrance, veranda depth, kitchen wing, stair offset). The added tones are mixes of existing tokens; house parts use the existing timber, plaster, tile, sheet and rail surface kinds.
+- **Vegetation:** ten trees (seven before) with lobed canopies in two forms, rounded and spreading, layered light and deep; six coconut palms (five before) with curved trunks and crowns of arching, folded fronds varied by age (the existing environmental sway is unchanged); four banana clumps as a low middle layer. Deterministic, and the current density is approved: no further vegetation expansion is proposed.
+- **Quality tiers:** every tier keeps each house's footprint, roof form, foundations, verandas, stairs and wings, and each plant's silhouette; standard and high add details (trim, vents, rails, sills; shutters, heads, corner posts and a fuller post grid on high; more canopy lobes, fronds and facets). City geometry: 4,357 / 8,297 / 11,893 triangles, within the preferred working ceilings of 5,000 / 8,500 / 12,000 and the absolute maximums of 6,000 / 10,000 / 14,000 (`PROJECT_PLAN.md` §5.1). The remaining capacity is not an instruction to add detail.
+- **Gold thread and camera:** houses and plants keep at least 0.5 from the thread's surface (house #8 moved 0.20 in x, its stair turned away; two palms moved locally); the thread and camera journey are unchanged. Physical clearance does not guarantee visibility: the slightly higher thread occlusion at portrait station C is accepted.
+- **Unchanged:** the completed skyline (§9.13), the ground, river and lanes, the materials, lighting, atmosphere and nightfall, the camera, and the dark horizon band (assigned to 8C.3D).
+- **Accepted limitations:** the fourteen items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.3C), including H3 and H5 appearing similar from the raised station, barely visible fine high-tier details, saturated roof colours and stairs simplifying into diagonals on narrow phones.
 
 ## 10. Signature opening and epilogue (Phase 6)
 
