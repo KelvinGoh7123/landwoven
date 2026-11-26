@@ -89,6 +89,20 @@ export interface Sky {
   glowSpread: number;
   /** Gentle darkening towards the screen corners (0 none). */
   vignette: number;
+  /**
+   * Phase 8C.3D, optional (the defaults, scenes/stageMaterials.ts, are the sky before it): the
+   * half-width of the ground-to-sky step on the view ray, the distance below the horizon
+   * over which the distant land darkens from the horizon air, and how much of the low
+   * glow carries into that air below the horizon.
+   */
+  horizonSoftness?: number;
+  groundFalloff?: number;
+  groundGlow?: number;
+  /**
+   * Nightfall (Kuala Lumpur only, Phase 7C; configurable since 8C.3D): at full night the
+   * zenith and horizon darken by these shares and the glow grows by `glow`.
+   */
+  night?: { zenith: number; horizon: number; glow: number };
 }
 
 export interface ChapterAtmosphere {
@@ -216,16 +230,19 @@ export const KL_ATMOSPHERE = {
     directIntensity: 1.6,
     position: [8.5, 4.2, -3.2],
   },
+  // The rig (shared lights) is unchanged since Phase 6I.1, so the gold thread is lit as
+  // before; Phase 8C.3D's blue-hour balance is in the city's own grade below.
   grade: {
     key: [0.85, 0.42, -0.32],
-    keyMain: { token: 'kl-tungsten', amount: 0.9, gain: 1.5 },
-    fillMain: { token: 'kl-glass', amount: 0.2, gain: 0.82 },
+    keyMain: { token: 'kl-tungsten', amount: 0.55, gain: 1.15 },
+    fillMain: { token: 'kl-glass', amount: 0.3, gain: 1.45 },
     keySelected: { token: 'kl-glass', amount: 0.6, gain: 0.98 },
-    fillSelected: { token: 'kl-glass', amount: 0.65, gain: 0.5 },
+    fillSelected: { token: 'kl-glass', amount: 0.6, gain: 0.8 },
     rim: { token: 'kl-glass', amount: 0.7, gain: 0.14 },
+    // Distance haze is the city's own, towards its sky (cityMaterial.ts, Phase 8C.3D).
     fog: KL_AIR,
     fogRange: [11, 26],
-    fogAmount: 0.5,
+    fogAmount: 0,
     mist: { token: 'env-kl-air', toward: 'kl-glass', amount: 0.2 },
     mistHeight: [0, 2.5],
     mistAmount: 0.16,
@@ -234,10 +251,16 @@ export const KL_ATMOSPHERE = {
   sky: {
     zenith: { token: 'kl-night' },
     horizon: KL_AIR,
-    ground: { token: 'env-kl-land' },
+    ground: { token: 'env-kl-land', toward: 'env-kl-air', amount: 0.35 },
     glow: { token: 'env-kl-glow', gain: 0.22 },
     glowDirection: [-0.15, 0.04, -1],
     glowSpread: 6,
     vignette: 0.14,
+    // Phase 8C.3D: a soft horizon, distant land that darkens slowly from the air, and the
+    // city glow carried into that air, so the far ground meets the sky without a band.
+    horizonSoftness: 0.05,
+    groundFalloff: 0.35,
+    groundGlow: 0.6,
+    night: { zenith: 0.35, horizon: 0.3, glow: 0.5 },
   },
 } satisfies ChapterAtmosphere;

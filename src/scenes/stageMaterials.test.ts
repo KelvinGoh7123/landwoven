@@ -129,8 +129,10 @@ describe('chapter materials', () => {
     '%s applies the cinematic grade once, after its own grade and before the output',
     (_, fragmentFor) => {
       const fragment = fragmentFor();
-      expect(fragment.match(/float cineFog/g)).toHaveLength(1);
-      const grade = fragment.indexOf('float cineFog');
+      // The grade's key-to-fill line (Kuala Lumpur leaves out the grade's fog since Phase
+      // 8C.3D: its haze goes towards its sky instead, cityMaterial.test.ts).
+      expect(fragment.match(/float cineFacing/g)).toHaveLength(1);
+      const grade = fragment.indexOf('float cineFacing');
       expect(grade).toBeGreaterThan(fragment.indexOf('vec3 outgoingLight'));
       expect(grade).toBeLessThan(fragment.indexOf('#include <opaque_fragment>'));
     },

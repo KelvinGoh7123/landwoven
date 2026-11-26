@@ -311,6 +311,7 @@ function CameraRig({
 }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const invalidate = useThree((state) => state.invalidate);
+  const canvas = useThree((state) => state.gl.domElement);
   const framedSize = useRef('');
   const size = useRef({ width: 0, height: 0 });
 
@@ -428,6 +429,10 @@ function CameraRig({
       penang.set(visibility[1]);
       perak.set(visibility[2]);
       kl.set(visibility[3]);
+      // The nightfall as applied (Phase 8C.3D), for the production E2E to read: written
+      // only when it changes, inside a redraw the scroll already caused.
+      const night = ENVIRONMENTAL_MOTION.uniforms.kl.value.w.toFixed(3);
+      if (canvas.dataset.klNightfall !== night) canvas.dataset.klNightfall = night;
       invalidate();
     };
     apply();
@@ -446,6 +451,7 @@ function CameraRig({
     };
   }, [
     camera,
+    canvas,
     invalidate,
     reducedMotion,
     environmentalMotion,

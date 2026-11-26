@@ -1,9 +1,10 @@
 /**
  * Shared shader helpers for the 3D stage: the camera-distance fade and per-group opacity
- * used by the thread, the threshold arcade and the chapter environments, and the
- * cinematic lighting shared by the chapters (Phase 6I.1).
+ * used by the thread, the threshold arcade and the chapter environments, the cinematic
+ * lighting shared by the chapters (Phase 6I.1), and the chapter sky as a shader function
+ * (Phase 8C.3D).
  */
-import { Color, type Vector4, type WebGLProgramParametersWithUniforms } from 'three';
+import { Color, Vector3, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
 import {
   SCENE_LIGHTS,
   type CinematicGrade,
@@ -144,10 +145,127 @@ export function cinematicGrade(grade: CinematicGrade, inputs: GradeInputs): stri
     float cineRim = pow(1.0 - abs(dot(${normal}, normalize(cameraPosition - ${world}))), 3.0);
     outgoingLight += ${glslColour(lightTint(grade.rim))} * cineRim * smoothstep(-0.3, 0.5, cineFacing);
 #endif
-    float cineFog = smoothstep(${n(grade.fogRange[0])}, ${n(grade.fogRange[1])}, cineDistance) * ${n(grade.fogAmount)};
+${
+  // A chapter that draws its own distance haze (Kuala Lumpur since Phase 8C.3D, towards
+  // its sky) sets fogAmount 0, and the fog is left out.
+  grade.fogAmount > 0
+    ? `    float cineFog = smoothstep(${n(grade.fogRange[0])}, ${n(grade.fogRange[1])}, cineDistance) * ${n(grade.fogAmount)};
     outgoingLight = mix(outgoingLight, ${glslColour(toneColor(grade.fog))}, clamp(cineFog, 0.0, 1.0));
-    float cineMist = (1.0 - smoothstep(${n(grade.mistHeight[0])}, ${n(grade.mistHeight[1])}, ${height}))
+`
+    : ''
+}    float cineMist = (1.0 - smoothstep(${n(grade.mistHeight[0])}, ${n(grade.mistHeight[1])}, ${height}))
       * smoothstep(${n(grade.mistNear)}, ${n(grade.mistNear + 4)}, cineDistance) * ${n(grade.mistAmount)};
     outgoingLight = mix(outgoingLight, ${glslColour(toneColor(grade.mist))}, clamp(cineMist, 0.0, 1.0));
   }`;
+}
+
+/**
+ * The chapter sky as a shader function (Phase 8C.1; shared since Phase 8C.3D). The
+ * backdrop quad (ChapterAtmosphere.tsx) draws it behind every chapter world; Kuala Lumpur's
+ * city (cityMaterial.ts) samples the same function along its own view rays, so distance
+ * haze dissolves the city into exactly the sky behind it rather than into a separate haze
+ * colour, and the far ground meets the horizon without a band.
+ *
+ * The uniforms are one shared set: ChapterBackdrop blends them from the visible chapters
+ * once per rendered frame (before the scene draws), and every material that includes
+ * SKY_GLSL reads the same objects. Nothing here requests frames.
+ */
+
+/**
+ * The sky's shape (Sky in content/atmosphere.ts): x glow spread, y the half-width of the
+ * ground-to-sky step on the view ray, z the distance below the horizon over which the
+ * distant land darkens from the horizon air, w how much of the low glow carries into the
+ * air below the horizon. Defaults are the sky as it was before Phase 8C.3D.
+ */
+export const SKY_SHAPE_DEFAULTS = {
+  horizonSoftness: 0.006,
+  groundFalloff: 0.16,
+  groundGlow: 0,
+} as const;
+
+export const SKY_UNIFORMS = {
+  uZenith: { value: new Color() },
+  uHorizon: { value: new Color() },
+  uGround: { value: new Color() },
+  uGlow: { value: new Color() },
+  uGlowDirection: { value: new Vector3(1, 0, 0) },
+  uSkyShape: {
+    value: new Vector4(
+      4,
+      SKY_SHAPE_DEFAULTS.horizonSoftness,
+      SKY_SHAPE_DEFAULTS.groundFalloff,
+      SKY_SHAPE_DEFAULTS.groundGlow,
+    ),
+  },
+};
+
+/**
+ * Declarations and `vec3 landwovenSky(vec3 ray)` (ray normalised, world space), in linear
+ * colour before tone mapping. With the default shape it is exactly the pre-8C.3D sky.
+ */
+export const SKY_GLSL = /* glsl */ `
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uGround;
+uniform vec3 uGlow;
+uniform vec3 uGlowDirection;
+uniform vec4 uSkyShape;
+vec3 landwovenSky(vec3 ray) {
+  float up = ray.y;
+  // Air at the horizon rising into the upper sky; the curve keeps the haze band low.
+  vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.62, up), 0.62));
+  // A soft sun or urban glow, wide and low, strongest just above the horizon.
+  float towards = max(dot(ray, uGlowDirection), 0.0);
+  vec3 glow = uGlow * pow(towards, uSkyShape.x) * (1.0 - smoothstep(0.02, 0.5, up));
+  sky += glow * smoothstep(-0.03, 0.02, up);
+  // Distant land below the horizon, through the same air (and, where the sky carries it,
+  // the low glow fading into that air).
+  float below = smoothstep(0.0, uSkyShape.z, -up);
+  vec3 ground = mix(uHorizon, uGround, below) + glow * (uSkyShape.w * (1.0 - below));
+  return mix(ground, sky, smoothstep(-uSkyShape.y, uSkyShape.y, up));
+}`;
+
+export interface SkyShape {
+  spread: number;
+  horizonSoftness?: number;
+  groundFalloff?: number;
+  groundGlow?: number;
+}
+
+/**
+ * The blended sky shape (uSkyShape) for the visible chapters' shares (summing to 1): with
+ * only chapters that keep the defaults visible, it is exactly the pre-8C.3D shape.
+ */
+export function blendSkyShape(
+  skies: readonly SkyShape[],
+  shares: readonly number[],
+  target: Vector4,
+) {
+  target.set(0, 0, 0, 0);
+  skies.forEach((sky, index) => {
+    const w = shares[index] ?? 0;
+    target.x += sky.spread * w;
+    target.y += (sky.horizonSoftness ?? SKY_SHAPE_DEFAULTS.horizonSoftness) * w;
+    target.z += (sky.groundFalloff ?? SKY_SHAPE_DEFAULTS.groundFalloff) * w;
+    target.w += (sky.groundGlow ?? SKY_SHAPE_DEFAULTS.groundGlow) * w;
+  });
+  return target;
+}
+
+/**
+ * Kuala Lumpur's nightfall on the sky (Phase 7C): at `night` (0 dusk, 1 night, already
+ * weighted by the city's share of the sky) the zenith and horizon darken and the glow
+ * grows by the chapter's `night` shares. 0 leaves the colours untouched; the result
+ * depends only on `night`, so it is the same scrolling either way.
+ */
+export function darkenSkyForNight(
+  colours: { zenith: Color; horizon: Color; glow: Color },
+  darken: { zenith: number; horizon: number; glow: number } | undefined,
+  night: number,
+) {
+  if (!(night > 0) || !darken) return;
+  const k = Math.min(1, night);
+  colours.zenith.multiplyScalar(1 - darken.zenith * k);
+  colours.horizon.multiplyScalar(1 - darken.horizon * k);
+  colours.glow.multiplyScalar(1 + darken.glow * k);
 }

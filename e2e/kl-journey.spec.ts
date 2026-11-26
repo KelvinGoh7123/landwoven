@@ -140,4 +140,51 @@ test.describe("Kuala Lumpur's camera journey (Phase 7C)", () => {
     expect((await frame(direct)).equals(arrived)).toBe(true);
     await direct.close();
   });
+
+  test('the nightfall the scene applies follows the scroll, both ways, and stays off without motion', async ({
+    browser,
+  }) => {
+    // Phase 8C.3D: the value the Stage actually applied (the canvas's data-kl-nightfall),
+    // not a screenshot, so the mapping itself is checked at its endpoints and in between.
+    const nightfall = async (page: Page) =>
+      Number(await page.locator('.stage canvas').getAttribute('data-kl-nightfall'));
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await open(page, '?quality=high#kuala-lumpur');
+    test.skip(
+      (await page.getByTestId('stage').getAttribute('data-state')) !== 'ready',
+      'needs WebGL',
+    );
+    // Dusk at the arrival, night at the skyline reveal (C).
+    await scrollToLine(page, 'kuala-lumpur');
+    expect(await nightfall(page)).toBe(0);
+    await scrollToLine(page, 'kuala-lumpur-features-heading');
+    expect(await nightfall(page)).toBe(1);
+    // Part of the way back: strictly between, and the same value whichever way it is
+    // reached (from the reveal above, then from the arrival below).
+    await scrollToLine(page, 'kuala-lumpur-features-heading', -220);
+    const between = await nightfall(page);
+    expect(between).toBeGreaterThan(0);
+    expect(between).toBeLessThan(1);
+    await scrollToLine(page, 'kuala-lumpur');
+    await scrollToLine(page, 'kuala-lumpur-features-heading', -220);
+    expect(await nightfall(page)).toBe(between);
+    // Further on, beyond the reveal, night holds.
+    await scrollToLine(page, 'kl-two-worlds-heading');
+    expect(await nightfall(page)).toBe(1);
+    await page.close();
+
+    // Reduced motion and the low tier keep the dusk frame throughout.
+    for (const options of [{ query: '?quality=low' }, { query: '?quality=high', reduce: true }]) {
+      const other = await browser.newPage({
+        viewport: { width: 1440, height: 900 },
+        ...(options.reduce ? { reducedMotion: 'reduce' as const } : {}),
+      });
+      await open(other, `${options.query}#kuala-lumpur`);
+      if ((await other.getByTestId('stage').getAttribute('data-state')) === 'ready') {
+        await scrollToLine(other, 'kuala-lumpur-features-heading');
+        expect(await nightfall(other)).toBe(0);
+      }
+      await other.close();
+    }
+  });
 });

@@ -30,9 +30,10 @@
  *   away keep a cool, subdued shade (all tiers);
  * - the towers take a cooler key and a deeper cool shade, so the warm village stands
  *   inside a cooler city (all tiers);
- * - atmospheric perspective: colour eases into a haze from the night background lifted
- *   towards tower glass, by distance, ahead of the far alpha fade, so the far skyline
- *   softens while the village stays clear (all tiers);
+ * - atmospheric perspective: colour eases, by distance and ahead of the far alpha fade,
+ *   into the sky behind it along the view ray (since Phase 8C.3D the shared analytic sky,
+ *   scenes/stageMaterials.ts, which also carries the nightfall and the city glow), so the far
+ *   skyline and the far ground dissolve into the same air as the horizon (all tiers);
  * - the village darkens softly towards the ground under raised floors, and each tower
  *   differs slightly in tone (standard and high);
  * - haze that gathers low between the towers and thins with height (high);
@@ -43,6 +44,13 @@
  *   in nine, never whole floors) and a warm light in some house windows, thinned by haze
  *   (all tiers). Which windows are lit depends only on their position, so the pattern is
  *   fixed.
+ *
+ * - materials and light (Phase 8C.3D, the blue-hour direction L2): painted frames round
+ *   timber windows; clay tile keeps only part of its saturation; plaster's shade is
+ *   lifted; leaves and fronds take a cooler, less tungsten key than the timber; glass
+ *   (between a tower's slabs and fins) and metal sheet catch the same sky along the
+ *   reflected ray, a little face on and more at grazing angles, never a mirror; the
+ *   nightfall dims and cools the daylit surfaces.
  *
  * Everything depends only on the geometry and the camera: the same frame for the same
  * scroll position in either direction. No noise lookups are used by the grade. The one
@@ -56,7 +64,7 @@ import { KL_ATMOSPHERE } from '../../content/atmosphere.ts';
 import { KL_CITY } from '../../content/kualaLumpur.ts';
 import type { ToneMix } from '../../content/perak.ts';
 import { colors, type ColorToken } from '../../styles/tokens.ts';
-import { cinematicGrade } from '../stageMaterials.ts';
+import { cinematicGrade, SKY_GLSL, SKY_UNIFORMS } from '../stageMaterials.ts';
 import { ROLE, SURFACE } from './city.ts';
 
 const S = KL_CITY.surface;
@@ -98,13 +106,20 @@ uniform vec4 uMotion;
 #define KL_VILLAGE_COOL ${vec3(tint('kl-glass', L.villageCool).multiplyScalar(L.villageShadeGain))}
 #define KL_TOWER_KEY ${vec3(tint('kl-glass', L.towerKey).multiplyScalar(L.towerKeyGain))}
 #define KL_TOWER_SHADE ${vec3(tint('kl-glass', L.towerShade).multiplyScalar(L.towerShadeGain))}
-#define KL_HAZE ${vec3(mixTone(L.haze))}
+#define KL_FOLIAGE_KEY ${vec3(tint('kl-tungsten', L.foliageWarm).multiplyScalar(L.villageKeyGain))}
+#define KL_FOLIAGE_SHADE ${vec3(tint('pk-jade', L.foliageCool).multiplyScalar(L.villageShadeGain))}
+#define KL_NIGHT ${vec3(tint('kl-glass', N.cool).multiplyScalar(N.dim))}
+#define KL_TRIM ${vec3(mixTone(KL_CITY.tones.trim))}
 #define KL_LIT ${vec3(new Color(colors['kl-tungsten']))}
+${SKY_GLSL}
 varying vec4 vKlSurface;
 varying vec2 vKlFace;
 varying vec3 vKlWorld;
 // How brightly this fragment is a lit window (set in the colour pass, used in the grade).
 float klLit = 0.0;
+// How much of this fragment is tower glass, or corrugated metal sheet (colour pass), which
+// catch the sky at grazing angles in the grade.
+float klSheen = 0.0;
 float klHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -182,7 +197,9 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
         frame = mix(frame, doorFrame, centre);
       }
 #if KL_DETAIL >= 2
-      timber = mix(timber, diffuseColor.rgb * 1.18, clamp(frame - window, 0.0, 1.0));
+      // A painted frame round each opening, lighter than the boards (Phase 8C.3D).
+      timber = mix(timber, mix(diffuseColor.rgb * 1.18, KL_TRIM, ${glsl(S.trim)}),
+        clamp(frame - window, 0.0, 1.0));
 #endif
       vec3 opening = KL_OPENING;
 #if KL_DETAIL >= 3
@@ -240,6 +257,12 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
 #endif
     roof *= mix(0.8, 1.0, smoothstep(0.0, 0.08, v));
     roof *= mix(1.0, 1.16, smoothstep(0.93, 0.99, v));
+    if (klKind == ${SURFACE.tile}) {
+      // Weathered clay rather than fresh orange (Phase 8C.3D): part of the saturation goes.
+      roof = mix(vec3(dot(roof, vec3(0.2126, 0.7152, 0.0722))), roof, ${glsl(S.tileSaturation)});
+    } else {
+      klSheen = ${glsl(S.sheetSheen)};
+    }
     diffuseColor.rgb = roof;
   } else if (klKind == ${SURFACE.timber}) {
 #if KL_DETAIL >= 2
@@ -290,7 +313,8 @@ const fragmentBody = () => /* glsl */ `#include <color_fragment>
     slab = max(slab, smoothstep(0.985, 0.995, v));
     vec3 structure = mix(diffuseColor.rgb, KL_CONCRETE, klStructure);
     float structural = clamp(max(slab, frame), 0.0, 1.0);
-    diffuseColor.rgb = mix(glass * 0.92, structure, structural);
+    diffuseColor.rgb = mix(glass * ${glsl(S.glassTone)}, structure, structural);
+    klSheen = 1.0 - structural;
     {
       // A scatter of lit panes: one cell per bay and floor, inset from its frame, so a lit
       // window never reads as a whole lit floor.
@@ -318,10 +342,16 @@ const lightingBody = () => /* glsl */ `{
   int klKind = int(vKlSurface.x + 0.5);
   bool klTower = klKind >= ${SURFACE.glass};
   float height = vKlWorld.y - KL_GROUND;
+  // Leaves and fronds: plain surfaces above the ground (the ground, lanes and banks lie
+  // on it; the river is variant 8).
+  bool klFoliage = klKind == 0 && height > ${glsl(S.foliageAbove)} && vKlSurface.y < 7.5;
   vec3 worldNormal = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
   float lit = smoothstep(-0.25, 0.85, dot(worldNormal, KL_KEY));
-  outgoingLight *= klTower ? mix(KL_TOWER_SHADE, KL_TOWER_KEY, lit)
-                           : mix(KL_VILLAGE_COOL, KL_VILLAGE_WARM, lit);
+  vec3 klShade = klTower ? KL_TOWER_SHADE : klFoliage ? KL_FOLIAGE_SHADE : KL_VILLAGE_COOL;
+  // Lime plaster scatters more light into its shade than timber (Phase 8C.3D).
+  if (klKind == ${SURFACE.plaster}) klShade = mix(klShade, vec3(1.0), ${glsl(L.plasterLift)});
+  outgoingLight *= mix(klShade,
+    klTower ? KL_TOWER_KEY : klFoliage ? KL_FOLIAGE_KEY : KL_VILLAGE_WARM, lit);
 #if KL_DETAIL >= 2
   if (klTower) {
     // Each tower a little lighter or darker (seeded by its façade and bay width, which
@@ -332,18 +362,32 @@ const lightingBody = () => /* glsl */ `{
     outgoingLight *= mix(${glsl(L.contactShade)}, 1.0, smoothstep(0.0, ${glsl(L.contactHeight)}, height));
   }
 #endif
+${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal', height: 'height', selected: 'klTower ? 1.0 : 0.0' })}
+  vec3 klView = normalize(vKlWorld - cameraPosition);
+  if (klSheen > 0.0) {
+    // Glass and metal sheet catch the sky at grazing angles: the same analytic sky as the
+    // backdrop, along the reflected ray (Schlick's curve, capped; no environment map).
+    vec3 klMirror = reflect(klView, worldNormal);
+    klMirror.y = abs(klMirror.y);
+    float klFresnel = pow(1.0 - clamp(dot(worldNormal, -klView), 0.0, 1.0), 5.0);
+    outgoingLight = mix(outgoingLight, landwovenSky(klMirror),
+      klSheen * (${glsl(L.reflectBase)} + ${glsl(L.reflectGrazing)} * klFresnel));
+  }
+  if (uMotion.w > 0.001) {
+    // Nightfall: the daylit surfaces dim and cool, and the house windows warm, so the
+    // lights carry the city and the kampung.
+    outgoingLight *= mix(vec3(1.0), KL_NIGHT, uMotion.w);
+    if (!klTower) klLit *= mix(1.0, ${glsl(N.houseGlow)}, uMotion.w);
+  }
+  // Atmospheric perspective (Phase 8C.3D): colour eases, with distance, into the sky
+  // behind it along this view ray (stageMaterials.ts), so the far skyline and the far ground
+  // dissolve into the same air as the horizon, at every point of the nightfall.
   float haze = smoothstep(${glsl(L.hazeRange[0])}, ${glsl(L.hazeRange[1])}, length(vViewPosition));
 #if KL_DETAIL >= 3
   haze *= mix(1.15, 0.85, smoothstep(0.0, 6.0, height));
 #endif
-  outgoingLight = mix(outgoingLight, KL_HAZE, clamp(haze * ${glsl(L.hazeAmount)}, 0.0, 1.0));
-${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal', height: 'height', selected: 'klTower ? 1.0 : 0.0' })}
-  if (uMotion.w > 0.001) {
-    // Nightfall: the daylit surfaces dim and the house windows warm, so the lights carry
-    // the city and the kampung.
-    outgoingLight *= mix(1.0, ${glsl(N.dim)}, uMotion.w);
-    if (!klTower) klLit *= mix(1.0, ${glsl(N.houseGlow)}, uMotion.w);
-  }
+  vec3 klAir = landwovenSky(klView);
+  outgoingLight = mix(outgoingLight, klAir, clamp(haze * ${glsl(L.hazeAmount)}, 0.0, 1.0));
   // Lit windows glow warm, less so through the haze.
   outgoingLight += KL_LIT * klLit * (klTower ? ${glsl(L.litTower)} : ${glsl(L.litHouse)}) * (1.0 - 0.55 * haze);
   if (uMotion.y > 0.5 && klKind == 0 && abs(vKlSurface.y - 8.0) < 0.5) {
@@ -351,7 +395,7 @@ ${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal'
     // highlight that glides down the river with the reading phase (river vertices only).
     float mvBand = mix(3.0, -15.0, clamp(uMotion.x, 0.0, 1.0));
     float mvGlint = exp(-pow((vKlWorld.x - mvBand) / 1.5, 2.0));
-    outgoingLight += KL_LIT * mvGlint * 0.48 * (0.65 + 0.35 * sin(vKlWorld.x * 7.0 + vKlWorld.z * 13.0));
+    outgoingLight += KL_LIT * mvGlint * ${glsl(L.riverGlint)} * (0.65 + 0.35 * sin(vKlWorld.x * 7.0 + vKlWorld.z * 13.0));
   }
 }
 #include <opaque_fragment>`;
@@ -359,6 +403,7 @@ ${cinematicGrade(KL_ATMOSPHERE.grade, { world: 'vKlWorld', normal: 'worldNormal'
 /** onBeforeCompile part for the city's colour pass (combine with the fade). */
 export function withCitySurfaces(shader: WebGLProgramParametersWithUniforms) {
   shader.uniforms.uMotion = ENVIRONMENTAL_MOTION.uniforms.kl;
+  Object.assign(shader.uniforms, SKY_UNIFORMS);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', vertexHead)
     .replace('#include <project_vertex>', vertexBody);

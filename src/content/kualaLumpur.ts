@@ -858,6 +858,8 @@ export const KL_CITY = {
     foliageDeep: { base: 'pk-jade', toward: 'kl-night', amount: 0.58 } as ToneMix,
     frondDry: { base: 'kl-river', toward: 'pk-jade', amount: 0.45 } as ToneMix,
     banana: { base: 'env-meadow', toward: 'kl-night', amount: 0.38 } as ToneMix,
+    /** Phase 8C.3D: painted window and door frames on timber walls. */
+    trim: { base: 'kl-dome', toward: 'kl-river', amount: 0.4 } as ToneMix,
   },
   /**
    * Procedural surface detail (Step 5.2), in world units: drawn in the colour pass from
@@ -895,6 +897,20 @@ export const KL_CITY = {
      */
     litPanes: 0.11,
     litHouseWindows: 0.45,
+    /**
+     * Materials (Phase 8C.3D): how far window frames move towards the painted trim tone;
+     * the share of its saturation clay tile keeps; how strongly metal sheet catches the
+     * sky, relative to glass; and the glass tone between a tower's slabs and fins.
+     */
+    trim: 0.45,
+    tileSaturation: 0.68,
+    /**
+     * Plain surfaces higher than this above the ground are leaves and fronds, which take
+     * their own light (Phase 8C.3D); the ground, lanes, banks and river lie below it.
+     */
+    foliageAbove: 0.06,
+    sheetSheen: 0.6,
+    glassTone: 0.86,
   },
   /**
    * Cinematic light and depth (Step 5.3), a grade on the city's own lit colour in its
@@ -909,24 +925,43 @@ export const KL_CITY = {
     /** Direction towards the key light, world space (normalised in the shader). */
     key: [0.85, 0.42, -0.32] as const,
     /** Village: warm key tint (from kl-tungsten) and cool shade (from kl-glass), with gains. */
-    villageWarm: 0.3,
+    villageWarm: 0.22,
     villageCool: 0.32,
-    villageKeyGain: 1.14,
-    villageShadeGain: 0.8,
+    villageKeyGain: 1.06,
+    villageShadeGain: 1.4,
     /** Towers: a cooler key (kl-glass) and a deeper cool shade. */
     towerKey: 0.18,
-    towerShade: 0.45,
-    towerKeyGain: 1.04,
-    towerShadeGain: 0.72,
+    towerShade: 0.4,
+    towerKeyGain: 1.1,
+    towerShadeGain: 0.8,
+    /**
+     * Foliage (Phase 8C.3D): a key with little of the tungsten warmth, so leaves stay
+     * green rather than olive, over a shade tinted towards jade.
+     */
+    foliageWarm: 0.1,
+    foliageCool: 0.25,
+    /** Phase 8C.3D: plaster's shade is lifted this far towards its key's neutral. */
+    plasterLift: 0.15,
     /** Height over which the village darkens towards the ground (standard and high). */
     contactHeight: 0.24,
-    contactShade: 0.78,
+    contactShade: 0.82,
     /** Slight tonal difference from tower to tower (standard and high). */
     towerSpread: 0.1,
-    /** The haze colour, and the distance over which it builds up to its full strength. */
-    haze: { base: 'env-kl-air', toward: 'kl-glass', amount: 0.12 } as ToneMix,
-    hazeRange: [10, 24] as const,
-    hazeAmount: 0.5,
+    /**
+     * The distance over which haze builds up to its full strength. Since Phase 8C.3D its
+     * colour is the sky behind each surface (scenes/stageMaterials.ts), and it carries the chapter's
+     * distance fog too (KL_ATMOSPHERE.grade.fogAmount is 0).
+     */
+    hazeRange: [10, 26] as const,
+    hazeAmount: 0.68,
+    /**
+     * Glass and sheet catch the sky (Phase 8C.3D): a small share face on, rising towards
+     * grazing angles.
+     */
+    reflectBase: 0.05,
+    reflectGrazing: 0.28,
+    /** The river highlight's strength (0.48 before Phase 8C.3D). */
+    riverGlint: 0.34,
     /** Lit windows' warm glow (kl-tungsten) on towers and houses, thinned by haze. */
     litTower: 0.32,
     litHouse: 0.42,
@@ -937,7 +972,7 @@ export const KL_CITY = {
    * by one at fixed points, never whole floors; the daylit surfaces dim to `dim`; and the
    * house windows' warm light grows by `houseGlow`.
    */
-  nightfall: { panes: 0.12, dim: 0.7, houseGlow: 1.6 },
+  nightfall: { panes: 0.12, dim: 0.64, cool: 0.25, houseGlow: 1.6 },
   /**
    * The city rises after the palette changes to Kuala Lumpur's (the top of section 3;
    * cameraPath.ts, HANDOVER) and dissolves over camera progress 3.75 to 4.2, as the camera

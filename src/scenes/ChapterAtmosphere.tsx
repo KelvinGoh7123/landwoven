@@ -18,18 +18,27 @@ import { PREPARE_KEY } from './chapterPreparation.ts';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
-  Color,
   NoBlending,
   PlaneGeometry,
   ShaderMaterial,
   Vector3,
+  Vector4,
+  type Color,
   type AmbientLight,
   type DirectionalLight,
   type Mesh,
 } from 'three';
 import type { ChapterAtmosphere, Sky, Tone } from '../content/atmosphere.ts';
 import { ENVIRONMENTAL_MOTION } from './environmentalMotion.ts';
-import { blendLights, toneColor, type OpacityUniform } from './stageMaterials.ts';
+import {
+  blendLights,
+  blendSkyShape,
+  darkenSkyForNight,
+  SKY_GLSL,
+  SKY_UNIFORMS,
+  toneColor,
+  type OpacityUniform,
+} from './stageMaterials.ts';
 
 export interface AtmosphereProps {
   /** Each chapter's atmosphere, in the same order as its visibility. */
@@ -83,27 +92,12 @@ void main() {
 
 const fragmentShader = /* glsl */ `
 uniform float uOpacity;
-uniform vec3 uZenith;
-uniform vec3 uHorizon;
-uniform vec3 uGround;
-uniform vec3 uGlow;
-uniform vec3 uGlowDirection;
-uniform float uGlowSpread;
 uniform float uVignette;
+${SKY_GLSL}
 varying vec2 vUv;
 varying vec3 vRay;
 void main() {
-  vec3 ray = normalize(vRay);
-  float up = ray.y;
-  // Air at the horizon rising into the upper sky; the curve keeps the haze band low.
-  vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, 0.62, up), 0.62));
-  // A soft sun or urban glow, wide and low, strongest just above the horizon.
-  float towards = max(dot(ray, uGlowDirection), 0.0);
-  sky += uGlow * pow(towards, uGlowSpread) * (1.0 - smoothstep(0.02, 0.5, up))
-    * smoothstep(-0.03, 0.02, up);
-  // Distant land below the horizon, through the same air.
-  vec3 ground = mix(uHorizon, uGround, smoothstep(0.0, 0.16, -up));
-  vec3 colour = mix(ground, sky, smoothstep(-0.006, 0.006, up));
+  vec3 colour = landwovenSky(normalize(vRay));
   vec2 e = (vUv - 0.5) * vec2(1.0, 1.15);
   colour *= 1.0 - smoothstep(0.35, 0.95, length(e)) * uVignette;
   gl_FragColor = vec4(colour, 1.0);
@@ -142,7 +136,7 @@ export function ChapterBackdrop({ chapters, visibility }: AtmosphereProps) {
       ground: colours((sky) => sky.ground),
       glow: colours((sky) => sky.glow),
       direction: chapters.map(({ sky }) => new Vector3(...sky.glowDirection).normalize()),
-      spread: chapters.map(({ sky }) => sky.glowSpread),
+      shape: chapters.map(({ sky }) => ({ ...sky, spread: sky.glowSpread })),
       vignette: chapters.map(({ sky }) => sky.vignette),
     };
   }, [chapters]);
@@ -155,16 +149,8 @@ export function ChapterBackdrop({ chapters, visibility }: AtmosphereProps) {
       blending: NoBlending,
       depthTest: false,
       depthWrite: false,
-      uniforms: {
-        uOpacity: { value: 0 },
-        uZenith: { value: new Color() },
-        uHorizon: { value: new Color() },
-        uGround: { value: new Color() },
-        uGlow: { value: new Color() },
-        uGlowDirection: { value: new Vector3(1, 0, 0) },
-        uGlowSpread: { value: 4 },
-        uVignette: { value: 0 },
-      },
+      // The sky's own uniforms are the shared set (stageMaterials.ts), which the city also samples.
+      uniforms: { uOpacity: { value: 0 }, uVignette: { value: 0 }, ...SKY_UNIFORMS },
     });
     return { geometry, material };
   }, []);
@@ -198,22 +184,24 @@ export function ChapterBackdrop({ chapters, visibility }: AtmosphereProps) {
     blend(u.uGround!.value as Color, specs.ground, shares);
     blend(u.uGlow!.value as Color, specs.glow, shares);
     const direction = (u.uGlowDirection!.value as Vector3).set(0, 0, 0);
-    let spread = 0;
+    blendSkyShape(specs.shape, shares, u.uSkyShape!.value as Vector4);
     let vignette = 0;
     shares.forEach((w, index) => {
       direction.addScaledVector(specs.direction[index]!, w);
-      spread += specs.spread[index]! * w;
       vignette += specs.vignette[index]! * w;
     });
     direction.normalize();
     // Nightfall (Phase 7C): 0 at dusk (the approved frame), 1 at night.
     const night = (shares[KL_INDEX] ?? 0) * ENVIRONMENTAL_MOTION.uniforms.kl.value.w;
-    if (night > 0) {
-      (u.uZenith!.value as Color).multiplyScalar(1 - 0.35 * night);
-      (u.uHorizon!.value as Color).multiplyScalar(1 - 0.3 * night);
-      (u.uGlow!.value as Color).multiplyScalar(1 + 0.5 * night);
-    }
-    u.uGlowSpread!.value = spread;
+    darkenSkyForNight(
+      {
+        zenith: u.uZenith!.value as Color,
+        horizon: u.uHorizon!.value as Color,
+        glow: u.uGlow!.value as Color,
+      },
+      chapters[KL_INDEX]?.sky.night,
+      night,
+    );
     u.uVignette!.value = vignette;
     u.uOpacity!.value = Math.min(1, total);
   }, -1);
