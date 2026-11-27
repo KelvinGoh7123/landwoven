@@ -761,6 +761,37 @@ Direction B continued for the village. It supersedes the kampung-house and palm 
 - **Rule kept:** removing a shared scrim is acceptable only where every text block keeps its own protection, verified by measuring rendered contrast against the actual pixels (§9.10). The Kuala Lumpur measurements and limits are in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.3E).
 - **Accepted, not outstanding:** the atmospheric departure into the epilogue (the city fades with distance after C), the Beat 02 position over the central houses at C, the modest arrival change, the full-nightfall foreground darkness and distant-tower attenuation (§9.15), and the unchanged mobile composition (8C.5). Extending the city's visibility or lowering the departure camera was considered and rejected.
 
+### 9.17 Penang heritage streetscape (approved, Phase 8C.4)
+
+**The street should read as George Town shophouse rows built over time, not as one repeated front.** The families are modelling categories, informed by George Town World Heritage Incorporated's shophouse styles and the approved Armenian Street and five-foot-way photographs. They are **artistic interpretations, not formal historical classifications**. There is no signage, ornament motif or invented inscription.
+
+- **Families** (`src/content/penang.ts`; builder `src/scenes/penang/streetBuilder.ts`):
+
+  | Family   | Form                                                                                                                                            |
+  | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+  | early    | Low upper storey; deep eave on a timber fascia; plain pillars                                                                                   |
+  | southern | Continuous louvred shutter band under a fanlight strip; glazed jade ventilation grilles in the apron; frieze; deep ledge; stepped bracket heads |
+  | straits  | Framed windows with fanlights and hoods; pilasters; cornice; arched five-foot-way openings                                                      |
+  | deco     | Stepped parapet hiding the roof; horizontal window band under a sunshade ledge; broad flat piers; beam as a flush band                          |
+
+- **Arrangement:** authored, in runs of at least two. Far row: southern ×2, straits ×2, early ×2, southern ×3, deco ×2. Near row: southern ×2, straits ×2. Widths, storeys, bays and tones are unchanged.
+- **Structure:**
+  - the five-foot way's beam, floor and kerb on every tier;
+  - semi-elliptical arches spanning exactly between pillars, meeting the beam (one instanced mesh, plus its depth pass);
+  - a party wall closing every change of roof height;
+  - roofs stopping behind parapets;
+  - inward-only bracket heads at the row ends.
+- **Materials** (Penang shader only; no textures, lights or passes added):
+  - grilles in `pk-jade` towards `bone`;
+  - a patterned encaustic-style runner on the walkway floor, visible at close range only;
+  - a warm bounce on the soffits at the pillar line.
+
+  Penang's lighting values are unchanged.
+
+- **Budgets:** triangle ceilings of 4,500 / 10,000 / 13,000 (low / standard / high), enforced by `streetBuilder.test.ts`; measured 4,024 / 7,600 / 10,276. Street draw calls are 6. Building-to-thread clearance is ≥ 0.578; camera-to-building clearance is ≥ 0.3 (0.8515 desktop, 0.9632 portrait).
+- **Preserved:** the D3 camera, the gold thread, Plates 01·1–01·3 with their captions and licences, and the editorial content.
+- **Accepted limitations:** the historical dark rendering artefacts near Plates 01·2 and 01·3 (cause unconfirmed), and the performance validation deferred to Phase 9 (`PROJECT_STATUS.md`, Phase 8 log).
+
 ## 10. Signature opening and epilogue (Phase 6)
 
 The journey opens and closes on the same dark ink ground, so the gold thread reads as light from the first screen to the last. This section records what is implemented (`src/components/story/Hero.tsx`, `FirstThread.tsx`, `firstThread.ts`, `Epilogue.tsx`, `WovenMemory.tsx`, `wovenMemory.ts`, `src/styles/layout.css`, and for the 3D side of the opening `src/content/opening.ts` and `src/scenes/threadOpening.ts`). It uses only the existing tokens.
