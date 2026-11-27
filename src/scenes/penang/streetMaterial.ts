@@ -9,7 +9,11 @@
  * - tile: V-tile ribs running down terracotta roofs, with gentle weathering;
  * - floor: a clay tile grid on the five-foot way, each tile slightly different;
  * - stone: granite kerbs and thresholds, speckled, in jointed lengths;
- * - vent: a louvred transom over a shop door, with lamplight showing between its slats.
+ * - vent: a louvred transom over a shop door, with lamplight showing between its slats;
+ * - grille (Phase 8C.4): glazed ceramic ventilation grilles, a fine grid of dark openings.
+ *
+ * Phase 8C.4 adds a patterned tile runner along the middle of the five-foot way's floor
+ * (close range only), after the encaustic floors of the approved photograph.
  *
  * Phase 7B.1 adds close-range character where the camera now goes: rain streaks under
  * the plaster's projections, timber grain and leaf-to-leaf variation on shutters, tile
@@ -50,16 +54,7 @@ import {
   type OpacityUniform,
 } from '../stageMaterials.ts';
 
-export const SURFACE = {
-  plaster: 0,
-  louvre: 1,
-  boards: 2,
-  tile: 3,
-  floor: 4,
-  stone: 5,
-  vent: 6,
-} as const;
-export type Surface = (typeof SURFACE)[keyof typeof SURFACE];
+export { SURFACE, type Surface } from './streetSurface.ts';
 
 const vertexHead = /* glsl */ `#include <common>
 attribute float aSurface;
@@ -141,6 +136,18 @@ const fragmentBody = /* glsl */ `#include <color_fragment>
     float grid = max(streetLine(p.x, 0.07, 0.07), streetLine(p.z, 0.07, 0.07));
     shade *= 1.0 - 0.24 * detail * grid;
     shade *= 0.86 + 0.24 * streetHash(vec3(floor(p.xz / 0.07), 7.0));
+    // A patterned runner down the middle of the walkway (Phase 8C.4): a darker diamond in
+    // each tile, close range only.
+    float runner = step(abs(streetAcross(p) + STREET_WALKWAY * 0.5), 0.09);
+    vec2 cell = fract(p.xz / 0.07) - 0.5;
+    float diamond = 1.0 - smoothstep(0.18, 0.24, abs(cell.x) + abs(cell.y));
+    shade *= 1.0 - runner * detail * (0.06 + 0.22 * diamond);
+  } else if (vSurface > 6.5) {
+    // Glazed ceramic grille (Phase 8C.4): a fine grid of dark openings; from a distance
+    // an even, darker glaze, so it never shimmers.
+    vec2 cell = fract(vec2(p.y, p.z + p.x) / 0.014);
+    float hole = step(0.28, cell.x) * step(cell.x, 0.72) * step(0.28, cell.y) * step(cell.y, 0.72);
+    shade *= mix(0.72, mix(1.04, 0.32, hole), detail);
   } else if (vSurface > 5.5) {
     // Transom vent: dark slats (the lamplight between them is added after lighting).
     shade *= 0.55;
@@ -220,6 +227,11 @@ const lightingBody = /* glsl */ `{
   float walkway = covered * step(-STREET_WALKWAY - 0.03, across);
   float recess = walkway * smoothstep(0.05, 0.85, inside);
   outgoingLight *= mix(vec3(1.0), coolTint * ${glslFloat(LIGHT.recess)}, recess);
+  // Warm bounce from the lit street onto surfaces facing down at the pillar line, such as
+  // the arches' soffits and the beam (Phase 8C.4), so they read as plaster in shade, not
+  // as cold blue.
+  float bounce = walkway * step(-0.12, across) * smoothstep(0.3, 0.9, -n.y);
+  outgoingLight = mix(outgoingLight, outgoingLight * warmTint * 1.3, bounce * 0.55);
   // Contact shading where walls and pillars meet the ground.
   outgoingLight *= mix(${glslFloat(LIGHT.contact)}, 1.0, smoothstep(0.0, 0.12, height));
   // Undersides of projections (eaves, sills, hoods, beams) out in the open fall into
@@ -235,7 +247,7 @@ const lightingBody = /* glsl */ `{
 
   // Lamplight from inside the shops, showing between the slats of the door transoms: the
   // dusk street's warm accents at walkway level (Phase 7B.1).
-  if (vSurface > 5.5) {
+  if (vSurface > 5.5 && vSurface < 6.5) {
     outgoingLight += warmTint * ${glslFloat(LIGHT.lamp)} * (1.0 - streetLine(p.y, 0.017, 0.22));
   }
 

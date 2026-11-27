@@ -22,6 +22,25 @@
  * just before the Penang knot, facing the camera's three-quarter view; a short row on the
  * near side starts only beyond the knot, so nothing stands between the camera and it.
  *
+ * Phase 8C.4 (heritage streetscape): four shophouse families, modelling categories informed
+ * by the six styles George Town World Heritage Incorporated describes (the GTWHI page
+ * above: Early Penang, Southern Chinese Eclectic, Early and Late Straits Eclectic, Art Deco,
+ * Early Modern) and by the approved Armenian Street and five-foot-way photographs. They
+ * are artistic interpretations, not historical classifications or reconstructions:
+ * - early: low and plain, two shuttered windows, projecting eaves on square pillars
+ *   (GTWHI: "simple in detail and low", "projecting eaves");
+ * - southern: a continuous band of narrow louvred shutters under a fanlight strip, a row
+ *   of ventilation grilles below it and a frieze under the eave, pillars with a simple
+ *   stepped bracket head (as in the Armenian Street photograph; GTWHI: "Chinese pillar
+ *   head");
+ * - straits: separate framed windows with fanlights, pilasters with capitals and a
+ *   heavier cornice, arched openings between capitalled pillars (GTWHI: "mixture of
+ *   Chinese and European decorations", "European pillar heads"); restrained, no ornament;
+ * - deco: a plain stepped parapet hiding the roof, a horizontal window band under a
+ *   sunshade ledge, broad flat piers (GTWHI: "simplified architectural features",
+ *   "pillars and beams de-emphasised and incorporated into façade").
+ * Families come in runs, as rows were built, and party walls carry the street's rhythm.
+ *
  * Open visual-review notes:
  * - The Penang → Perak departure is busy on wide screens: the camera leaves along the
  *   street, so buildings sit behind the late beats until the fade-out completes.
@@ -29,6 +48,9 @@
  */
 import type { ColorToken } from '../styles/tokens.ts';
 import type { SceneWindow } from './cameraPath.ts';
+
+/** A shophouse family (Phase 8C.4; modelling categories, see above). */
+export type ShophouseFamily = 'early' | 'southern' | 'straits' | 'deco';
 
 export interface ShophouseUnit {
   /** Frontage along the street, world units (≈ 3.5 m each). */
@@ -38,6 +60,7 @@ export interface ShophouseUnit {
   bays: 2 | 3;
   /** Façade plaster colour (index into PENANG_STREET.tones). */
   tone: number;
+  family: ShophouseFamily;
 }
 
 /** A colour mixed from two tokens: `base` moved towards `toward` by `amount` (0 to 1). */
@@ -115,10 +138,9 @@ export const PENANG_STREET = {
    *   `pastelEvery`-th unit, alongside the period tones above;
    * - shutters: aged shutter colours (green, blue-grey and the ochre-brown timber), in
    *   turn along the row;
-   * - fronts: the upper façade's treatment, in turn so that adjacent units never match:
-   *   plain; a parapet front (a plain parapet over the cornice that hides the front of
-   *   the roof, with a raised centre panel); or pilasters between the bays with simple
-   *   capitals. Generic Straits eclectic forms only: no ornament, motifs or signage;
+   * - fronts (until Phase 8C.4, superseded by the families below): plain, parapet or
+   *   pilasters in turn along the row; the parapet (a plain parapet over the cornice with a
+   *   raised centre panel) is now the three-storey straits front;
    * - fanlight: a louvred vent panel over every upper window, `height` tall.
    */
   character: {
@@ -133,11 +155,33 @@ export const PENANG_STREET = {
       { base: 'pg-sea', toward: 'ink-soft', amount: 0.38 },
       { base: 'pg-ochre', toward: 'ink-soft', amount: 0.52 },
     ] as const satisfies readonly ToneMix[],
-    fronts: ['parapet', 'plain', 'pilasters'] as const,
     parapet: { height: 0.2, panel: 0.08, panelShare: 0.38 },
     fanlight: { height: 0.055, gap: 0.04 },
     /** Lightness spread from unit to unit (was 0.045). */
     lightness: 0.07,
+  },
+  /**
+   * Shophouse families (Phase 8C.4). Dimensions in world units (about 4 m to a unit).
+   * - early: a lower upper storey and a deeper eave on a plain timber fascia;
+   * - southern: the window band's share of the frontage, its leaves per bay, its opening
+   *   (set higher than other windows, over a deeper apron), the grille row in that apron
+   *   (height, share of each bay, gap below the band) and the frieze under the eave;
+   * - straits: the arched openings of the five-foot way (springing and crown, as heights
+   *   above the street, under the beam) and the cornice;
+   * - deco: the parapet over the roof, its raised centre step, the sunshade ledge over the
+   *   window band, the broad flat piers and the band's share of the frontage.
+   */
+  families: {
+    early: { upperStorey: 0.56, eave: 0.14, fascia: 0.04 },
+    southern: {
+      band: 0.8,
+      leavesPerBay: 2,
+      opening: { sill: 0.19, height: 0.28 },
+      vent: { height: 0.07, share: 0.62, below: 0.03 },
+      frieze: 0.055,
+    },
+    straits: { springing: 0.42, crown: 0.62, cornice: 0.05 },
+    deco: { parapet: 0.26, step: 0.07, stepShare: 0.42, ledge: 0.09, pier: 0.13, band: 0.86 },
   },
   /**
    * The street between the rows (Phase 6I.3): a dusk-toned road just below the kerbs,
@@ -175,6 +219,8 @@ export const PENANG_STREET = {
     /** Worn clay floor tiles of the five-foot way, with a granite kerb. */
     floor: { base: 'pg-terracotta', toward: 'mist', amount: 0.55 },
     kerb: { base: 'mist', toward: 'bone', amount: 0.2 },
+    /** Glazed green ceramic ventilation grilles (Phase 8C.4; as photographed on Armenian Street). */
+    grille: { base: 'pk-jade', toward: 'bone', amount: 0.12 },
   } as const satisfies Record<string, ToneMix | ColorToken>,
   /**
    * Dusk grade (Step 3.3), applied in the street's own shader on top of the shared scene
@@ -222,17 +268,18 @@ export const PENANG_STREET = {
       facing: 1,
       startZ: -9.2,
       units: [
-        { width: 0.88, storeys: 2, bays: 2, tone: 0 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 1 },
-        { width: 0.94, storeys: 2, bays: 3, tone: 2 },
-        { width: 0.88, storeys: 3, bays: 2, tone: 3 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 0 },
-        { width: 0.91, storeys: 2, bays: 3, tone: 2 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 1 },
-        { width: 0.88, storeys: 2, bays: 2, tone: 3 },
-        { width: 0.94, storeys: 3, bays: 3, tone: 0 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 2 },
-        { width: 0.88, storeys: 2, bays: 2, tone: 1 },
+        // Phase 8C.4: families in runs; widths, storeys, bays and tones unchanged.
+        { width: 0.88, storeys: 2, bays: 2, tone: 0, family: 'southern' },
+        { width: 0.85, storeys: 2, bays: 2, tone: 1, family: 'southern' },
+        { width: 0.94, storeys: 2, bays: 3, tone: 2, family: 'straits' },
+        { width: 0.88, storeys: 3, bays: 2, tone: 3, family: 'straits' },
+        { width: 0.85, storeys: 2, bays: 2, tone: 0, family: 'early' },
+        { width: 0.91, storeys: 2, bays: 3, tone: 2, family: 'early' },
+        { width: 0.85, storeys: 2, bays: 2, tone: 1, family: 'southern' },
+        { width: 0.88, storeys: 2, bays: 2, tone: 3, family: 'southern' },
+        { width: 0.94, storeys: 3, bays: 3, tone: 0, family: 'southern' },
+        { width: 0.85, storeys: 2, bays: 2, tone: 2, family: 'deco' },
+        { width: 0.88, storeys: 2, bays: 2, tone: 1, family: 'deco' },
       ],
     },
     {
@@ -241,10 +288,10 @@ export const PENANG_STREET = {
       facing: -1,
       startZ: -11.4,
       units: [
-        { width: 0.88, storeys: 2, bays: 2, tone: 2 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 3 },
-        { width: 0.94, storeys: 3, bays: 3, tone: 0 },
-        { width: 0.85, storeys: 2, bays: 2, tone: 1 },
+        { width: 0.88, storeys: 2, bays: 2, tone: 2, family: 'southern' },
+        { width: 0.85, storeys: 2, bays: 2, tone: 3, family: 'southern' },
+        { width: 0.94, storeys: 3, bays: 3, tone: 0, family: 'straits' },
+        { width: 0.85, storeys: 2, bays: 2, tone: 1, family: 'straits' },
       ],
     },
   ] as const satisfies readonly ShophouseRow[],
@@ -257,24 +304,21 @@ export const PENANG_STREET = {
   visible: { in: [0.6, 1.0], out: { boundary: 2 } },
 } as const satisfies { visible: SceneWindow } & Record<string, unknown>;
 
-/** A shophouse's front treatment (Phase 6I.3; see PENANG_STREET.character). */
-export type ShophouseFront = (typeof PENANG_STREET.character.fronts)[number];
-
 /**
  * The architectural character of the `index`-th unit along the street (counted across
- * both rows): its plaster tone, front treatment and shutter colour. Pastels, fronts and
- * shutters each vary in turn, so neighbouring units never share a front or shutters.
+ * both rows): its plaster tone, family and shutter colour. Pastels and shutters vary in
+ * turn, so neighbouring units never share shutters; the family is the unit's own
+ * (Phase 8C.4; until then a front treatment in turn).
  */
 export function shophouseCharacter(
   index: number,
   unit: ShophouseUnit,
-): { tone: ToneMix; front: ShophouseFront; shutter: ToneMix } {
+): { tone: ToneMix; family: ShophouseFamily; shutter: ToneMix } {
   const { tones, character: C } = PENANG_STREET;
   const tone: ToneMix =
     index % C.pastelEvery === 1
       ? (C.pastels[index % C.pastels.length] ?? C.pastels[0])
       : (tones[unit.tone % tones.length] ?? tones[0]);
-  const front = C.fronts[(index * 2 + 1) % C.fronts.length] ?? 'plain';
   const shutter = C.shutters[(index * 5) % C.shutters.length] ?? C.shutters[0];
-  return { tone, front, shutter };
+  return { tone, family: unit.family, shutter };
 }

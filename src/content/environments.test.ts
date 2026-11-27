@@ -172,14 +172,35 @@ describe('Penang street (Phase 6I.3)', () => {
   it('differentiates every pair of neighbouring shophouses', () => {
     for (let i = 1; i < characters.length; i += 1) {
       const [a, b] = [characters[i - 1], characters[i]];
-      expect(a?.front).not.toBe(b?.front);
       expect(a?.shutter).not.toBe(b?.shutter);
+      // Phase 8C.4: neighbours of one family (a run) still differ in colour or proportion.
+      if (a?.family === b?.family) {
+        const [ua, ub] = [units[i - 1], units[i]];
+        expect(a?.tone !== b?.tone || ua?.width !== ub?.width || ua?.storeys !== ub?.storeys).toBe(
+          true,
+        );
+      }
     }
   });
 
-  it('uses every front, some pastels and every shutter colour along the street', () => {
-    expect(new Set(characters.map((c) => c.front))).toEqual(
-      new Set(PENANG_STREET.character.fronts),
+  it('groups the shophouse families in runs, as rows were built (Phase 8C.4)', () => {
+    for (const row of PENANG_STREET.rows) {
+      const families = row.units.map((unit) => unit.family);
+      // Every run of one family along a row is at least two units long.
+      let run = 1;
+      for (let i = 1; i <= families.length; i += 1) {
+        if (families[i] === families[i - 1]) run += 1;
+        else {
+          expect(run).toBeGreaterThanOrEqual(2);
+          run = 1;
+        }
+      }
+    }
+  });
+
+  it('uses every family, some pastels and every shutter colour along the street', () => {
+    expect(new Set(characters.map((c) => c.family))).toEqual(
+      new Set(['early', 'southern', 'straits', 'deco']),
     );
     const pastels = new Set<unknown>(PENANG_STREET.character.pastels);
     const pastelUnits = characters.filter((c) => pastels.has(c.tone)).length;
