@@ -13,9 +13,10 @@
  * - **Glint:** one travelling highlight runs once along the SVG braid (CSS) and on along
  *   the 3D thread.
  *
- * Times are milliseconds from navigation start (performance.now()), like the CSS
- * sequence, which starts as the page first renders. Depths are world z (the thread runs
- * away from the viewer along -z).
+ * Times are milliseconds from the start of the hero's CSS sequence (Phase 8D.1B; it
+ * starts as the page first renders, and the hero marks it on the navigation clock,
+ * openingSequence.ts). `lateStart` alone is from navigation start. Depths are world z (the
+ * thread runs away from the viewer along -z).
  */
 export const OPENING_STAGE = {
   /** The point of the SVG braid's centre line where the 3D thread joins (its user units). */
@@ -56,10 +57,17 @@ export const OPENING_STAGE = {
    * by `by` at `over` screens.
    */
   shorten: { by: 0.6, over: 0.25 },
-  /** The draw-on front: from the join into depth (beyond the far fade). */
-  draw: { start: 1350, end: 2650, to: -16 },
-  /** The 3D glint: a band of extra emission, `width` world units, peak gain `gain`. */
-  glint: { start: 2650, end: 4300, to: -13, gain: 3, width: 0.8 },
+  /**
+   * The draw-on front: from the join into depth (beyond the far fade). It begins as the
+   * SVG braid, drawing out of the knot (layout.css, 1230-1730ms), reaches the join.
+   */
+  draw: { start: 1550, end: 2650, to: -16 },
+  /**
+   * The 3D glint: a band of extra emission, `width` world units, peak gain `gain`. It
+   * takes over from the SVG glint as that one reaches the join (layout.css, 1750-2450ms:
+   * at about 2.2s, measured in the evidence frames; the dash then fades past the join).
+   */
+  glint: { start: 2230, end: 3830, to: -13, gain: 3, width: 0.8 },
   /**
    * A Stage that is ready only after this time (slow loading) shows the 3D thread whole;
    * before it, a late Stage starts the draw at once.

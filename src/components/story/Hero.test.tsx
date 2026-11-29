@@ -30,10 +30,15 @@ describe('Hero', () => {
     expect(volume).toHaveTextContent(/^Volume 01 — Threads of the Peninsula$/);
   });
 
-  it('lists the three destinations as text, in story order', () => {
+  it('lists the three destinations as a list, in story order, with number, place and title', () => {
     render(<Hero />);
-    const route = heroRegion().querySelector('.hero__route');
-    expect(route).toHaveTextContent(/^Penang, Perak, Kuala Lumpur$/);
+    const gateway = heroRegion().querySelector('.gateway') as HTMLElement;
+    const items = within(gateway).getAllByRole('listitem');
+    expect(items.map((item) => within(item).getByRole('link'))).toEqual([
+      within(gateway).getByRole('link', { name: '01 Penang The Streets of Memory' }),
+      within(gateway).getByRole('link', { name: '02 Perak The Echoes of Time' }),
+      within(gateway).getByRole('link', { name: '03 Kuala Lumpur Between Two Worlds' }),
+    ]);
   });
 
   it('makes no claim about a Volume 02', () => {
@@ -43,7 +48,7 @@ describe('Hero', () => {
 
   it('leads to the Penang chapter with a plain link', () => {
     render(<App />);
-    const cta = within(heroRegion()).getByRole('link', { name: 'Explore the Stories' });
+    const cta = within(heroRegion()).getByRole('link', { name: 'Begin the Journey' });
     expect(cta).toHaveAttribute('href', '#penang');
     expect(document.getElementById('penang')).toHaveAttribute('tabindex', '-1');
   });
@@ -54,58 +59,51 @@ describe('Hero', () => {
     expect(art).toHaveAttribute('aria-hidden', 'true');
     expect(art).toHaveAttribute('focusable', 'false');
     expect(art.querySelector('a, [tabindex], text, title, desc, foreignObject')).toBeNull();
-    // The only focusable elements in the opening are the destination names (Phase 8D.1)
-    // and the call to explore; nothing in the artwork.
+    // The only focusable elements in the opening are the three portals (Phase 8D.1B) and
+    // the call to begin; nothing in the artwork or the photographs.
     const focusable = heroRegion().querySelectorAll(
       'a[href], button, [tabindex]:not([tabindex="-1"])',
     );
     expect([...focusable].map((el) => el.textContent)).toEqual([
-      'Penang',
-      'Perak',
-      'Kuala Lumpur',
-      'Explore the Stories',
+      '01 Penang The Streets of Memory',
+      '02 Perak The Echoes of Time',
+      '03 Kuala Lumpur Between Two Worlds',
+      'Begin the Journey',
     ]);
   });
 
-  it('names each destination as a link to its chapter, in story order (8D.1)', () => {
+  it('makes each whole portal one link to its chapter, named by its words (8D.1B)', () => {
     render(<Hero />);
-    const route = heroRegion().querySelector('.hero__route') as HTMLElement;
-    const links = within(route).getAllByRole('link');
-    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Penang', '#penang'],
-      ['Perak', '#perak'],
-      ['Kuala Lumpur', '#kuala-lumpur'],
+    const gateway = heroRegion().querySelector('.gateway') as HTMLElement;
+    const links = within(gateway).getAllByRole('link');
+    expect(links.map((link) => [link.getAttribute('href'), link.textContent])).toEqual([
+      ['#penang', '01 Penang The Streets of Memory'],
+      ['#perak', '02 Perak The Echoes of Time'],
+      ['#kuala-lumpur', '03 Kuala Lumpur Between Two Worlds'],
     ]);
+    for (const link of links) {
+      // The photograph is inside the link but decorative: no nested control, no alt text.
+      expect(link.querySelector('a, button, [tabindex]')).toBeNull();
+      const window = link.querySelector('.portal__window') as HTMLElement;
+      expect(window).toHaveAttribute('aria-hidden', 'true');
+      expect(window.querySelector('img')).toHaveAttribute('alt', '');
+    }
   });
 
-  it('keeps the horizon decorative: hidden, unfocusable, one view over each name (8D.1)', () => {
+  it('stands the portals over their strands: the gateway precedes the artwork (8D.1B)', () => {
     render(<Hero />);
-    const land = heroRegion().querySelector('.opening-land') as HTMLElement;
-    expect(land).toHaveAttribute('aria-hidden', 'true');
-    expect(land.querySelector('a, button, [tabindex], text, title, desc')).toBeNull();
-    // Its photographs are decorative here (each is described on its chapter plate).
-    const images = [...land.querySelectorAll('img')];
-    expect(images).toHaveLength(3);
-    for (const image of images) expect(image).toHaveAttribute('alt', '');
-    // Above the names, in the same order as the links below it.
-    const places = [...land.querySelectorAll('.opening-land__place')].map((g) =>
-      [...g.classList].find((name) => name.startsWith('opening-land__place--')),
-    );
-    expect(places).toEqual([
-      'opening-land__place--penang',
-      'opening-land__place--perak',
-      'opening-land__place--kuala-lumpur',
-    ]);
-    const route = heroRegion().querySelector('.hero__route')!;
-    expect(land.compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const gateway = heroRegion().querySelector('.gateway')!;
+    const art = heroRegion().querySelector('svg.first-thread')!;
+    expect(gateway.compareDocumentPosition(art) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(gateway.querySelectorAll('img')).toHaveLength(3);
   });
 
-  it('credits the horizon photographs visibly, with photographer, licence and plate (8D.1)', () => {
+  it('credits the portal photographs visibly, with plate, photographer and licence (8D.1B)', () => {
     render(<Hero />);
     const credit = heroRegion().querySelector('.hero__credit') as HTMLElement;
     expect(credit.textContent).toBe(
-      'Photographs: Supanut Arunoprayote (CC BY 4.0, Plate 01·1) · ' +
-        'Kz Chai (Pexels Licence, Plate 02·1) · Wiki Farazi (CC0 1.0, Plate 03·2)',
+      'Photographs Plate 01·1, Supanut Arunoprayote (CC BY 4.0) · ' +
+        'Plate 02·1, Kz Chai (Pexels Licence) · Plate 03·2, Wiki Farazi (CC0 1.0)',
     );
   });
 
@@ -146,7 +144,7 @@ describe('First Thread geometry', () => {
     expect(new Set(FIRST_THREAD.plies).size).toBe(3);
   });
 
-  it('hands over to the 3D thread: dips past the corner, turns upwards and fades out first', () => {
+  it('hands over to the 3D thread: runs low inside the artwork, turns upwards past the corner and fades out first (8D.1B)', () => {
     // The centre line's samples, as numbers.
     const points = [...FIRST_THREAD.core.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(
       ([, x, y]) => [Number(x), Number(y)] as const,
@@ -154,9 +152,10 @@ describe('First Thread geometry', () => {
     const end = points.at(-1)!;
     const before = points.at(-2)!;
     const lowest = Math.max(...points.map(([, y]) => y));
-    // It leaves the artwork past its lower-right corner (the SVG overflows visibly)...
+    // It leaves the artwork past its right edge, but stays above its bottom (8D.1B), plies
+    // included, so it never runs into the call to begin beneath...
     expect(end[0]).toBeGreaterThan(VIEW_W);
-    expect(lowest).toBeGreaterThan(VIEW_H);
+    expect(lowest + plyAmplitude(1)).toBeLessThanOrEqual(VIEW_H);
     // ...and ends rising, along the 3D thread's line, not still falling away from it.
     expect(end[1]).toBeLessThan(before[1]);
     expect(end[1]).toBeLessThan(lowest);
@@ -174,7 +173,10 @@ describe('First Thread geometry', () => {
     // Rising towards the lower right's 3D thread (screen y decreases), not still falling.
     const [, yAfter] = weavePoint(t + 0.01);
     expect(yAfter).toBeLessThan(y);
-    expect(weavePoint(1)).toEqual([VIEW_W + 20, 248]);
+    expect(weavePoint(1)).toEqual([VIEW_W + 20, 94]);
+    // It rises there at the slope the 3D thread was measured at (about −0.21), as before.
+    const [x2, y2] = weavePoint(t + 0.001);
+    expect((y2 - y) / (x2 - x)).toBeCloseTo(-0.21, 2);
     // The plies have fully opened out there.
     expect(plyAmplitude(t)).toBeGreaterThan(plyAmplitude(0));
   });

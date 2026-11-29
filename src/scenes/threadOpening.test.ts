@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   plyAmplitude,
   PLY_STROKE_PX,
+  VIEW_H,
   VIEW_W,
   weavePoint,
 } from '../components/story/firstThread.ts';
@@ -94,8 +95,17 @@ describe('openingFrame', () => {
     expect(peak.glintGain).toBeCloseTo(glint.gain);
     expect(openingFrame(glint.start + 1, joinZ).glintZ).toBeCloseTo(joinZ, 1);
     expect(openingFrame(glint.end + 1000, joinZ).glintGain).toBe(0);
-    // It begins as the SVG glint reaches the join (layout.css: 1900ms + 800ms).
-    expect(glint.start).toBeGreaterThanOrEqual(1900 + 800 - 100);
+    // It begins as the SVG glint reaches the join, in that glint's last stretch
+    // (layout.css: 1750ms + 700ms, eased; the join is ~0.9 of the braid's length).
+    expect(glint.start).toBeGreaterThanOrEqual(1750 + 0.6 * 700);
+    expect(glint.start).toBeLessThanOrEqual(1750 + 700);
+  });
+
+  it('draws on as the SVG braid reaches the join, not before (Phase 8D.1B)', () => {
+    // layout.css: the plies draw out of the knot from 1230-1250ms over 480ms (ease-out),
+    // reaching the join (anchor.t 0.93) in about the last third of their draw.
+    expect(draw.start).toBeGreaterThanOrEqual(1230 + 480 * 0.6);
+    expect(draw.start).toBeLessThanOrEqual(1250 + 480);
     expect(OPENING_END).toBe(glint.end);
   });
 });
@@ -166,6 +176,20 @@ describe('startOpeningDriver', () => {
     expect(invalidate.mock.calls.length).toBe(atEnd); // idle: nothing continuous
   });
 
+  it('keeps time with the hero sequence: its clock starts at `origin`, not navigation', () => {
+    fake();
+    const uniforms = createThreadOpeningUniforms();
+    const invalidate = vi.fn();
+    const origin = 400;
+    startOpeningDriver(uniforms, invalidate, true, origin);
+    vi.advanceTimersByTime(draw.start + origin - 50);
+    expect(uniforms.front.value).toBe(HIDDEN); // on the navigation clock it would be drawing
+    vi.advanceTimersByTime(100);
+    expect(uniforms.front.value).not.toBe(HIDDEN);
+    vi.advanceTimersByTime(OPENING_END);
+    expect(uniforms.front.value).toBe(DRAWN);
+  });
+
   it('leaves the thread whole when cancelled part-way (motion reduced, unmounted)', () => {
     fake();
     const uniforms = createThreadOpeningUniforms();
@@ -204,7 +228,7 @@ describe('measureJoin', () => {
     const camera = new PerspectiveCamera(36, size.width / size.height, 0.1, 90);
     camera.position.set(6.7, 1.1, 4.3);
     camera.lookAt(...threadPoint(-1));
-    const rect = { left: 400, top: 500, width: 640, height: 220 };
+    const rect = { left: 400, top: 500, width: VIEW_W, height: VIEW_H };
     const artwork = { getBoundingClientRect: () => rect } as unknown as Element;
 
     const join = measureJoin(camera, size, artwork);

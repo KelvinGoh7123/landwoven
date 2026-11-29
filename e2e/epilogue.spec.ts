@@ -79,9 +79,10 @@ test('memory photographs load only as the epilogue approaches', async ({ page })
   page.on('request', (r) => PHOTOS.test(r.url()) && requested.push(r.url()));
   await openStory(page);
   await page.waitForLoadState('networkidle');
-  // At the opening, the only photographs asked for are the opening horizon's three views
-  // (Phase 8D.1; until then none at all), one responsive width of each: no chapter plate,
-  // epilogue memory or colophon photograph loads before it is near.
+  // At the opening, the only photographs asked for are the opening's three portals
+  // (Phase 8D.1, its horizon views, then 8D.1B; until then none at all), one responsive
+  // width of each: no chapter plate, epilogue memory or colophon photograph loads before it
+  // is near.
   const OPENING = ['penang-shophouses', 'perak-lenggong-aerial', 'kuala-lumpur-skyline-2023'];
   expect(requested).toHaveLength(OPENING.length);
   for (const file of OPENING) {

@@ -86,7 +86,7 @@ export function handoverAt(scrolled: number): Handover {
 /** Narrow screens, or the hero scrolled away: no handover, the Stage as before. */
 export const FREE: Handover = { hold: 0, show: 1, far: 1 };
 
-/** The draw-on front and the glint at time `t` (ms from navigation start). */
+/** The draw-on front and the glint at time `t` (ms from the hero sequence's start). */
 export function openingFrame(
   t: number,
   joinZ: number,
@@ -128,14 +128,17 @@ export function shouldDrawOn({
 
 /**
  * Runs the draw-on and the glint once: it waits (a timer, no frames) until the draw
- * begins, then requests frames only until the glint ends. A Stage that arrives after the
- * draw should have begun starts it at once. Returns a cancel function, which also leaves
- * the thread drawn whole.
+ * begins, then requests frames only until the glint ends. Its clock starts with the hero's
+ * CSS sequence (`origin`, on the navigation clock; openingSequence.ts), so the 3D thread
+ * draws on as the SVG braid reaches the join. A Stage that arrives after the draw should
+ * have begun starts it at once. Returns a cancel function, which also leaves the thread
+ * drawn whole.
  */
 export function startOpeningDriver(
   uniforms: ThreadOpeningUniforms,
   invalidate: () => void,
   play: boolean,
+  origin = 0,
 ): () => void {
   const finish = () => {
     uniforms.front.value = DRAWN;
@@ -147,8 +150,8 @@ export function startOpeningDriver(
     return () => {};
   }
   const { draw } = OPENING_STAGE;
-  const shift = Math.max(0, performance.now() - draw.start);
-  const at = () => performance.now() - shift;
+  const shift = Math.max(0, performance.now() - origin - draw.start);
+  const at = () => performance.now() - origin - shift;
   const apply = (t: number) => {
     const frame = openingFrame(t, uniforms.joinZ.value);
     uniforms.front.value = frame.front;

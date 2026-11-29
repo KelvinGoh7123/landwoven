@@ -18,6 +18,17 @@
   scroll-padding-top: calc(var(--header-h) + var(--line-hairline)); /* + header border */
 }
 
+/*
+ * How much of a stroke the opening sequence has still to trace, 1 to 0 (8D.1B signature
+ * motion, layout.css "opening sequence"). Registered as a number so it interpolates
+ * smoothly: a dash offset written with var() inside a keyframe flips at halfway instead.
+ */
+@property --trace-left {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 /* Chapter palettes are dark: let native UI (scrollbars, form controls) follow. */
 :root[data-chapter],
 :root[data-palette] {
@@ -384,10 +395,12 @@
    * Phase 8C.1 the scene behind has a bright horizon, so the strong part reaches under the
    * longest chapter title (about 44rem; rendered contrast measured at 1440 and 1024). It follows the centred
    * text column on wide screens. Not on the opening (ink), where the hero is composed
-   * around the thread; decorative, above the canvas and below the story.
+   * around the thread: there it is transparent, and it fades in with the palette as the
+   * reader leaves the opening (8D.1B signature motion; it used to appear at once, a hard
+   * step in the departure into Penang). Decorative, above the canvas and below the story.
    */
   @media (width >= 64rem) {
-    :root:not([data-palette='opening']) .stage::after {
+    .stage::after {
       --column-start: calc(
         max(0px, (100% - var(--scene-reserve) - var(--container-max)) / 2) + var(--gutter)
       );
@@ -405,6 +418,10 @@
       pointer-events: none;
       /* Kuala Lumpur sets it aside (Phase 8C.3E, at the end of this file). */
       transition: opacity var(--dur-slow) var(--ease-out-silk);
+    }
+
+    :root[data-palette='opening'] .stage::after {
+      opacity: 0;
     }
   }
 
@@ -635,8 +652,7 @@
     .hero__title,
     .hero__tagline,
     .hero__volume,
-    .hero__weave,
-    .hero__begin,
+    .hero__credit,
     .hero__lede,
     .chapter-title__numeral,
     .chapter-title__heading,
@@ -736,8 +752,33 @@
     justify-content: center;
     inline-size: 100%;
     min-block-size: var(--opening-h);
-    /* Spacing gives way on short screens, so the call to explore stays on the first one. */
+    /*
+     * Spacing gives way on short screens, so the call to begin stays on the first one; on
+     * desktop the wordmark keeps more air beneath the navigation (8D.1B).
+     */
     padding-block: min(var(--space-6), 2svh);
+  }
+
+  @media (width >= 64rem) {
+    .hero__opening {
+      padding-block: min(var(--space-7), 5svh) min(var(--space-5), 2svh);
+    }
+  }
+
+  /*
+   * Desktop (Phase 8D.1B, "The Living Atlas"): the opening is composed across the whole
+   * window, not the column beside the scene's reserve, so the triptych is centred and
+   * balanced; the 3D thread follows the artwork wherever it is (threadOpening.ts). The
+   * introduction beneath keeps its place in the column, over the scene, as before.
+   */
+  @media (width >= 64rem) {
+    .hero {
+      margin-inline-end: calc(-1 * var(--scene-reserve));
+    }
+
+    .hero__lede {
+      margin-inline-end: var(--scene-reserve);
+    }
   }
 
   @media (width < 64rem) {
@@ -752,13 +793,17 @@
    * Ordinary block flow inside: block backgrounds (the scrims) paint before any text, so
    * one line's scrim never dims the line above it, as it would between flex items.
    */
-  .hero__content > * {
+  .hero__content > *,
+  .hero__masthead > * {
     margin-inline: auto;
   }
 
-  /* Large, but never wider than the screen or taller than a sixth of it. */
+  /*
+   * Large, but never wider than the screen or taller than a ninth of it (Phase 8D.1B:
+   * 11svh, 17svh before, so the gateway's photographs can take the first screen's heart).
+   */
   .hero__title {
-    font-size: min(var(--step-7), 12.5vw, 17svh);
+    font-size: min(var(--step-7), 12.5vw, 11svh);
     line-height: var(--leading-display);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
@@ -804,35 +849,37 @@
     font-size: var(--step-1);
   }
 
-  /* The artwork and its labels share one width, so each label sits above its strand. */
+  /*
+   * "The Woven Gateway" (Phase 8D.1B): the three destinations as a photographic triptych
+   * over their strands. The portals and the strand artwork share one width, divided into
+   * equal thirds, so each strand starts under the middle of its window. Wide screens give
+   * it most of the column (88%, at most 70rem); narrower ones all of it. The windows are a
+   * share of the screen's height, so the call to begin stays on the first screen.
+   * The 3D thread's join follows the artwork's measured box (threadOpening.ts).
+   */
   .hero__weave {
-    /*
-     * Phase 8D.1: up to 44rem (40rem before) and 72svh (80svh before), so the horizon's
-     * photographs above the names form a broad panorama while, on laptop screens (768–900px
-     * tall), the call to explore stays on the first screen. The 3D thread's join follows
-     * the artwork's measured box (threadOpening.ts), so it adapts.
-     */
-    inline-size: min(100%, 44rem, 72svh);
-    /* Closer since Phase 8D.1: the horizon's own sky now separates it from the volume. */
-    margin-block-start: min(var(--space-4), 2svh);
-  }
-
-  .hero__route {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    --seam: clamp(0.375rem, 1.4vw, 1.375rem);
+    --portal-h: clamp(8rem, 30svh, 26rem);
+    inline-size: min(100%, 70rem);
+    margin-block-start: min(var(--space-6), 3svh);
   }
 
   /*
-   * Narrow screens (and enlarged text): a third of the width can no longer hold "Kuala
-   * Lumpur" on one line, so each name takes its own width, spread evenly across the
-   * artwork, and a name that no longer fits moves to a second line.
+   * Desktop: a wide editorial triptych (8D.1B "Living Atlas"), its windows in a cinematic
+   * ~3:2 rather than near-square, across most of the window; bounded by the screen's
+   * height too, since the strand artwork beneath grows with the width.
    */
-  @media (width < 22.5rem) {
-    .hero__route {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-evenly;
-      gap: 0 var(--space-3);
+  @media (width >= 64rem) {
+    .hero__weave {
+      --portal-h: clamp(8rem, 26svh, 22rem);
+      inline-size: min(88%, 74rem, 128svh);
+    }
+  }
+
+  /* Laptop-height screens: a little shorter, so the credit keeps the first screen too. */
+  @media (width >= 64rem) and (height < 50rem) {
+    .hero__weave {
+      --portal-h: 23svh;
     }
   }
 
@@ -840,7 +887,6 @@
     display: block;
     inline-size: 100%;
     block-size: auto;
-    margin-block-start: var(--space-2);
     overflow: visible;
   }
 
@@ -916,231 +962,506 @@
   }
 
   /*
-   * "The Land Awakens" (Phase 8D.1): three documentary photographs as feathered views over
-   * their names (OpeningLand.tsx, openingLand.ts), on three chapter-coloured sky glows and
-   * one gold horizon line. The horizon's centre span is exactly the strand artwork's width,
-   * extended beyond it on both sides, so each view stands over its label at every width;
-   * the extensions dissolve into the dark, and the hero clips what leaves the screen.
-   * Each photograph is veiled towards the ink and toned with its chapter's atmosphere, so
-   * the wordmark stays dominant; its edges feather into the dark, so the three stay
-   * separate views with dark seams between them, never one blended landscape. Static at
-   * rest: nothing runs while the visitor is idle.
+   * The strands start at the gateway's gold horizon (Phase 8D.1B), each under its portal, so
+   * they rise already half lit rather than out of nothing, from a small gold node.
+   */
+  #first-thread-rise .first-thread__stop--clear {
+    stop-opacity: 0.5;
+  }
+
+  .first-thread .first-thread__nodes path {
+    fill: var(--thread-gold);
+    stroke: none;
+  }
+
+  /* The convergence's light: invisible at rest; it blooms once in the opening sequence. */
+  .first-thread .first-thread__halo {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /*
+   * "The Woven Gateway" (Phase 8D.1B; replacing 8D.1's feathered horizon views): three
+   * destination portals over their strands (OpeningLand.tsx, openingLand.ts). Each is a
+   * window of its own documentary photograph, with clear seams between the three, standing
+   * on one gold horizon line that dissolves beyond them; Perak, in the middle, is a little
+   * taller. Each window carries its chapter's number, place and title in a lower third.
+   * The grade is restrained: a light veil over the whole photograph and a deeper shade only
+   * under the words. No frames, cards or rounded corners. Static at rest.
    */
   .hero {
     overflow-x: clip;
   }
 
-  .opening-land {
+  .gateway {
     position: relative;
-    display: block;
-    inline-size: calc(100% * 1040 / 640);
-    margin-inline: calc(-100% * 200 / 640);
-    aspect-ratio: 1040 / var(--land-tall, 150);
-    pointer-events: none;
-    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  /* Taller where the screen has room: tall desktops, and portrait phones. */
-  @media (height >= 56rem) {
-    .opening-land {
-      --land-tall: 184;
-    }
-  }
-
-  @media (width < 40rem) and (orientation: portrait) {
-    .opening-land {
-      --land-tall: 236;
-    }
-  }
-
-  .opening-land :is(.opening-land__sky, .opening-land__line) {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-  }
-
-  .opening-land path {
-    stroke: none;
-  }
-
-  .opening-land__glow-stop--penang {
-    stop-color: var(--env-pg-sun);
-    stop-opacity: 0.2;
-  }
-
-  .opening-land__glow-stop--perak {
-    stop-color: var(--env-pk-sun);
-    stop-opacity: 0.14;
-  }
-
-  .opening-land__glow-stop--kuala-lumpur {
-    stop-color: var(--kl-glass);
-    stop-opacity: 0.24;
-  }
-
-  .opening-land__glow-stop--clear {
-    stop-opacity: 0;
-  }
-
-  .opening-land__ground {
-    fill: color-mix(in oklab, var(--ink-soft) 70%, var(--ink));
-  }
-
-  .opening-land .opening-land__horizon {
-    fill: none;
-    stroke: var(--thread-gold);
-    stroke-width: 1px;
-    vector-effect: non-scaling-stroke;
-    opacity: 0.55;
-  }
-
-  /* One view: a photograph feathered on every side, Perak nearest and in front. */
-  .opening-land__place {
-    position: absolute;
-    mask-image:
-      linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent),
-      linear-gradient(180deg, transparent, #000 14%, #000 94%, transparent);
-    mask-composite: intersect;
-  }
-
-  .opening-land__place--perak {
-    z-index: 1;
-  }
-
-  .opening-land__place :is(picture, img) {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-  }
-
-  .opening-land__place img {
-    object-fit: cover;
-  }
-
-  /* The veil: towards the ink above, the chapter's atmosphere low in the view. */
-  .opening-land__place::after {
+  /* The gold horizon the three stand on, dissolving beyond them (the hero clips it). */
+  .gateway::after {
     content: '';
     position: absolute;
-    inset: 0;
+    inset-inline: -8%;
+    inset-block-end: 0;
+    block-size: var(--line-hairline);
     background: linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--ink) 34%, transparent),
-      color-mix(in oklab, var(--land-tint) 16%, color-mix(in oklab, var(--ink) 8%, transparent)) 62%,
-      color-mix(in oklab, var(--ink) 30%, transparent)
+      90deg,
+      transparent,
+      var(--thread-gold) 14%,
+      var(--thread-gold) 86%,
+      transparent
     );
+    opacity: 0.75;
+    pointer-events: none;
   }
 
-  .opening-land__place--penang {
-    --land-tint: var(--env-pg-sun);
-  }
-
-  .opening-land__place--perak {
-    --land-tint: var(--env-pk-air);
-  }
-
-  .opening-land__place--kuala-lumpur {
-    --land-tint: var(--pg-indigo);
+  /* Each portal centred in its third, so its strand starts under its middle. */
+  .gateway__item {
+    --atmos: var(--thread-gold);
+    position: relative;
+    padding-inline: calc(var(--seam) / 2);
   }
 
   /*
-   * A destination in focus (Phase 8D.1): pointing at or focusing a name lifts its view's
-   * veil and thickens its strand, and lets the other two views recede. Transitions only,
-   * so it settles the moment the pointer or focus leaves; nothing runs at rest.
+   * Each world's own air (8D.1B "Living Atlas"): a faint pool of its chapter's colour rises
+   * behind its window, from the horizon, as if the place's light spilled over the page:
+   * Penang's terracotta, Perak's jade, Kuala Lumpur's glass at dusk. Restrained, behind the
+   * photograph, never over it; it warms a little when the destination is in focus.
    */
-  .opening-land__place,
-  .opening-land__place::after,
-  .first-thread__strands path {
-    transition:
-      opacity var(--dur-base) var(--ease-out-silk),
-      stroke-width var(--dur-base) var(--ease-out-silk);
+  .gateway__item--penang {
+    --atmos: var(--pg-terracotta);
   }
 
-  .hero__weave:has(.hero__place:is(:hover, :focus-visible)) .opening-land__place {
-    opacity: 0.5;
+  .gateway__item--perak {
+    --atmos: var(--pk-jade);
   }
 
-  .hero__weave:has(.hero__place--penang:is(:hover, :focus-visible)) .opening-land__place--penang,
-  .hero__weave:has(.hero__place--perak:is(:hover, :focus-visible)) .opening-land__place--perak,
-  .hero__weave:has(.hero__place--kuala-lumpur:is(:hover, :focus-visible))
-    .opening-land__place--kuala-lumpur {
+  .gateway__item--kuala-lumpur {
+    --atmos: var(--kl-glass);
+  }
+
+  .gateway__item::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -20% -14% -8%;
+    background: radial-gradient(
+      ellipse 50% 46% at 50% 52%,
+      color-mix(in oklab, var(--atmos) 55%, transparent),
+      transparent 100%
+    );
+    opacity: 0.75;
+    transition: opacity var(--dur-slow) var(--ease-out-silk);
+    pointer-events: none;
+  }
+
+  .gateway__item:has(.portal:is(:hover, :focus-visible))::before {
     opacity: 1;
   }
 
-  .hero__weave:has(.hero__place--penang:is(:hover, :focus-visible))
-    .opening-land__place--penang::after,
-  .hero__weave:has(.hero__place--perak:is(:hover, :focus-visible))
-    .opening-land__place--perak::after,
-  .hero__weave:has(.hero__place--kuala-lumpur:is(:hover, :focus-visible))
-    .opening-land__place--kuala-lumpur::after {
+  .portal {
+    position: relative;
+    display: block;
+    color: var(--paper);
+    text-decoration: none;
+  }
+
+  .portal__window {
+    position: relative;
+    display: block;
+    block-size: var(--portal-h);
+    overflow: hidden;
+    background-color: var(--ink-soft);
+  }
+
+  /* Perak, taller (openingLand.ts, TALL_RATIO). */
+  .gateway__item--tall .portal__window {
+    block-size: calc(var(--portal-h) * 1.14);
+  }
+
+  .portal__window :is(picture, img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .portal__window img {
+    object-fit: cover;
+    filter: saturate(0.95);
+    transition:
+      scale var(--dur-slow) var(--ease-out-silk),
+      translate var(--dur-slow) var(--ease-out-silk),
+      filter var(--dur-base) var(--ease-out-silk);
+  }
+
+  /* The light veil over the whole view, lifted when the portal is in focus. */
+  .portal__window::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background-color: color-mix(in oklab, var(--ink) 10%, transparent);
+    transition: opacity var(--dur-base) var(--ease-out-silk);
+  }
+
+  /*
+   * The window's sill: a gold line along its foot, drawn in from both corners when the
+   * destination is in focus until the two halves meet in the middle, where its strand
+   * begins (8D.1B; signature motion: it draws towards the strand, not away from it), so
+   * the eye is led from the portal down its strand to the knot.
+   */
+  .portal__window::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 2px;
+    background:
+      linear-gradient(var(--thread-gold-bright), var(--thread-gold-bright)) left / 0 100% no-repeat,
+      linear-gradient(var(--thread-gold-bright), var(--thread-gold-bright)) right / 0 100% no-repeat;
+    transition: background-size var(--dur-base) var(--ease-out-silk);
+  }
+
+  .portal:is(:hover, :focus-visible) .portal__window::after {
+    background-size: 50% 100%;
+  }
+
+  .portal__label {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-end: 0;
+    /* The number beside the place, on the darkest part of the shade; the title beneath. */
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    column-gap: var(--space-2);
+    padding: var(--space-4) var(--space-3) clamp(var(--space-3), 2.4svh, var(--space-5));
+    text-align: center;
+    text-shadow: 0 0 0.75rem var(--ink);
+  }
+
+  /*
+   * The lower third: a shade only where the words sit, sized to them, so they read however
+   * the label wraps (measured against the brightest pixel behind each line: AA throughout).
+   * It feathers in above the words and stays inside the window.
+   */
+  .portal__label::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -2.25rem 0 0;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in oklab, var(--ink) 70%, transparent) 2.25rem,
+      color-mix(in oklab, var(--ink) 86%, transparent)
+    );
+  }
+
+  .portal__number {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-style: italic;
+    line-height: 1;
+    color: var(--thread-gold-bright);
+  }
+
+  .portal__place {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .portal__title {
+    flex-basis: 100%;
+    margin-block-start: var(--space-1);
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-style: italic;
+    line-height: var(--leading-heading);
+    color: var(--bone);
+    transition:
+      color var(--dur-base) var(--ease-out-silk),
+      translate var(--dur-base) var(--ease-out-silk);
+  }
+
+  /*
+   * A destination in focus (Phase 8D.1B): pointing at or focusing a portal lifts its veil,
+   * draws its scene a little nearer inside its window (no layout change), brightens its
+   * title and lights its strand, while the other two quieten without hiding. Transitions
+   * only, so it settles the moment the pointer or focus leaves; nothing runs at rest.
+   */
+  .portal:is(:hover, :focus-visible) .portal__window::before {
+    opacity: 0;
+  }
+
+  /* The scene comes nearer and rises a little inside its window: depth, not a card lift. */
+  .portal:is(:hover, :focus-visible) .portal__window img {
+    scale: 1.045;
+    translate: 0 -1%;
+    filter: saturate(1.05) contrast(1.03);
+  }
+
+  .portal:is(:hover, :focus-visible) .portal__title {
+    color: var(--paper);
+    translate: 0 -0.125rem;
+  }
+
+  .portal:is(:hover, :focus-visible) .portal__number {
+    color: var(--thread-gold-bright);
+    text-shadow:
+      0 0 0.75rem var(--ink),
+      0 0 1.25rem color-mix(in oklab, var(--thread-gold) 45%, transparent);
+  }
+
+  .gateway:has(.portal:is(:hover, :focus-visible))
+    .portal:not(:hover, :focus-visible)
+    .portal__window
+    img {
+    filter: saturate(0.6) brightness(0.7);
+  }
+
+  .gateway:has(.portal:is(:hover, :focus-visible))
+    .gateway__item:not(:has(.portal:is(:hover, :focus-visible)))::before {
     opacity: 0.35;
   }
 
-  .hero__weave:has(.hero__place--penang:is(:hover, :focus-visible))
+  /*
+   * Then the path to the knot (8D.1B signature motion): once the sill has met its strand,
+   * the strand lights while the other two recede, and a moment later the knot answers with
+   * a little gold and a soft light: portal, strand, knot, in that order, once. On leaving,
+   * everything returns at once (the delays apply only on the way in). Transitions only.
+   */
+  .first-thread__strands path {
+    transition:
+      stroke-width var(--dur-base) var(--ease-out-silk),
+      opacity var(--dur-base) var(--ease-out-silk);
+  }
+
+  .hero__weave:has(.portal:is(:hover, :focus-visible)) .first-thread__strands path {
+    opacity: 0.4;
+  }
+
+  .hero__weave:has(.portal--penang:is(:hover, :focus-visible))
     .first-thread__strands
     path:nth-child(1),
-  .hero__weave:has(.hero__place--perak:is(:hover, :focus-visible))
+  .hero__weave:has(.portal--perak:is(:hover, :focus-visible))
     .first-thread__strands
     path:nth-child(2),
-  .hero__weave:has(.hero__place--kuala-lumpur:is(:hover, :focus-visible))
+  .hero__weave:has(.portal--kuala-lumpur:is(:hover, :focus-visible))
     .first-thread__strands
     path:nth-child(3) {
     stroke-width: 2px;
+    opacity: 1;
+    transition-delay: 120ms;
   }
 
-  /* The horizon's photo credit (Phase 8D.1): quiet, beneath the call to explore. */
+  .first-thread .first-thread__knot {
+    transition: fill var(--dur-base) var(--ease-out-silk);
+  }
+
+  .first-thread .first-thread__halo {
+    transition:
+      opacity var(--dur-slow) var(--ease-out-silk),
+      scale var(--dur-slow) var(--ease-out-silk);
+  }
+
+  /* The knot's answer, for keyboard focus, and for a pointer that can hover (not a tap). */
+  .hero__weave:has(.portal:focus-visible) .first-thread__knot {
+    fill: var(--thread-gold);
+    transition-delay: 260ms;
+  }
+
+  .hero__weave:has(.portal:focus-visible) .first-thread__halo {
+    opacity: 0.3;
+    scale: 0.7;
+    transition-delay: 260ms;
+  }
+
+  @media (hover: hover) {
+    .hero__weave:has(.portal:hover) .first-thread__knot {
+      fill: var(--thread-gold);
+      transition-delay: 260ms;
+    }
+
+    .hero__weave:has(.portal:hover) .first-thread__halo {
+      opacity: 0.3;
+      scale: 0.7;
+      transition-delay: 260ms;
+    }
+  }
+
+  /*
+   * The invitation (Phase 8D.1B): the call to begin under the knot (on wide screens a
+   * little into the strand artwork's empty lower middle, where the braid has already
+   * turned away to the right), and beneath it the portals' credit as one quiet line, like
+   * a title sequence's credit ("Living Atlas"; it no longer sits beside the call).
+   */
+  .hero__invite {
+    display: grid;
+    justify-items: center;
+    inline-size: min(100%, 70rem);
+    margin-block-start: min(var(--space-4), 1.5svh);
+  }
+
+  @media (width >= 64rem) {
+    .hero__invite {
+      margin-block-start: calc(-1 * min(var(--space-6), 3.5svh));
+    }
+  }
+
+  /* The portals' credit: plate, photographer and licence, quiet beneath the call. */
   .hero__credit {
-    margin-block-start: var(--space-4);
+    margin-block-start: min(var(--space-4), 2svh);
     max-inline-size: 64rem;
-    margin-inline: auto;
     padding-inline: var(--space-4);
     font-size: var(--step--1);
     line-height: var(--leading-body);
-    /* Quieter than the call to explore, from whichever palette is showing (AA contrast). */
+    /* Quieter than the call to begin, from whichever palette is showing (AA contrast). */
     color: color-mix(in oklab, var(--chapter-fg) 80%, var(--chapter-bg));
     letter-spacing: 0.01em;
     text-wrap: balance;
+  }
+
+  .hero__credit-head {
+    font-family: var(--font-mono);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+    color: var(--thread-gold);
   }
 
   .hero__credit-item {
     white-space: nowrap;
   }
 
-  /*
-   * The destination names (Phase 8D.1): links to their chapters, quiet at rest. Each is at
-   * least 24px tall (WCAG 2.2 target size) and gains a gold underline when in focus.
-   */
-  .hero__place {
-    display: inline-block;
-    justify-self: center;
-    padding-block: var(--space-1);
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .hero__place:is(:hover, :focus-visible) {
-    color: var(--thread-gold-bright);
-    text-decoration-line: underline;
-    text-decoration-color: var(--thread-gold);
-    text-decoration-thickness: var(--line-hairline);
-    text-underline-offset: 0.5em;
+  .hero__credit-sep {
+    color: var(--thread-gold);
   }
 
   /*
-   * Short portrait phones (under 48rem tall) keep a compact horizon; the shortest screens
-   * (phones turned sideways, and the smallest portrait phones) let it give way, so the
-   * wordmark, the names and the call to explore keep the first screen.
+   * Portrait phones: three slender windows, like tall shutters, each still holding its
+   * number, place and title; the labels tighten to fit a third of the screen.
    */
-  @media (width < 40rem) and (orientation: portrait) and (height < 48rem) {
-    .opening-land {
-      --land-tall: 150;
+  @media (width < 40rem) and (orientation: portrait) {
+    .hero__weave {
+      --portal-h: clamp(7rem, 30svh, 18rem);
+    }
+
+    .portal__label {
+      padding-inline: var(--space-1);
+    }
+
+    .portal__place {
+      letter-spacing: 0.04em;
+    }
+
+    .portal__title {
+      font-size: var(--step--1);
     }
   }
 
-  @media (height < 36rem) {
-    .opening-land {
-      display: none;
+  /* Short screens: shorter windows, so the call to begin keeps the first screen. */
+  @media (height < 40rem) {
+    .hero__weave {
+      --portal-h: clamp(6rem, 21svh, 12rem);
+    }
+  }
+
+  /*
+   * The shortest portrait screens keep each portal's number and place, and its title for
+   * screen readers (the link's name); a three-line title would fill the little window.
+   */
+  @media (height < 36rem) and (orientation: portrait) {
+    .hero__weave {
+      --portal-h: clamp(5.5rem, 18svh, 10rem);
+    }
+
+    .portal__title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /*
+   * Phones on their side (Phase 8D.1B): the opening sets the words and the call to begin
+   * beside the gateway, so both share the first screen instead of the call falling below.
+   */
+  @media (width < 64rem) and (orientation: landscape) and (height < 30rem) {
+    .hero__content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      grid-template-areas:
+        'title weave'
+        'tagline weave'
+        'volume weave'
+        'invite weave';
+      align-content: center;
+      align-items: center;
+      column-gap: var(--space-6);
+    }
+
+    /*
+     * In a grid a later block's scrim would paint over the line above; the Stage is out of
+     * sight in the opening on these screens, so the words need none here.
+     */
+    :is(.hero__title, .hero__tagline, .hero__volume, .hero__credit) {
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    /* Its words take their own places in the grid (so it does not recede here). */
+    .hero__masthead {
+      display: contents;
+    }
+
+    .hero__title {
+      grid-area: title;
+    }
+
+    .hero__tagline {
+      grid-area: tagline;
+    }
+
+    .hero__volume {
+      grid-area: volume;
+    }
+
+    .hero__invite {
+      grid-area: invite;
+      inline-size: 100%;
+    }
+
+    .hero__weave {
+      --portal-h: clamp(4.5rem, 30svh, 9rem);
+      grid-area: weave;
+      inline-size: 100%;
+      margin-block-start: 0;
+    }
+
+    /* Kept for screen readers (the link's name); the number and place carry the view. */
+    .portal__title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
@@ -1163,31 +1484,92 @@
   }
 
   /*
-   * The lead line (Phase 8B.1): a short gold thread inside the call to explore, before its
-   * label, so the opening's thread leads to the way in. Decorative (no content), static at
-   * rest; it draws in once at the end of the opening sequence.
+   * "Begin the Journey" (Phase 8D.1B, "Living Atlas"): the opening's one filled control, an
+   * ivory plate with near-black type (as final-v4's), led in by a short gold thread and
+   * closed by a small knot, so after the photographs it is the next thing the eye meets.
+   * Pointing at or focusing it warms the ivory towards gold, draws the lead line on and
+   * sets the knot a step forward, and the braid above brightens. Visible and usable from
+   * the first frame.
    */
+  .hero__begin {
+    position: relative;
+    /* Above the credit's veil while the credit rises (its fade makes it a stacking context). */
+    z-index: 1;
+    margin-block-start: 0;
+    padding-inline: var(--space-5) var(--space-5);
+    background-color: var(--chapter-fg);
+    color: var(--chapter-bg);
+    letter-spacing: 0.2em;
+    box-shadow: 0 0 0 var(--line-hairline) color-mix(in oklab, var(--thread-gold) 60%, transparent);
+    transition:
+      background-color var(--dur-base) var(--ease-out-silk),
+      box-shadow var(--dur-base) var(--ease-out-silk),
+      translate var(--dur-fast) var(--ease-out-silk);
+  }
+
+  /* The lead line (Phase 8B.1): the opening's thread leading in to the words. */
   .hero__begin::before {
     content: '';
     flex: none;
-    inline-size: 1.25rem;
-    block-size: var(--line-hairline);
+    inline-size: 1.75rem;
+    block-size: var(--line-thread);
     background-color: var(--thread-gold);
     transform-origin: left center;
-  }
-
-  /* Closer beneath the braid (Phase 8D.1), which already leads the eye down to it. */
-  .hero__begin {
-    margin-block-start: min(var(--space-6), 2.5svh);
-  }
-
-  /* In focus (Phase 8D.1), the lead line reaches on towards the label: the way in. */
-  .hero__begin::before {
     transition: scale var(--dur-base) var(--ease-out-silk);
+  }
+
+  /* The closing knot, a small gold diamond like the chapter knots. */
+  .hero__begin::after {
+    content: '';
+    flex: none;
+    inline-size: 0.375rem;
+    block-size: 0.375rem;
+    border: var(--line-thread) solid var(--thread-gold);
+    rotate: 45deg;
+    transition:
+      translate var(--dur-base) var(--ease-out-silk),
+      background-color var(--dur-base) var(--ease-out-silk);
+  }
+
+  .hero__begin:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--chapter-fg) 82%, var(--thread-gold-bright));
+    box-shadow: 0 0 0 var(--line-hairline) var(--thread-gold-bright);
   }
 
   .hero__begin:is(:hover, :focus-visible)::before {
     scale: 1.5 1;
+  }
+
+  .hero__begin:is(:hover, :focus-visible)::after {
+    translate: 0.25rem 0;
+    background-color: var(--thread-gold);
+  }
+
+  /*
+   * Pressed (8D.1B signature motion): the plate deepens towards gold and sinks a pixel, and
+   * its knot steps on again, towards the thread the reader is about to follow. Feedback
+   * only: the link navigates at once, as any link does.
+   */
+  .hero__begin:active {
+    background-color: color-mix(in oklab, var(--chapter-fg) 66%, var(--thread-gold-bright));
+    translate: 0 1px;
+  }
+
+  .hero__begin:active::after {
+    translate: 0.5rem 0;
+  }
+
+  /* The braid answers too: it brightens, and its knot fills with gold, while the way in is in focus. */
+  .hero__content:has(.hero__begin:is(:hover, :focus-visible)) .first-thread__weave {
+    filter: brightness(1.25);
+  }
+
+  .hero__content:has(.hero__begin:is(:hover, :focus-visible)) .first-thread__knot {
+    fill: var(--thread-gold);
+  }
+
+  .first-thread__weave {
+    transition: filter var(--dur-base) var(--ease-out-silk);
   }
 
   .hero__lede {
@@ -1196,8 +1578,7 @@
     font-size: var(--step-1);
   }
 
-  /* The thread draws under the label on hover (decorative). */
-  .hero__begin:hover,
+  /* The thread draws under the label on hover (decorative; the hero's own since 8D.1B). */
   .epilogue__return:hover {
     text-decoration-line: underline;
     text-decoration-color: var(--thread-gold);
@@ -1209,31 +1590,30 @@
 
   /*
    * The opening sequence (Phase 6, signature hero motion): a one-time entrance of about
-   * 1.5s, with overlapping movements rather than a queue. Hero.tsx sets
+   * 2.5s, with overlapping movements rather than a queue. Hero.tsx sets
    * `data-opening="play"` only on arrival at the opening with motion allowed, and removes
    * it when the glint finishes, so it never replays.
    *
    *   0ms    wordmark: a soft left-to-right unveil and a slight rise (900ms)
    *   160ms  tagline, then volume at 280ms: fade and 10px rise (800ms)
-   *   300ms  the three places, one at a time (Phase 8B.1): Penang, Perak, then Kuala
-   *          Lumpur, 150ms apart. Each name rises in briefly lit gold and settles to the
-   *          text colour (520ms) as its strand draws down from it (440ms, ~740-1040ms)
-   *   560ms  call to explore: fade and 6px rise (700ms); usable from the first frame
-   *   1000ms the knot gathers the strands (400ms), once all three have arrived
-   *   1030ms the three plies draw out of the knot towards the 3D thread, 10ms apart
-   *          (460ms, ending ~1.51s): a little quicker than before, so the braid still
-   *          reaches the joining point as the 3D thread starts to draw on (1350ms)
-   *   1000ms the wordmark's gold full stop lands with the knot (400ms)
-   *   1900ms one glint runs along the woven thread (800ms); the last animation
-   *   2200ms a short gold lead line draws into the call to explore (500ms)
-   *   On wide screens the 3D thread draws on from the joining point (1350–2650ms) and
-   *   carries the glint on (2650–4300ms): threadOpening.ts, content/opening.ts.
+   *   140ms+ the three destinations emerge and their strands converge on the knot (the
+   *          gateway's part, below; Phase 8D.1B "Living Atlas", then "signature motion")
+   *   1200ms the knot ties the strands (400ms), with the wordmark's gold full stop
+   *   1230ms the braid is woven out of the knot towards the 3D thread: the leading ply
+   *          (480ms), then the other two and the braid's body, each a little behind
+   *   1300ms call to begin: a 6px settle (700ms); visible and usable from the first frame
+   *   1750ms one glint runs along the woven thread (700ms); the last animation
+   *   1900ms a short gold lead line draws into the call to begin (500ms)
+   *   On wide screens the 3D thread draws on from the joining point (1550–2650ms) and
+   *   carries the glint on (2230–3830ms), on the same clock as this sequence
+   *   (threadOpening.ts, content/opening.ts).
    *
    * Every keyframe animates from a hidden or offset state to the element's natural style
    * (fill-mode `backwards`), so nothing is held hidden once it ends, and without
    * animation support everything is simply shown. Text is never held for the web fonts:
    * the sequence runs on the metric-matched fallbacks if they have not arrived (fonts.css).
-   * Opacity, transform, mask and stroke dash only; no layout change, nothing continuous.
+   * Opacity, transform, clip, mask and stroke dash only; no layout change, nothing
+   * continuous.
    */
   .hero[data-opening='play'] {
     --opening-silk: var(--ease-out-silk);
@@ -1254,45 +1634,47 @@
     animation-delay: 280ms;
   }
 
-  /* One place after another (Phase 8B.1): each name, then its strand. */
-  .hero[data-opening='play'] .hero__place {
-    --place-at: calc(300ms + var(--place, 0) * 150ms);
-    display: inline-block;
-    animation: opening-place 520ms var(--opening-silk) var(--place-at) backwards;
-  }
-
-  .hero[data-opening='play'] .first-thread path {
-    stroke-dasharray: 1 2;
-  }
-
-  .hero[data-opening='play'] .first-thread__strands path {
-    animation: opening-draw 440ms var(--ease-weave) 300ms backwards;
-  }
-
-  .hero[data-opening='play'] .first-thread__strands path:nth-child(2) {
-    animation-delay: 450ms;
-  }
-
-  .hero[data-opening='play'] .first-thread__strands path:nth-child(3) {
-    animation-delay: 600ms;
+  /*
+   * The strands and the plies of the braid are traced along their own paths, each tip
+   * following its curve (8D.1B signature motion; the Living Atlas wiped them on, which
+   * uncovered the braid rather than wove it). The strokes are non-scaling, so their dashes
+   * are measured on screen: the dash and its offset are the whole normalised path times
+   * the artwork's drawn scale (`--thread-scale`, measured once by FirstThread.tsx; 2% over,
+   * so no tip is left short), and so cover the whole path at any width. The animations
+   * run `--trace-left` from 1 to 0 (registered, at the top of this file).
+   */
+  .hero[data-opening='play'] .first-thread :is(.first-thread__strands, .first-thread__weave) path {
+    --trace: calc(var(--thread-scale, 1) * 1.02);
+    stroke-dasharray: var(--trace) calc(2 * var(--trace));
+    stroke-dashoffset: calc(var(--trace-left) * var(--trace));
   }
 
   .hero[data-opening='play'] .first-thread__knot {
     transform-box: fill-box;
     transform-origin: center;
-    animation: opening-knot var(--dur-base) var(--opening-silk) 1000ms backwards;
+    animation: opening-knot var(--dur-base) var(--opening-silk) 1200ms backwards;
   }
 
-  .hero[data-opening='play'] :is(.first-thread__core, .first-thread__ply--0) {
-    animation: opening-draw 460ms var(--opening-silk) 1030ms backwards;
+  /*
+   * The braid is woven, not uncovered: the leading ply sets out from the knot at 1230ms
+   * and reaches the join as the 3D thread draws on from it (~1550ms, threadOpening.ts);
+   * the second and third follow 70ms and 140ms behind, a little slower, so their tips
+   * cross over and under it as they go; the braid's soft body fills in behind them.
+   */
+  .hero[data-opening='play'] .first-thread__ply--0 {
+    animation: opening-draw 480ms var(--opening-silk) 1230ms backwards;
   }
 
   .hero[data-opening='play'] .first-thread__ply--1 {
-    animation: opening-draw 460ms var(--opening-silk) 1040ms backwards;
+    animation: opening-draw 520ms var(--opening-silk) 1300ms backwards;
   }
 
   .hero[data-opening='play'] .first-thread__ply--2 {
-    animation: opening-draw 460ms var(--opening-silk) 1050ms backwards;
+    animation: opening-draw 560ms var(--opening-silk) 1370ms backwards;
+  }
+
+  .hero[data-opening='play'] .first-thread__core {
+    animation: opening-draw 640ms var(--opening-silk) 1290ms backwards;
   }
 
   /*
@@ -1308,74 +1690,175 @@
 
   .hero[data-opening='play'] .hero__title .text-thread-gold {
     display: inline-block;
-    animation: opening-knot var(--dur-base) var(--opening-silk) 1000ms backwards;
+    animation: opening-knot var(--dur-base) var(--opening-silk) 1200ms backwards;
   }
 
   /*
    * The final animation (Phase 6I.2): one glint runs from the knot along the woven thread;
-   * on wide screens the 3D thread carries it on (threadOpening.ts, from 2650ms). Hero.tsx
+   * on wide screens the 3D thread carries it on (threadOpening.ts, from 2230ms). Hero.tsx
    * ends the sequence when it finishes (openingSequence.ts).
    */
   .hero[data-opening='play'] .first-thread__glint {
+    /*
+     * In the artwork's own units (not a non-scaling stroke), so the travelling dash runs
+     * the whole braid, into the join, at any width (see the wipes above); its weight is
+     * set for the artwork's scale range: ~1.5-1.85x on wide screens, ~0.5-1x on narrow.
+     */
+    vector-effect: none;
+    stroke-width: 1.35;
     stroke-dasharray: 0.07 2;
-    animation: opening-glint 800ms cubic-bezier(0.45, 0, 0.25, 1) 1900ms both;
+    animation: opening-glint 700ms cubic-bezier(0.45, 0, 0.25, 1) 1750ms both;
+  }
+
+  @media (width < 64rem) {
+    .hero[data-opening='play'] .first-thread__glint {
+      stroke-width: 3;
+    }
   }
 
   .hero[data-opening='play'] .hero__begin {
-    animation: opening-settle 700ms var(--opening-silk) 560ms backwards;
+    animation: opening-settle 700ms var(--opening-silk) 1300ms backwards;
   }
 
   /* The lead line (Phase 8B.1) draws in as the glint runs; static once the opening ends. */
   .hero[data-opening='play'] .hero__begin::before {
-    animation: opening-lead 500ms var(--opening-silk) 2200ms backwards;
+    animation: opening-lead 500ms var(--opening-silk) 1900ms backwards;
   }
 
   /*
-   * "The Land Awakens" (Phase 8D.1), inside the same one-time sequence and its ~2.7s:
+   * "The Woven Gateway" (Phase 8D.1B, refined as "The Living Atlas"), inside the same
+   * one-time sequence of about 2.5s. Three places emerge; three strands become one; one
+   * journey begins.
    *
-   *   0ms     atmospheric awakening: the three sky glows breathe in (1400ms) and the gold
-   *           horizon line draws across (1100ms, from 100ms)
-   *   180ms+  each view rises onto the horizon with its name (Penang, Perak, then Kuala
-   *           Lumpur, 150ms apart; 900ms), and its photograph develops out of the ink
-   *           (a dark veil lifts, 1100ms, from 120ms later), ending by ~1.9s, as the braid
-   *           forms
+   *   0ms     the wordmark unveils, the tagline and volume rise (as above)
+   *   100ms   the gold horizon draws out from the middle (900ms)
+   *   140ms+  three worlds emerge, Penang, Perak, then Kuala Lumpur, 120ms apart (8D.1B
+   *           signature motion): each window opens upwards from the horizon (900ms, a
+   *           slow start and a long settle), its rising edge leaning in towards the knot:
+   *           Penang's from its right, Kuala Lumpur's from its left, Perak's as a crest from
+   *           its middle. Each scene settles from 1.04x (1700ms) and develops out of the
+   *           ink, its chapter's colour gathers behind it from the horizon, and its number,
+   *           place and title are written in, left to right, one after another
+   *   620ms+  as each place has emerged, its strand is traced from its node to the knot, in
+   *           turn, each a little quicker than the last, so all three arrive together
+   *   1200ms  the knot ties them, with the wordmark's gold full stop and one soft light
+   *   1230ms  the braid is woven out of the knot (to ~1930ms) and, as its leading ply
+   *           reaches the join (~1550ms), the 3D thread draws on from it (threadOpening.ts,
+   *           the same clock)
+   *   1750ms  one glint runs along the braid (700ms) and the 3D thread carries it on from
+   *           the join (2230ms); the call to begin's lead line draws in (1900ms)
    *
    * As above: from hidden or offset states to the natural ones (fill-mode `backwards`),
-   * transform and opacity only, nothing continuous; the views are in place at rest.
+   * clip, transform and opacity only, nothing continuous; at rest everything is in place.
    */
-  .hero[data-opening='play'] .opening-land__glow {
-    animation: opening-glow 1400ms var(--opening-silk) backwards;
+  .hero[data-opening='play'] .gateway__item {
+    --portal-at: calc(140ms + var(--place, 0) * 120ms);
   }
 
-  .hero[data-opening='play'] .opening-land__horizon {
-    stroke-dasharray: 1 2;
-    animation: opening-draw 1100ms var(--ease-weave) 100ms backwards;
+  .hero[data-opening='play'] .gateway::after {
+    animation: gateway-horizon 900ms var(--ease-weave) 100ms backwards;
   }
 
-  .hero[data-opening='play'] .opening-land__place {
-    --land-at: calc(180ms + var(--place, 0) * 150ms);
-    animation: opening-land 900ms var(--opening-silk) var(--land-at) backwards;
+  .hero[data-opening='play'] .gateway__item::before {
+    transform-origin: 50% 100%;
+    animation: portal-atmos 1800ms var(--opening-silk) calc(var(--portal-at) + 150ms) backwards;
   }
 
-  .hero[data-opening='play'] .opening-land__place::before {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    background-color: var(--ink);
-    opacity: 0;
-    animation: opening-develop 1100ms var(--ease-weave) calc(var(--land-at) + 120ms) backwards;
+  /* Over half open by ~350ms of its 900ms, well before its strand sets out (620ms+). */
+  .hero[data-opening='play'] .portal__window {
+    animation: portal-open 900ms cubic-bezier(0.5, 0, 0.2, 1) var(--portal-at) backwards;
+  }
+
+  .hero[data-opening='play'] .gateway__item--penang .portal__window {
+    animation-name: portal-open-lean-right;
+  }
+
+  .hero[data-opening='play'] .gateway__item--kuala-lumpur .portal__window {
+    animation-name: portal-open-lean-left;
+  }
+
+  .hero[data-opening='play'] .portal__window img {
+    animation: portal-depth 1700ms var(--opening-silk) var(--portal-at) backwards;
+  }
+
+  .hero[data-opening='play'] .portal__window::before {
+    animation: portal-develop 900ms var(--opening-silk) calc(var(--portal-at) + 60ms) backwards;
+  }
+
+  /* The lower third is written in, as the wordmark is: number, place, then title. */
+  .hero[data-opening='play'] :is(.portal__number, .portal__place, .portal__title) {
+    mask-image: linear-gradient(90deg, currentColor 40%, transparent 60%);
+    mask-size: 250% 100%;
+    mask-repeat: no-repeat;
+    animation: portal-caption 700ms var(--opening-silk) calc(var(--portal-at) + 430ms) backwards;
+  }
+
+  .hero[data-opening='play'] .portal__place {
+    animation-delay: calc(var(--portal-at) + 500ms);
+  }
+
+  .hero[data-opening='play'] .portal__title {
+    animation-duration: 800ms;
+    animation-delay: calc(var(--portal-at) + 620ms);
   }
 
   /*
-   * The call to explore is usable throughout: visible from the first frame (it only
-   * settles into place), always clickable, and the moment it, or a destination name, is
-   * focused or hovered it shows in full (an important declaration wins over the animation
-   * without restarting it).
+   * The convergence: each strand is traced from its portal's node in turn and all three
+   * reach the knot together, at 1200ms (Penang 620 + 580ms, Perak 730 + 470ms, Kuala
+   * Lumpur 840 + 360ms), each once its window is more than half open.
    */
-  .hero[data-opening='play'] :is(.hero__begin, .hero__place):is(:focus-visible, :hover) {
+  .hero[data-opening='play'] .first-thread__strands path {
+    animation: opening-draw 580ms cubic-bezier(0.4, 0, 0.3, 1) 620ms backwards;
+  }
+
+  .hero[data-opening='play'] .first-thread__strands path:nth-child(2) {
+    animation-duration: 470ms;
+    animation-delay: 730ms;
+  }
+
+  .hero[data-opening='play'] .first-thread__strands path:nth-child(3) {
+    animation-duration: 360ms;
+    animation-delay: 840ms;
+  }
+
+  .hero[data-opening='play'] .first-thread__nodes path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: opening-knot var(--dur-base) var(--opening-silk) 620ms backwards;
+  }
+
+  .hero[data-opening='play'] .first-thread__nodes path:nth-child(2) {
+    animation-delay: 730ms;
+  }
+
+  .hero[data-opening='play'] .first-thread__nodes path:nth-child(3) {
+    animation-delay: 840ms;
+  }
+
+  .hero[data-opening='play'] .first-thread__halo {
+    animation: opening-halo 900ms var(--opening-silk) 1200ms backwards;
+  }
+
+  .hero[data-opening='play'] .hero__credit {
+    animation: opening-rise var(--dur-slow) var(--opening-silk) 1500ms backwards;
+  }
+
+  /*
+   * The call to begin and the portals are usable throughout: the call is visible from the
+   * first frame (it only settles into place), every link is always clickable, and the
+   * moment one is focused or hovered it shows in full (an important declaration wins over
+   * the animation without restarting it; the portal's parts finish at once).
+   */
+  .hero[data-opening='play'] .hero__begin:is(:focus-visible, :hover) {
     opacity: 1 !important;
     translate: none !important;
+  }
+
+  .hero[data-opening='play']
+    .portal:is(:focus-visible, :hover)
+    :is(.portal__window, .portal__window img, .portal__number, .portal__place, .portal__title),
+  .hero[data-opening='play'] .portal:is(:focus-visible, :hover) .portal__window::before {
+    animation: none !important;
   }
 
   /*
@@ -1411,22 +1894,10 @@
     }
   }
 
-  /* Visible throughout: the call to explore is never an invisible focusable control. */
+  /* Visible throughout: the call to begin is never an invisible focusable control. */
   @keyframes opening-settle {
     from {
       translate: 0 0.375rem;
-    }
-  }
-
-  @keyframes opening-place {
-    from {
-      opacity: 0;
-      translate: 0 0.25rem;
-      color: var(--thread-gold-bright);
-    }
-    40% {
-      opacity: 1;
-      color: var(--thread-gold-bright);
     }
   }
 
@@ -1436,12 +1907,10 @@
     }
   }
 
+  /* A stroke traced along its path from its start (see `--trace` above). */
   @keyframes opening-draw {
     from {
-      stroke-dashoffset: 1;
-    }
-    to {
-      stroke-dashoffset: 0;
+      --trace-left: 1;
     }
   }
 
@@ -1462,29 +1931,255 @@
     }
   }
 
-  @keyframes opening-glow {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes opening-land {
-    from {
-      opacity: 0;
-      translate: 0 0.875rem;
-    }
-  }
-
-  @keyframes opening-develop {
-    from {
-      opacity: 1;
-    }
-  }
-
   @keyframes opening-knot {
     from {
       opacity: 0;
       scale: 0.4;
+    }
+  }
+
+  @keyframes gateway-horizon {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  /*
+   * A window opens upwards from the horizon, like a shutter raised, its edge leaning in
+   * towards the knot and levelling as it rises: Perak's a crest from its middle (where its
+   * strand leaves), Penang's led by its right, Kuala Lumpur's by its left. Each ends as the
+   * whole window, and at rest there is no clip.
+   */
+  @keyframes portal-open {
+    from {
+      clip-path: polygon(0 124%, 50% 100%, 100% 124%, 100% 100%, 0 100%);
+    }
+    to {
+      clip-path: polygon(0 0, 50% 0, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+
+  @keyframes portal-open-lean-right {
+    from {
+      clip-path: polygon(0 128%, 100% 100%, 100% 100%, 0 100%);
+    }
+    to {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+
+  @keyframes portal-open-lean-left {
+    from {
+      clip-path: polygon(0 100%, 100% 128%, 100% 100%, 0 100%);
+    }
+    to {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+  }
+
+  @keyframes portal-depth {
+    from {
+      scale: 1.04;
+      translate: 0 1.5%;
+    }
+  }
+
+  /* The chapter's colour gathers behind its window, rising from the horizon. */
+  @keyframes portal-atmos {
+    from {
+      opacity: 0;
+      scale: 0.85 0.4;
+    }
+  }
+
+  @keyframes portal-develop {
+    from {
+      background-color: var(--ink);
+    }
+  }
+
+  @keyframes portal-caption {
+    from {
+      opacity: 0;
+      mask-position: 100% 0;
+    }
+    to {
+      mask-position: 0 0;
+    }
+  }
+
+  @keyframes opening-halo {
+    0% {
+      opacity: 0;
+      scale: 0.3;
+    }
+    35% {
+      opacity: 0.6;
+    }
+    100% {
+      opacity: 0;
+      scale: 1.3;
+    }
+  }
+
+  /*
+   * The departure (Phase 8D.1B; 8D.1B signature motion): as the opening scrolls away, the
+   * title sequence gives way to the first chapter. The ranges are shares of the first
+   * screen's scroll (the opening's exit from view):
+   *
+   *   0-32%   the masthead (wordmark, tagline, volume) recedes: it fades, draws back a
+   *           little and lags the scroll slightly, so it is gone before it meets the header
+   *   4-58%   the three windows settle backwards and fade, lagging a little less
+   *   10-58%  their strands fade back to a trace; the knot and the braid stay at full
+   *           strength, and the 3D thread carries on from the braid into Penang
+   *   45-80%  the call to begin and its credit fade as they pass
+   *
+   * Meanwhile the scene's light rises (the 3D Stage, unchanged), and as Penang becomes
+   * current its palette blends in, the column wash fading in with it (above). Each part
+   * follows the scroll, so it reverses exactly on the way back. The view timeline adds
+   * nothing to the page's length and no scroll is held. Focus brings a receded control back
+   * in full. Without scroll-driven animations, under reduced motion and in print, the
+   * opening simply scrolls away as it is.
+   */
+  @supports (animation-timeline: view()) {
+    @media screen {
+      .hero__opening {
+        view-timeline: --gateway block;
+      }
+
+      :root:not([data-motion='reduced']) .hero__masthead {
+        animation: masthead-recede linear both;
+        animation-timeline: --gateway;
+        animation-range: exit 0% exit 32%;
+      }
+
+      :root:not([data-motion='reduced']) .gateway {
+        animation: gateway-recede linear both;
+        animation-timeline: --gateway;
+        animation-range: exit 4% exit 58%;
+      }
+
+      :root:not([data-motion='reduced']) .first-thread__strands {
+        animation: strands-recede linear both;
+        animation-timeline: --gateway;
+        animation-range: exit 10% exit 58%;
+      }
+
+      :root:not([data-motion='reduced']) .hero__invite {
+        animation: invite-recede linear both;
+        animation-timeline: --gateway;
+        animation-range: exit 45% exit 80%;
+      }
+
+      .gateway:has(:focus-visible),
+      .hero__invite:has(:focus-visible) {
+        opacity: 1 !important;
+        scale: none !important;
+        translate: none !important;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root:not([data-motion='full'])
+        :is(.hero__masthead, .gateway, .first-thread__strands, .hero__invite) {
+        animation: none;
+      }
+    }
+  }
+
+  @keyframes masthead-recede {
+    to {
+      opacity: 0;
+      scale: 0.96;
+      translate: 0 6vh;
+    }
+  }
+
+  @keyframes gateway-recede {
+    to {
+      opacity: 0;
+      scale: 0.94;
+      translate: 0 4vh;
+    }
+  }
+
+  @keyframes strands-recede {
+    to {
+      opacity: 0.3;
+    }
+  }
+
+  @keyframes invite-recede {
+    to {
+      opacity: 0;
+      translate: 0 3vh;
+    }
+  }
+
+  /*
+   * Desktop text protection in the opening (Phase 8D.1B): the same wash as the scrims, but
+   * feathered in both directions beyond each block (a mask), like the chapters' veils, so
+   * the opening's words keep their contrast over Penang's scene during the handover with
+   * no rectangular edge. The gateway itself needs none: its photographs are opaque, and its
+   * labels carry their own shade.
+   */
+  @media (width >= 64rem) {
+    :where(.hero__title, .hero__tagline, .hero__volume, .hero__credit, .hero__lede) {
+      /* Lighter and wider than the scrim: still AA for ivory over a white scene. */
+      --scrim-color: color-mix(in oklab, var(--chapter-bg) 70%, transparent);
+      --veil-reach: var(--space-8);
+      position: relative;
+      background-color: transparent;
+      box-shadow: none;
+    }
+
+    /* The credit is one small line: a shallower veil, so it reads as no band of its own. */
+    .hero__credit {
+      --veil-reach: var(--space-5);
+    }
+
+    :where(.hero__title, .hero__tagline, .hero__volume, .hero__credit, .hero__lede)::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: calc(-1 * var(--veil-reach));
+      background-color: var(--scrim-color);
+      mask-image:
+        linear-gradient(
+          to right,
+          transparent,
+          var(--ink) var(--veil-reach),
+          var(--ink) calc(100% - var(--veil-reach)),
+          transparent
+        ),
+        linear-gradient(
+          to bottom,
+          transparent,
+          var(--ink) var(--veil-reach),
+          var(--ink) calc(100% - var(--veil-reach)),
+          transparent
+        );
+      mask-composite: intersect;
+      pointer-events: none;
+    }
+
+    /*
+     * The introduction is the one opening block still on screen as Penang's light rises
+     * behind it (8D.1B signature motion): its veil is a wide ellipse with a long, graded
+     * fall-off rather than a feathered rectangle, so it reads as shade in the air, not a
+     * dark card or a disc. It is at full strength under all of the words (the text box's
+     * corners lie at about 0.63 of its radius) and fades out over the outer 40%.
+     */
+    .hero__lede::before {
+      inset: calc(-2 * var(--veil-reach)) calc(-3 * var(--veil-reach));
+      mask-image: radial-gradient(
+        closest-side,
+        var(--ink) 66%,
+        color-mix(in oklab, var(--ink) 80%, transparent) 74%,
+        color-mix(in oklab, var(--ink) 48%, transparent) 83%,
+        color-mix(in oklab, var(--ink) 18%, transparent) 92%,
+        transparent
+      );
     }
   }
 

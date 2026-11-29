@@ -63,7 +63,7 @@ describe('story sections', () => {
   it('the hero’s Explore link leads to the first chapter', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('link', { name: 'Explore the Stories' }));
+    await user.click(screen.getByRole('link', { name: 'Begin the Journey' }));
     expect(window.location.hash).toBe('#penang');
     expect(document.getElementById('penang')).toHaveFocus();
   });
@@ -100,7 +100,7 @@ describe('chapter palette', () => {
 
     // Opening → chapter and chapter → chapter are dark → dark: they may blend, as the
     // paper text stays readable throughout.
-    await user.click(screen.getByRole('link', { name: 'Explore the Stories' }));
+    await user.click(screen.getByRole('link', { name: 'Begin the Journey' }));
     await waitFor(() => expect(root.dataset.chapter).toBe('penang'));
     expect(root.dataset.palette).toBeUndefined();
     expect(root.dataset.paletteTransition).toBe('blend');

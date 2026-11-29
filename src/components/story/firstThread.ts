@@ -9,8 +9,9 @@
  * The handoff to the 3D thread (Phase 6): on wide screens the Stage's thread enters
  * beyond the lower-right corner of this artwork, rising away to the right at a slope of
  * about −0.45 (measured from 1024 × 768 to 1440 × 1000: its faint near end lies at about
- * x 620–760, y 230–275 in these units). So the woven thread dips below the artwork (the
- * SVG overflows visibly) and turns upwards along that line, fading out short of it. Where
+ * x 620–760, y 230–275 in these units, before Phase 8D.1B). So the woven thread runs low
+ * across the artwork and turns upwards along that line past its lower-right corner (the
+ * SVG overflows visibly there), fading out short of it. Where
  * scroll-driven animations are supported, the 3D thread is hidden on the first screen and
  * emerges there as the hero scrolls away (layout.css), so this is the only thread at first
  * and the eye carries it across; otherwise both show, the woven thread stopping short. The
@@ -19,25 +20,34 @@
  */
 
 export const VIEW_W = 640;
-export const VIEW_H = 220;
+/**
+ * Phase 8D.1B ("The Woven Gateway"): 120 (220 before). The artwork now spans the whole
+ * photographic triptych, so it is about half as tall for its width: the strands sweep in
+ * from under each portal to a higher knot, and the braid runs lower and flatter to the
+ * lower right, inside the artwork, above the call to begin.
+ */
+export const VIEW_H = 120;
 
 type Point = readonly [number, number];
 
 /** Where each strand starts: under the centre of its label (thirds of the width). */
 export const STRAND_X = [VIEW_W / 6, VIEW_W / 2, (VIEW_W * 5) / 6] as const;
 
-/** The knot where the three strands gather. */
-export const KNOT: Point = [VIEW_W / 2, 92];
+/** The knot where the three strands gather (y 92 before Phase 8D.1B). */
+export const KNOT: Point = [VIEW_W / 2, 48];
 
 /**
- * Centre line of the woven thread, from the knot, dipping just below the artwork, to where
- * it turns up along the 3D thread past the lower-right corner.
+ * Centre line of the woven thread, from the knot down and across, low in the artwork, to
+ * where it turns up along the 3D thread past the lower-right corner. Phase 8D.1B: flatter
+ * than before (it no longer dips below the artwork), but it still rises at the same slope
+ * at the joining point (about −0.21, as measured on the 3D thread), so the handover's
+ * direction is unchanged.
  */
 const WEAVE: readonly [Point, Point, Point, Point] = [
   KNOT,
-  [VIEW_W / 2, 172],
-  [VIEW_W * 0.84, 300],
-  [VIEW_W + 20, 248],
+  [VIEW_W / 2 + 2, 98],
+  [VIEW_W * 0.84, 132],
+  [VIEW_W + 20, 94],
 ];
 
 /**
@@ -56,9 +66,14 @@ export const LEAVE = { from: VIEW_W - 90, to: VIEW_W + 10 } as const;
 export const LEAVE_HOLD = 0.6;
 
 const TWISTS = 4.5;
-/** Ply offset from the centre line, growing slightly as the thread comes closer. */
-const PLY_NEAR = 5.5;
-const PLY_FAR = 8.5;
+/**
+ * Ply offset from the centre line, growing slightly as the thread comes closer. Phase
+ * 8D.1B: about 0.7 of the earlier 5.5 / 8.5, because the artwork is about 1.4 times wider
+ * (it spans the gateway), so the braid keeps its on-screen weight, and the 3D braid, which
+ * matches its width at the join (threadOpening.ts), joins it at the same depth as before.
+ */
+const PLY_NEAR = 3.9;
+const PLY_FAR = 6;
 
 function cubic([p0, p1, p2, p3]: readonly [Point, Point, Point, Point], t: number): Point {
   const u = 1 - t;

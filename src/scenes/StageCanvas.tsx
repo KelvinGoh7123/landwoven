@@ -46,7 +46,7 @@ import {
 import type { QualitySettings } from '../engine/quality.ts';
 import { scrollStore } from '../engine/scrollStore.ts';
 import { colors, durations } from '../styles/tokens.ts';
-import { shouldPlayOpening } from '../components/story/openingSequence.ts';
+import { openingStart, shouldPlayOpening } from '../components/story/openingSequence.ts';
 import { ChapterBackdrop, ChapterLights } from './ChapterAtmosphere.tsx';
 import { findTargets, idleSchedule, PREPARE_KEY, startPreparation } from './chapterPreparation.ts';
 import { ENVIRONMENTAL_MOTION, klNightfall } from './environmentalMotion.ts';
@@ -505,7 +505,7 @@ function OpeningDriver({
     });
     const play = decided.current && !reducedMotion;
     if (!play) decided.current = false;
-    return startOpeningDriver(opening, invalidate, play);
+    return startOpeningDriver(opening, invalidate, play, openingStart());
   }, [opening, invalidate, reducedMotion]);
   return null;
 }

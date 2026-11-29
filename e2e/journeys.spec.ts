@@ -97,8 +97,8 @@ test('keyboard: skip link, logical Tab order, header chapters and visible focus'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
 
-  // From the top: header, the chapters, motion switch, then the opening's destinations
-  // (Phase 8D.1) and its call to explore.
+  // From the top: header, the chapters, motion switch, then the opening's three portals
+  // (Phase 8D.1; whole photographic portals since 8D.1B) and its call to begin.
   // From 64rem the header's list is the only chapter navigation (no rail, Phase 6I.5).
   await page.locator('body').focus();
   await openStory(page);
@@ -114,10 +114,10 @@ test('keyboard: skip link, logical Tab order, header chapters and visible focus'
     'Chapter 02 Perak',
     'Chapter 03 Kuala Lumpur',
     'Reduce motion',
-    'Penang',
-    'Perak',
-    'Kuala Lumpur',
-    'Explore the Stories',
+    '01 Penang The Streets of Memory',
+    '02 Perak The Echoes of Time',
+    '03 Kuala Lumpur Between Two Worlds',
+    'Begin the Journey',
   ]);
   await expect(page.getByRole('navigation', { name: 'Chapters' })).toBeHidden();
 

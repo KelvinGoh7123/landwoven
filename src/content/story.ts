@@ -140,7 +140,7 @@ export const hero = {
   lede: [
     'Follow one gold thread through three places on the Malay Peninsula: an island port, an ancient valley of forest and limestone, and a Malay village among a capital’s towers.',
   ] as RichText,
-  cta: 'Explore the Stories',
+  cta: 'Begin the Journey',
 } as const;
 
 /**
