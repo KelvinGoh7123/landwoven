@@ -967,7 +967,7 @@ Concept: "The Living Thread — From Three Places to One Story". A refinement of
   - _Unchanged:_ the wordmark, tagline and volume timings, the 2.7s length, the 3D draw-on and glint (to about 4.3s on desktop), the once-per-visit rule (`openingSequence.ts`: only on arrival at the opening with motion allowed; never replayed, including after "Return to the Beginning"), the call to explore usable from the first frame, and every reduced-motion, deep-link and no-animation fallback (§10.2.1).
 
 - **Call-to-action lead line:** a short gold line (1.25rem, `--line-hairline`, `--thread-gold`) before the label inside "Explore the Stories", so the thread leads to the way in. Decorative (`::before`, no content), static at rest; it adds about 32px to the button's width and does not change its accessible name or the hover underline.
-- **Typographic hero (decision):** the opening keeps no photographs. Photographic previews on the destination names (Phase 8B.0 Directions B and C) were rejected: they covered the knot and braid, and at 390px the call to explore, were too small to show a place, required a dense credit, and spent the epilogue's photographs before the journey.
+- **Typographic hero (decision):** the opening keeps no photographs. Photographic previews on the destination names (Phase 8B.0 Directions B and C) were rejected: they covered the knot and braid, and at 390px the call to explore, were too small to show a place, required a dense credit, and spent the epilogue's photographs before the journey. _(Superseded by Phase 8D.1, §10.11: the opening now shows three documentary photographs as a horizon above the names, not as previews on them.)_
 - **Closing convergence (E1):** the reader's scroll reveals the existing Woven Memory drawings and the CSS closing knot; shapes, positions and page length are unchanged (§10.4).
   - _Arrival:_ on the wide triptych (from 72rem) the cord unrolls right to left across the memories as they rise (`clip-path`, on the `--memories` timeline that also yields the 3D thread). In the stacked and row layouts the arrival stays drawn: it leads into the static rule beside the memories, and a partly drawn arrival would float above that rule.
   - _Close:_ at every width the strands draw down (`clip-path`, on the `--closing` view timeline of `.epilogue__close`); the knot appears and its gold centre fills (it is tied) as they arrive, near the middle of the screen (a little lower on phones); then the closing line descends to the tagline. The tagline never animates.
@@ -975,6 +975,26 @@ Concept: "The Living Thread — From Three Places to One Story". A refinement of
   - _Static fallback (required):_ without scroll-driven animations (capability detection, `@supports (animation-timeline: view())`), under reduced motion (the system preference unless the reader chose full motion, or the site's toggle) and in print, the closing is complete and static, exactly as in §10.4. Clips rather than dash offsets, because the strokes are non-scaling in a stretched SVG.
 - **Closing line to the way back:** a thin gold line (`--line-thread`, fading in from the tagline) runs down into "Return to the Beginning". Static and decorative; no new text or section.
 - **Instant return:** "Return to the Beginning" calls `navigateInstantly()` before the existing `focusTarget('hero')`: `scroll-behavior: auto` on `<html>` for that one navigation, restored on `hashchange` (or after 250ms). The link stays a plain `#hero` fragment link, so the hash, the history entry (Back returns to the epilogue) and focus (the opening) are unchanged. It lands on the settled opening with no flight back through the chapters and no chapter palette on the way, and the opening does not replay. Other in-page links keep the page's smooth scrolling.
+
+### 10.11 Cinematic photographic opening: "The Land Awakens" (approved, Phase 8D.1)
+
+**The opening shows the land itself: three authentic documentary photographs, one per place, standing as separate views over their names.** final-v4 is the approved implementation (`src/components/story/OpeningLand.tsx`, `openingLand.ts`, `Hero.tsx`, `layout.css`). It refines §10.2 and §10.10 and supersedes the "typographic hero" decision in §10.10.
+
+- **Photographs:** Penang's Armenian Street shophouses (Plate 01·1), Lenggong from the air (Plate 02·1) and Kampung Baru under Kuala Lumpur's skyline (Plate 03·2), reusing the chapter plates' existing responsive files. They remain **separate feathered views, never an invented composite landscape**, divided by dark seams over the sky glows and the gold horizon line.
+- **Superseded:** the original vector horizon (SVG landforms) was explored and set aside for the photographic direction.
+- **Preserved:** the LANDWOVEN wordmark, tagline, volume identity and gold-thread storytelling; the strand geometry; the opening-to-Penang handover; reduced motion and no WebGL (§10.7).
+- **Sequence:** a one-time photographic reveal and gold-thread sequence of about **2.7 s** (the once-per-visit rule of §10.10). No continuous decorative animation runs after it settles.
+- **Destination links:** Penang, Perak and Kuala Lumpur are links into their chapters, with keyboard navigation, a visible focus state and hover interaction. Focusing or hovering a name shows it in full at once, so a focused control is never invisible.
+- **Call to explore:** "Explore the Stories" is visible and usable from the first frame (it only settles 6 px into place, with no fade).
+- **Final composition (final-v4):**
+  - larger photographs: the views span about 98% of the strand artwork, sized `min(100%, 44rem, 72svh)`;
+  - reduced edge masking (8% sides, 14% top) and a lighter veil;
+  - a tighter vertical rhythm;
+  - a quieter credit line whose colour comes from the current palette (foreground mixed 80% into background), which passes AA within the tested scope;
+  - a compact photographic horizon on portrait phones under 48rem tall; the horizon is hidden below 36rem tall.
+- **Attribution:** each photograph's photographer, licence and plate number in a credit line under the call to explore, and in full in the colophon (§10.9). The licence records are unchanged.
+- **Cost:** JS +697 B and CSS +924 B gzip; initial photograph transfer 116,301 B (desktop) and 152,333 B (portrait); no new image assets or dependencies.
+- **Accepted limitations:** the rectangular shading during the desktop handover; the hidden horizon on the shortest screens and the landscape CTA below the first viewport (Phase 8C.5); details in `PROJECT_STATUS.md`, Phase 8 log.
 
 ## 11. Premium composition (approved, Phase 6I.5)
 
