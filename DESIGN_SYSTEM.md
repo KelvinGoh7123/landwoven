@@ -976,7 +976,9 @@ Concept: "The Living Thread — From Three Places to One Story". A refinement of
 - **Closing line to the way back:** a thin gold line (`--line-thread`, fading in from the tagline) runs down into "Return to the Beginning". Static and decorative; no new text or section.
 - **Instant return:** "Return to the Beginning" calls `navigateInstantly()` before the existing `focusTarget('hero')`: `scroll-behavior: auto` on `<html>` for that one navigation, restored on `hashchange` (or after 250ms). The link stays a plain `#hero` fragment link, so the hash, the history entry (Back returns to the epilogue) and focus (the opening) are unchanged. It lands on the settled opening with no flight back through the chapters and no chapter palette on the way, and the opening does not replay. Other in-page links keep the page's smooth scrolling.
 
-### 10.11 Cinematic photographic opening: "The Land Awakens" (approved, Phase 8D.1)
+### 10.11 Cinematic photographic opening: "The Land Awakens" (approved, Phase 8D.1; historical)
+
+_Historical: superseded by Phase 8D.1B (§10.12). The photographic horizon below, its separate feathered views, "Explore the Stories" and the 2.7 s sequence were replaced by the Woven Gateway and its signature motion. Kept as the record of the approved 8D.1 design._
 
 **The opening shows the land itself: three authentic documentary photographs, one per place, standing as separate views over their names.** final-v4 is the approved implementation (`src/components/story/OpeningLand.tsx`, `openingLand.ts`, `Hero.tsx`, `layout.css`). It refines §10.2 and §10.10 and supersedes the "typographic hero" decision in §10.10.
 
@@ -995,6 +997,29 @@ Concept: "The Living Thread — From Three Places to One Story". A refinement of
 - **Attribution:** each photograph's photographer, licence and plate number in a credit line under the call to explore, and in full in the colophon (§10.9). The licence records are unchanged.
 - **Cost:** JS +697 B and CSS +924 B gzip; initial photograph transfer 116,301 B (desktop) and 152,333 B (portrait); no new image assets or dependencies.
 - **Accepted limitations:** the rectangular shading during the desktop handover; the hidden horizon on the shortest screens and the landscape CTA below the first viewport (Phase 8C.5); details in `PROJECT_STATUS.md`, Phase 8 log.
+
+### 10.12 The Woven Gateway: "The Thread Comes Alive" (approved, Phase 8D.1B)
+
+**Three places emerge; three strands become one; one journey begins.** The final approved opening (`84e91f5`; `src/components/story/Hero.tsx`, `OpeningLand.tsx`, `openingLand.ts`, `FirstThread.tsx`, `firstThread.ts`, `openingSequence.ts`, `src/scenes/threadOpening.ts`, `src/content/opening.ts`, `layout.css`). It supersedes §10.11 and the typographic-hero decision of §10.10; the wordmark, tagline, volume identity, palette (§10.1) and epilogue are unchanged.
+
+- **Progression:** the original typographic opening (§10.2, §10.10) → the photographic horizon (§10.11) → the Woven Gateway (three portals over their strands) → the Living Atlas (balanced composition, shared clock, repaired SVG-to-3D continuity) → the final Signature Motion. The intermediate stages are recorded in `PROJECT_STATUS.md` (Phase 8 log) and the 8D.1B evidence.
+- **Portals:** three cinematic photographic windows, Penang (Plate 01·1), Perak (Plate 02·1, a little taller, in the middle) and Kuala Lumpur (Plate 03·2), each centred over its strand on one gold horizon, with clear gaps between them, a light veil, a lower-third shade under its number, place and title, and a faint pool of its chapter's colour behind it (`--pg-terracotta`, `--pk-jade`, `--kl-glass`). Never an invented composite landscape.
+- **Direct destination navigation:** each whole portal is one link to its chapter, named by its visible words ("02 Perak The Echoes of Time"), with plain hash, focus and history behaviour; usable from the first frame.
+- **Entrance (once per visit, about 2.5 s, with a short highlight to ~3.8 s on the 3D thread):**
+  - coordinated photographic shutter reveals: each window rises from the horizon (900 ms, 120 ms apart), its edge leaning in towards the knot (Penang's led by its right, Kuala Lumpur's by its left, Perak's a crest from its middle); each scene settles from 1.04× and develops out of the ink while its colour gathers behind it;
+  - directional title reveals: number, place and title written in left to right;
+  - synchronized convergence: each strand is traced along its curve from its node once its window is more than half open, and all three reach the knot together (1200 ms), where one restrained light blooms with the wordmark's gold full stop;
+  - progressive three-ply braid tracing: the leading ply sets out at 1230 ms and reaches the join as the 3D thread draws on; the other two follow 70 and 140 ms behind, so their tips cross;
+  - one shared timing clock: the hero marks the sequence start, and the 3D thread's draw (1550–2650 ms) and glint (2230–3830 ms) run on it, so the SVG braid hands over continuously into the 3D thread on wide screens;
+  - a single travelling highlight runs the braid and is carried on by the 3D thread, then fades.
+- **Interaction:** focusing or hovering a portal lifts its veil, brings its scene a little nearer inside the window, brightens its title and numeral, draws its gold sill in from both corners to its strand, lights that strand while the other two recede, and lets the knot answer with gold and a soft light (the knot's response to hover only on hover-capable devices, so a tap navigates at once). Keyboard focus equals pointer hover. No card scaling, layout shift or pointer tracking.
+- **BEGIN THE JOURNEY:** a filled ivory button (`--chapter-fg` on `--chapter-bg`) with a gold lead line and knot; hover and focus warm it towards gold and brighten the braid and knot; pressing deepens it and sets its knot forward. Navigation is never delayed.
+- **Credits:** one centred line beneath the button (plate, photographer and licence for each photograph), on the first screen on desktop and laptop; in full on the chapter plates and in the colophon (§10.9).
+- **Departure into Penang:** scroll-driven and reversible: the masthead recedes, the windows settle back and fade, the strands fade to a trace and the call and credit fade, while the knot and braid stay at full strength and the 3D thread carries on; the chapter column wash fades in with the palette; the introduction's veil is a soft ellipse. Native scrolling; nothing pinned or delayed; camera, landmarks, `PASSAGE_SHARE` and scroll mapping unchanged.
+- **Fallbacks:** reduced motion shows the complete opening at once and the departure does not animate; browsers without scroll-driven animation simply scroll; without WebGL the SVG thread stands alone; without CSS animation everything is shown.
+- **Restraint:** transitions and one-time animations only. No continuous decorative animation runs after the opening settles, and the Stage returns to demand-based rendering.
+- **Cost:** signature motion JS +74 B and CSS +685 B gzip (incremental); first-screen photograph transfer 243,009 B (desktop DPR-2) and 152,333 B (portrait); no new dependencies or image assets.
+- **Accepted limitations:** recorded in `PROJECT_STATUS.md` (Phase 8 log, 8D.1B), including the partly visible introduction veil during the Penang transition, the CTA lead line touching its first letter on hover, and the 4.62:1 minimum label contrast's limited headroom.
 
 ## 11. Premium composition (approved, Phase 6I.5)
 
