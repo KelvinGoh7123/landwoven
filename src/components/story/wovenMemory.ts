@@ -1,200 +1,360 @@
 /**
- * Geometry for "The Woven Memory", the static epilogue motif: the plied gold thread
- * arrives from the upper right, where the 3D thread leaves the Kuala Lumpur journey, and
- * runs back along the top of the three memories. Over each memory one ply leaves it and
- * drops to that memory's knot (Kuala Lumpur first, then Perak, then
- * Penang), so the single cord resolves into three strands. It reverses the opening, where
- * three strands gather into one, without repeating its shape. Below the memories the
- * three strands gather once more into the closing knot above the tagline (WOVEN_CLOSE).
+ * Geometry for the epilogue's thread, "The Eternal Thread" (Phase 8D.1C.2; "The Final
+ * Weave", 8D.1C; first "The Woven Memory", Phase 6).
  *
- * Pure and deterministic, in the SVG's own user units (MEMORY_W × MEMORY_H). The SVG is
- * stretched to the width of the memories (preserveAspectRatio="none", non-scaling
- * strokes), so the drops line up with the columns at any width: the columns' gap is a
- * percentage of the same width (MEMORY_GAP), shared with the layout.
+ * Three places, three memories, one eternal thread. The opening gathers three strands into
+ * one thread to begin the journey; the epilogue lets the thread return, divide into a
+ * strand for each memory, and then braids those three strands into one: a genuine
+ * three-strand plait, over and under, that resolves into LANDWOVEN's diamond.
+ *
+ * The memories (from 72rem) are one wide band in reading order. Perak is its anchor: shown
+ * whole at 16:9 (no longer cropped to 4:3), PERAK_SCALE times as tall as Penang and Kuala
+ * Lumpur (4:3), which hang a little lower, the second lower than the first, so the band
+ * descends from north to south like the journey (MEMORY_OFFSETS). The proportions are
+ * shared with the layout (Epilogue.tsx sets them on the row), so the strands land on and
+ * leave from the columns at any width.
+ *
+ * Pure and deterministic, in the SVGs' own user units. The row drawings are MEMORY_W wide
+ * and shown at the row's width, at a height in the same proportion (container units), so
+ * they scale uniformly.
  */
-import { smoothPath } from './firstThread.ts';
 
 export const MEMORY_W = 1200;
-export const MEMORY_H = 120;
 
 /** Gap between the three memory columns, as a share of their row (also set on the row). */
-export const MEMORY_GAP = 0.04;
+export const MEMORY_GAP = 0.02;
 
-type Point = readonly [number, number];
+/** How much taller Perak's photograph is than the outer two: the band's anchor. */
+export const PERAK_SCALE = 1.3;
 
-const COLUMN = (1 - 2 * MEMORY_GAP) / 3;
+/** Each memory's frame: its photograph's own proportion (Penang 4:3, Perak 16:9, KL 4:3). */
+export const FRAME_RATIOS = [4 / 3, 16 / 9, 4 / 3] as const;
 
-/** Centre of each memory column, left to right (Penang, Perak, Kuala Lumpur). */
-export const DROP_X = [0, 1, 2].map((i) => (i * (COLUMN + MEMORY_GAP) + COLUMN / 2) * MEMORY_W);
+/** Relative widths of the columns, so the outer two share a height and Perak is PERAK_SCALE taller. */
+export const MEMORY_WEIGHTS = FRAME_RATIOS.map((ratio, i) => ratio * (i === 1 ? PERAK_SCALE : 1));
 
-/** Height of the horizontal run, and where the thread enters (the top-right corner). */
-const RUN_Y = 40;
-const ENTRY: readonly [Point, Point, Point, Point] = [
-  [MEMORY_W, 0],
-  [MEMORY_W - 4, 30],
-  [MEMORY_W - 30, RUN_Y],
-  [MEMORY_W - 80, RUN_Y],
-];
+const UNIT = (1 - 2 * MEMORY_GAP) / MEMORY_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
 
-/** How far before its drop (along the run) each ply starts to leave the thread. */
-const PEEL = 70;
+/** Each column's width, as a share of the row. */
+export const COLUMN_WIDTHS = MEMORY_WEIGHTS.map((weight) => weight * UNIT);
+
+/** Each photograph's height, as a share of the row's width. */
+export const FRAME_HEIGHTS = COLUMN_WIDTHS.map((width, i) => width / FRAME_RATIOS[i]!);
+
+/** Centre of each memory column, left to right (Penang, Perak, Kuala Lumpur), in user units. */
+export const DROP_X = COLUMN_WIDTHS.map(
+  (width, i) =>
+    (COLUMN_WIDTHS.slice(0, i).reduce((sum, w) => sum + w, 0) + i * MEMORY_GAP + width / 2) *
+    MEMORY_W,
+);
+
 /**
- * Twists per unit of run length, and the ply offset, loosening as the plies leave. A long
- * pitch and a wide offset keep the twist legible as a cord, not a dotted line, at the
- * width the row is shown (about 0.6 to 1 user unit per CSS pixel).
+ * How much lower each memory starts than Perak, as a share of the row: Penang by half the
+ * height Perak has over it on each side, Kuala Lumpur by one and a half, so Perak stands
+ * above and below both and the outer two descend from left to right.
  */
-const TWIST = 1 / 150;
-const PLY_NEAR = 9;
-const PLY_FAR = 5;
+const OVERHANG = (FRAME_HEIGHTS[1]! - FRAME_HEIGHTS[0]!) / 2;
+export const MEMORY_OFFSETS = [OVERHANG * 0.5, 0, OVERHANG * 1.5] as const;
+
+/** The lowest offset: the arrival overlaps the row by it (Epilogue.tsx). */
+export const MEMORY_STAGGER = Math.max(...MEMORY_OFFSETS);
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
-function cubic([p0, p1, p2, p3]: readonly [Point, Point, Point, Point], t: number): Point {
-  const u = 1 - t;
-  return [
-    u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
-    u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
-  ];
-}
+type Point = readonly [number, number];
 
-/** The thread's centre line, from the entry to the last (Penang) peel, as dense samples. */
-function centreLine(end: number): Point[] {
-  const points: Point[] = [];
-  for (let i = 0; i <= 24; i++) points.push(cubic(ENTRY, i / 24));
-  const start = ENTRY[3][0];
-  const steps = Math.ceil((start - end) / 8);
-  for (let i = 1; i <= steps; i++) {
-    const x = start - ((start - end) * i) / steps;
-    // A slight, hand-drawn rise and fall along the run.
-    points.push([x, RUN_Y + 3 * Math.sin(x * 0.006)]);
+/** Smooth path through the points (Catmull-Rom, written as cubic Béziers). */
+function smoothPath(points: readonly Point[]): string {
+  const first = points[0];
+  if (!first) return '';
+  let d = `M${fmt(first[0])} ${fmt(first[1])}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] ?? points[i]!;
+    const p1 = points[i]!;
+    const p2 = points[i + 1]!;
+    const p3 = points[i + 2] ?? p2;
+    const c1: Point = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: Point = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += `C${fmt(c1[0])} ${fmt(c1[1])} ${fmt(c2[0])} ${fmt(c2[1])} ${fmt(p2[0])} ${fmt(p2[1])}`;
   }
-  return points;
-}
-
-/** Arc length along the samples, so the twist is even round the entry curve. */
-function lengths(points: readonly Point[]): number[] {
-  const out = [0];
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = [points[i - 1]!, points[i]!];
-    out.push(out[i - 1]! + Math.hypot(b[0] - a[0], b[1] - a[1]));
-  }
-  return out;
-}
-
-/**
- * One ply: a helix around the centre line until its peel point, then a curve down to the
- * bottom edge over its memory. Plies are numbered by drop: 0 drops over Kuala Lumpur
- * (rightmost), 2 over Penang.
- */
-function ply(index: number, line: readonly Point[], along: readonly number[]): string {
-  const dropX = DROP_X[2 - index]!;
-  const peelX = dropX + PEEL;
-  const total = along[along.length - 1]!;
-  const phase = (index * 2 * Math.PI) / 3;
-  const points: Point[] = [];
-  for (let i = 0; i < line.length; i++) {
-    const [cx, cy] = line[i]!;
-    // Past the entry, stop at this ply's peel point.
-    if (i > 24 && cx < peelX) break;
-    const prev = line[Math.max(0, i - 1)]!;
-    const next = line[Math.min(line.length - 1, i + 1)]!;
-    const [tx, ty] = [next[0] - prev[0], next[1] - prev[1]];
-    const length = Math.hypot(tx, ty) || 1;
-    const s = along[i]! / total;
-    const amplitude = PLY_NEAR + (PLY_FAR - PLY_NEAR) * s;
-    const offset = amplitude * Math.sin(2 * Math.PI * TWIST * along[i]! + phase);
-    points.push([cx + (-ty / length) * offset, cy + (tx / length) * offset]);
-  }
-  const last = points[points.length - 1]!;
-  let d = smoothPath(points);
-  // Leave the thread: ease down from the run onto the photograph's top edge.
-  d += `C${fmt(dropX + PEEL * 0.35)} ${fmt(last[1])} ${fmt(dropX)} ${fmt(MEMORY_H * 0.55)} ${fmt(dropX)} ${fmt(MEMORY_H)}`;
   return d;
 }
 
+const smoothstep = (edge0: number, edge1: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
 export interface WovenMemoryPaths {
-  /** The three plies, numbered by drop: Kuala Lumpur, Perak, Penang. */
+  /** The strands, one for each memory, left to right (Penang, Perak, Kuala Lumpur). */
   plies: readonly string[];
-  /** The thread's centre line while it is still plied (a soft underlay for depth). */
-  core: string;
 }
 
-const LINE = centreLine(DROP_X[0]! + PEEL);
-const ALONG = lengths(LINE);
+/* ------------------------------------------------------------ the arrival (triptych) */
 
+/** The fall from the top of the arrival to Perak's knot. */
+const FALL = 112;
+/** Where the outer strands leave the shared line. */
+const SPLIT = 30;
+
+/** Height of the arrival drawing (to the lowest knot); the row overlaps it by the stagger. */
+export const MEMORY_H = Math.round((FALL + MEMORY_STAGGER * MEMORY_W) * 100) / 100;
+
+/** An S-curve that leaves (x0, y0) straight down and arrives at (x1, y1) straight down. */
+function sweep(x0: number, y0: number, x1: number, y1: number): string {
+  const h = y1 - y0;
+  return `C${fmt(x0)} ${fmt(y0 + h * 0.62)} ${fmt(x1)} ${fmt(y0 + h * 0.38)} ${fmt(x1)} ${fmt(y1)}`;
+}
+
+const CENTRE = MEMORY_W / 2;
+
+/**
+ * The arrival: the thread returns on the centre axis and divides into three strands, each
+ * landing on its memory's knot at the top of its column (lower for Penang and lower again
+ * for Kuala Lumpur). Each strand is drawn from the top, so the shared line is drawn by all
+ * three at once, and the outer two leave it at SPLIT.
+ */
 export const WOVEN_MEMORY: WovenMemoryPaths = {
-  plies: [0, 1, 2].map((index) => ply(index, LINE, ALONG)),
-  core: smoothPath(LINE.filter((_, i) => i <= 24 || LINE[i]![0] >= DROP_X[1]! + PEEL)),
+  plies: DROP_X.map((x, i) =>
+    i === 1
+      ? `M${fmt(CENTRE)} 0L${fmt(x)} ${FALL}`
+      : `M${fmt(CENTRE)} 0L${fmt(CENTRE)} ${SPLIT}${sweep(CENTRE, SPLIT, x, FALL + MEMORY_OFFSETS[i]! * MEMORY_W)}`,
+  ),
 };
 
+/* ------------------------------------------------------------------- the braid */
+
 /**
- * The phone layout (memories in one column): the plied thread arrives from the top, near
- * where the 3D thread runs, and sweeps down to the left edge, where it becomes the rule
- * that runs past the three memories.
+ * One drawn length of a braid strand. A strand is cut halfway between its crossings, so
+ * each piece holds at most one crossing; `over` says whether it passes over the other
+ * strand there (drawn above, with a casing of the background that parts the strand
+ * beneath). `from` and `to` are where it starts and ends down the drawing (0 at its top,
+ * 1 at the diamond's lower point): the choreography draws each piece over its own share of the scroll, so
+ * the three strands are drawn together, as one front. `glint` is the travelling
+ * highlight's length as a share of the piece (pathLength 1); `glintFrom` and `glintTo` are
+ * when the highlight enters and leaves the piece, as shares of its run (pieces above the
+ * weave take none).
  */
-export const ARRIVAL_W = 400;
-export const ARRIVAL_H = 72;
+export interface BraidPiece {
+  strand: number;
+  d: string;
+  over: boolean;
+  from: number;
+  to: number;
+  glint?: { length: number; from: number; to: number };
+}
 
-const ARRIVAL: readonly [Point, Point, Point, Point] = [
-  [ARRIVAL_W * 0.55, 0],
-  [ARRIVAL_W * 0.55, ARRIVAL_H * 0.5],
-  [0, ARRIVAL_H * 0.35],
-  [0, ARRIVAL_H],
-];
+export interface BraidGeometry {
+  width: number;
+  height: number;
+  /** Where the strands are woven (the plait), from WEAVE_IN to the diamond's upper point. */
+  weaveIn: number;
+  weaveOut: number;
+  /** The diamond: its centre and half-diagonal. */
+  knot: { x: number; y: number; r: number };
+  pieces: readonly BraidPiece[];
+  /** Crossings found, in order down the braid: which strand passes over which. */
+  crossings: readonly { y: number; over: number; under: number }[];
+}
 
-function arrivalPly(index: number): string {
-  const phase = (index * 2 * Math.PI) / 3;
-  const points: Point[] = [];
-  const samples = 48;
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples;
-    const [cx, cy] = cubic(ARRIVAL, t);
-    const [nx0, ny0] = cubic(ARRIVAL, Math.min(1, t + 0.01));
-    const [px0, py0] = cubic(ARRIVAL, Math.max(0, t - 0.01));
-    const [tx, ty] = [nx0 - px0, ny0 - py0];
-    const length = Math.hypot(tx, ty) || 1;
-    // The plies close into one strand as the thread reaches the rule.
-    const amplitude = 4 * (1 - t) ** 1.5;
-    const offset = amplitude * Math.sin(2 * Math.PI * 3 * t + phase);
-    points.push([cx + (-ty / length) * offset, cy + (tx / length) * offset]);
+interface BraidSpec {
+  width: number;
+  /** Where each strand starts, left to right (the memories' columns, or one knot). */
+  startX: readonly number[];
+  /** The approach: from the top to the weave. */
+  weaveIn: number;
+  /** The weave's length, to the diamond's upper point. */
+  weaveLength: number;
+  /** The plait's half-width, and how many full turns it makes. */
+  amplitude: number;
+  turns: number;
+  /** The diamond's half-diagonal. */
+  knot: number;
+  /** The travelling highlight's length, in user units. */
+  glint: number;
+}
+
+/**
+ * A three-strand plait, seen from the front: each strand's position across the braid is
+ * sin θ and its depth sin 2θ (a figure of eight), a third of a turn apart, so the outer
+ * strand crosses over the middle one from each side in turn: the over-and-under of a
+ * braid, not the even twist of a cord. The plait tapers into the diamond. Above the
+ * weave, each strand leaves its start and eases into its place in the plait.
+ *
+ * The phases are chosen so the left strand enters the plait on the left and the right
+ * strand on the right: nothing crosses before the weave.
+ */
+function braid(spec: BraidSpec): BraidGeometry {
+  const { width, startX, weaveIn, weaveLength, amplitude, turns, knot, glint } = spec;
+  const centre = width / 2;
+  const weaveOut = weaveIn + weaveLength;
+  const height = weaveOut + 2 * knot;
+  const phases = [(4 * Math.PI) / 3, 0, (2 * Math.PI) / 3];
+  // The plait sets out from rest: its turning eases in over the weave's first part, and
+  // above the weave the strands simply ease into their places (so nothing crosses there).
+  // It comes to rest the same way where the plait tapers, so the three strands run
+  // smoothly together into the diamond instead of crossing ever more tightly.
+  const EASE = 0.12;
+  const TAPER = 0.62;
+  const progress = (y: number) => {
+    const u = (y - weaveIn) / weaveLength;
+    if (u <= 0) return 0;
+    if (u < EASE) return (u * u) / (2 * EASE);
+    if (u < TAPER) return u - EASE / 2;
+    const v = Math.min(u, 1) - TAPER;
+    return TAPER - EASE / 2 + v - (v * v) / (2 * (1 - TAPER));
+  };
+  const theta = (strand: number, y: number) => 2 * Math.PI * turns * progress(y) + phases[strand]!;
+  // The plait's half-width: whole through the weave, tapering into the diamond.
+  const reach = (y: number) =>
+    amplitude * (1 - smoothstep(weaveIn + weaveLength * TAPER, weaveOut, y));
+  const x = (strand: number, y: number) => {
+    const join = smoothstep(0, weaveIn, y);
+    const plait = centre + reach(y) * Math.sin(theta(strand, y));
+    return startX[strand]! * (1 - join) + plait * join;
+  };
+  const depth = (strand: number, y: number) => Math.sin(2 * theta(strand, y));
+
+  // Crossings: where two strands change sides (bisected to a fine point).
+  const STEP = 0.5;
+  const crossings: { y: number; over: number; under: number }[] = [];
+  for (const [a, b] of [
+    [0, 1],
+    [1, 2],
+    [0, 2],
+  ] as const) {
+    for (let y = STEP; y <= weaveOut - knot * 0.25; y += STEP) {
+      const before = x(a, y - STEP) - x(b, y - STEP);
+      const after = x(a, y) - x(b, y);
+      if (before === 0 || Math.sign(before) === Math.sign(after)) continue;
+      let lo = y - STEP;
+      let hi = y;
+      for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+        const m = x(a, mid) - x(b, mid);
+        if (Math.sign(m) === Math.sign(before)) lo = mid;
+        else hi = mid;
+      }
+      const at = (lo + hi) / 2;
+      const aOver = depth(a, at) > depth(b, at);
+      crossings.push({ y: at, over: aOver ? a : b, under: aOver ? b : a });
+    }
   }
-  return smoothPath(points);
+  crossings.sort((p, q) => p.y - q.y);
+
+  const SAMPLE = 3;
+  const pieces: BraidPiece[] = [];
+  const glintSpan = glint / weaveLength;
+  for (let strand = 0; strand < 3; strand++) {
+    const own = crossings.filter((c) => c.over === strand || c.under === strand);
+    const cuts = [0];
+    for (let i = 1; i < own.length; i++) cuts.push((own[i - 1]!.y + own[i]!.y) / 2);
+    cuts.push(weaveOut);
+    for (let i = 0; i < cuts.length - 1; i++) {
+      const y0 = cuts[i]!;
+      const y1 = cuts[i + 1]!;
+      const points: Point[] = [];
+      const n = Math.max(2, Math.ceil((y1 - y0) / SAMPLE));
+      for (let k = 0; k <= n; k++) {
+        const y = y0 + ((y1 - y0) * k) / n;
+        points.push([x(strand, y), y]);
+      }
+      const crossing = own.find((c) => c.y >= y0 && c.y < y1);
+      let length = 0;
+      for (let k = 1; k < points.length; k++) {
+        length += Math.hypot(points[k]![0] - points[k - 1]![0], points[k]![1] - points[k - 1]![1]);
+      }
+      const share = (y: number) => (y - weaveIn) / weaveLength;
+      pieces.push({
+        strand,
+        d: smoothPath(points),
+        over: crossing?.over === strand,
+        from: round(y0 / height),
+        to: round(y1 / height),
+        ...(y1 > weaveIn
+          ? {
+              glint: {
+                length: round(glint / length),
+                from: round(Math.max(0, share(y0)) / (1 + glintSpan)),
+                to: round((share(y1) + glintSpan) / (1 + glintSpan)),
+              },
+            }
+          : {}),
+      });
+    }
+  }
+  return {
+    width,
+    height,
+    weaveIn,
+    weaveOut,
+    knot: { x: centre, y: weaveOut + knot, r: knot },
+    pieces,
+    crossings,
+  };
 }
 
-export const ARRIVAL_PATHS: WovenMemoryPaths = {
-  plies: [0, 1, 2].map(arrivalPly),
-  core: smoothPath(Array.from({ length: 25 }, (_, i) => cubic(ARRIVAL, i / 24))),
-};
+const round = (n: number) => Math.round(n * 10000) / 10000;
 
 /**
- * The close (three columns): below the memories the three strands rise from their
- * columns and gather at the bottom centre, where the closing knot (drawn in CSS, so it
- * keeps its shape while the drawing stretches) ties them off above the tagline.
+ * The close (triptych): the three strands leave the foot of their memories, travel to the
+ * centre axis, are plaited into one braid and resolve into the diamond.
  */
-export const CLOSE_H = 96;
+export const BRAID_ROW = braid({
+  width: MEMORY_W,
+  startX: DROP_X,
+  weaveIn: 168,
+  weaveLength: 200,
+  amplitude: 16,
+  turns: 3,
+  knot: 13,
+  glint: 30,
+});
 
-function closeStrand(index: number): string {
-  const x = DROP_X[index]!;
-  const centre = MEMORY_W / 2;
-  if (index === 1) return `M${fmt(x)} 0L${fmt(centre)} ${CLOSE_H}`;
-  // Leave the column straight down, then sweep in and settle onto the knot.
-  return `M${fmt(x)} 0C${fmt(x)} ${fmt(CLOSE_H * 0.55)} ${fmt(centre)} ${fmt(CLOSE_H * 0.45)} ${fmt(centre)} ${CLOSE_H}`;
+/**
+ * The close (stacked memories, below 72rem): the strands that have gathered down the
+ * column, one from each memory, leave Kuala Lumpur's knot together, open into the plait
+ * and resolve into the diamond. Narrow, shown at its own size (1 unit = 1px at the
+ * default text size), so it never stretches.
+ */
+export const BRAID_COLUMN = braid({
+  width: 96,
+  startX: [48, 48, 48],
+  weaveIn: 44,
+  weaveLength: 196,
+  amplitude: 15,
+  turns: 3,
+  knot: 12,
+  glint: 28,
+});
+
+/* ---------------------------------------------------------- the stacked journey */
+
+/**
+ * Between the stacked memories (below 72rem) the thread runs down the centre axis, from
+ * the knot under one memory to the knot above the next, carrying a strand for each memory
+ * passed: one after Penang, two after Perak (crossing once, a first twist), and the
+ * three into the braid after Kuala Lumpur. The first link brings the returning thread
+ * down to Penang.
+ */
+export const LINK_W = 48;
+export const LINK_H = 96;
+
+export function linkPaths(strands: number): WovenMemoryPaths {
+  const c = LINK_W / 2;
+  if (strands <= 1) return { plies: [`M${c} 0L${c} ${LINK_H}`] };
+  const spread = 7;
+  return {
+    plies: Array.from({ length: strands }, (_, j) => {
+      const sign = j % 2 === 0 ? 1 : -1;
+      const points: Point[] = Array.from({ length: 25 }, (_, k) => {
+        const t = k / 24;
+        return [c + sign * spread * Math.sin(2 * Math.PI * t), t * LINK_H];
+      });
+      return smoothPath(points);
+    }),
+  };
 }
 
-export const WOVEN_CLOSE: WovenMemoryPaths = {
-  plies: [0, 1, 2].map(closeStrand),
-  core: `M${MEMORY_W / 2} ${fmt(CLOSE_H * 0.55)}L${MEMORY_W / 2} ${CLOSE_H}`,
-};
-
-/**
- * The close (stacked): the rule beside the memories leaves the edge and sweeps to the
- * centre, onto the closing knot.
- */
-export const CLOSE_COLUMN_H = 72;
-
-export const CLOSE_COLUMN: WovenMemoryPaths = {
-  plies: [
-    `M0 0C0 ${fmt(CLOSE_COLUMN_H * 0.55)} ${ARRIVAL_W / 2} ${fmt(CLOSE_COLUMN_H * 0.4)} ${ARRIVAL_W / 2} ${CLOSE_COLUMN_H}`,
-  ],
-  core: '',
-};
+/** A share of the row, in container units (the row is the container). */
+export const cqi = (share: number) => `${Math.round(share * 1e6) / 1e4}cqi`;

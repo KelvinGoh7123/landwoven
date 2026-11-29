@@ -2,8 +2,9 @@
  * Phase 8C.2.6: the epilogue's three photographic memories. Penang Street (E·1) and the
  * 2010 Kampung Baru house (E·3) are unchanged; Perak is remembered by the Lenggong aerial
  * (E·2, its chapter's Plate 02·1, the same files), while Gua Kajang stays in the chapter
- * (Plate 02·2). Every memory is framed at 4:3, the aerial asks for a file as wide as it is
- * shown, and its colophon thumbnail reuses the memory's file. Eight photographs in all,
+ * (Plate 02·2). Since Phase 8D.1C.2 every memory is shown whole in its own proportion (the
+ * aerial at 16:9, no longer cropped to 4:3), each asks for a file as wide as it is shown,
+ * and the aerial's colophon thumbnail reuses the memory's file. Eight photographs in all,
  * each credited once.
  */
 import { render, screen, within } from '@testing-library/react';
@@ -18,7 +19,8 @@ import {
 } from '../../content/photographs.ts';
 import { chapterContent, memoryPhotoOf } from '../../content/story.ts';
 import { Epilogue } from './Epilogue.tsx';
-import { MEMORY_RATIO, MEMORY_SIZES, memorySizes } from './photoSizes.ts';
+import { MEMORY_ROW, memorySizes } from './photoSizes.ts';
+import { COLUMN_WIDTHS } from './wovenMemory.ts';
 
 const memories = () =>
   within(screen.getByRole('list', { name: 'Three remembered places' })).getAllByRole('figure');
@@ -79,17 +81,30 @@ describe('Epilogue photography (Phase 8C.2.6)', () => {
     );
   });
 
-  it('frames every memory at 4:3 and asks for the aerial as wide as it is shown', () => {
-    expect(MEMORY_RATIO).toBeCloseTo(4 / 3);
+  it('shows every memory whole and asks for each as wide as it is shown', () => {
+    // Penang and Kuala Lumpur (4:3) take an outer column of the band, the aerial (16:9) its
+    // wide centre; stacked, each is the page width less its gutters, at most 40rem.
     for (const photo of [penangStreetJunction, kualaLumpurKampungBaru]) {
       expect(photo.width / photo.height).toBeCloseTo(4 / 3);
-      expect(memorySizes(photo)).toBe(MEMORY_SIZES);
+      expect(memorySizes(photo)).toBe(
+        `(min-width: 72rem) calc(${COLUMN_WIDTHS[0]!.toFixed(3)} * ${MEMORY_ROW}), min(40rem, 100vw - 2rem)`,
+      );
     }
-    // 16:9 in a 4:3 frame is shown 4/3 as wide as the frame.
+    expect(perakLenggongAerial.width / perakLenggongAerial.height).toBeCloseTo(16 / 9);
     expect(memorySizes(perakLenggongAerial)).toBe(
-      '(min-width: 72rem) 34vw, (min-width: 40rem) 54vw, 134vw',
+      `(min-width: 72rem) calc(${COLUMN_WIDTHS[1]!.toFixed(3)} * ${MEMORY_ROW}), min(40rem, 100vw - 2rem)`,
     );
+    expect(MEMORY_ROW).toBe('min(100vw - 6rem, 100rem)');
+    // Nothing reframes a memory: its frame keeps the photograph's own proportion.
     render(<Epilogue />);
+    for (const [index, photo] of [
+      penangStreetJunction,
+      perakLenggongAerial,
+      kualaLumpurKampungBaru,
+    ].entries()) {
+      const frame = memories()[index]!.querySelector<HTMLElement>('.plate__frame')!;
+      expect(frame.style.aspectRatio).toBe(`${photo.width} / ${photo.height}`);
+    }
     const aerial = memories()[1]!;
     const sources = [...aerial.querySelectorAll('picture > source')];
     expect(sources.map((s) => s.getAttribute('type'))).toEqual(['image/avif']);

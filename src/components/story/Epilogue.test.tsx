@@ -12,7 +12,22 @@ import {
   perakLenggongAerial,
 } from '../../content/photographs.ts';
 import { Epilogue } from './Epilogue.tsx';
-import { DROP_X, MEMORY_GAP, MEMORY_W, WOVEN_MEMORY, ARRIVAL_PATHS } from './wovenMemory.ts';
+import {
+  BRAID_COLUMN,
+  BRAID_ROW,
+  type BraidGeometry,
+  COLUMN_WIDTHS,
+  DROP_X,
+  FRAME_HEIGHTS,
+  linkPaths,
+  MEMORY_GAP,
+  MEMORY_H,
+  MEMORY_OFFSETS,
+  MEMORY_STAGGER,
+  MEMORY_W,
+  PERAK_SCALE,
+  WOVEN_MEMORY,
+} from './wovenMemory.ts';
 
 /** The text as a literal pattern (titles contain brackets and dots). */
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -42,7 +57,9 @@ describe('Epilogue', () => {
       'Each has its own story; followed together, they form a single thread.',
     );
     expect(region()).not.toHaveTextContent('Woven together, they form a single cord.');
-    expect(within(region()).getByText('Every Land Has a Story.')).toHaveClass('epilogue__tagline');
+    expect(region().querySelector('.epilogue__tagline')).toHaveTextContent(
+      /^Every Land Has a Story\.$/,
+    );
   });
 
   it('makes no claim about a Volume 02 or about coloured threads', () => {
@@ -114,15 +131,33 @@ describe('Epilogue', () => {
 
   it('keeps the thread motif decorative: hidden, unfocusable, with no text', () => {
     render(<Epilogue />);
-    // The arrival and the close, each drawn once per layout.
-    const art = region().querySelectorAll('svg.woven-memory');
-    expect(art).toHaveLength(4);
-    expect(region().querySelectorAll('.epilogue__close svg')).toHaveLength(2);
+    // The arrival (one drawing per layout), the two links between the stacked memories
+    // and the braid (one drawing per layout).
+    expect(region().querySelectorAll('svg.woven-memory--arrive')).toHaveLength(2);
+    expect(region().querySelectorAll('.memory svg.woven-link')).toHaveLength(2);
+    expect(region().querySelectorAll('.epilogue__close svg.braid')).toHaveLength(2);
+    const art = region().querySelectorAll('.epilogue__memories svg');
+    expect(art).toHaveLength(6);
     for (const svg of art) {
       expect(svg).toHaveAttribute('aria-hidden', 'true');
       expect(svg).toHaveAttribute('focusable', 'false');
       expect(svg.querySelector('a, [tabindex], text, title, desc, foreignObject')).toBeNull();
     }
+  });
+
+  it('closes with the tagline as one sentence, the signature and the way back', () => {
+    render(<Epilogue />);
+    const tagline = region().querySelector('.epilogue__tagline')!;
+    // Revealed a word at a time, but one sentence in the accessibility tree.
+    expect(tagline.querySelectorAll('.epilogue__word')).toHaveLength(5);
+    expect(tagline.textContent).toBe('Every Land Has a Story.');
+    const signature = region().querySelector('.epilogue__signature')!;
+    expect(signature).toHaveTextContent('Landwoven. Volume 01 · Threads of the Peninsula');
+    const back = within(region()).getByRole('link', { name: 'Return to the Beginning' });
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(tagline, signature)).toBe(true);
+    expect(follows(signature, back)).toBe(true);
   });
 
   it('returns to the beginning with a plain link to the opening', () => {
@@ -145,25 +180,109 @@ describe('Epilogue', () => {
   });
 });
 
-describe('Woven Memory geometry', () => {
-  it('drops one strand over the centre of each column', () => {
-    const column = (1 - 2 * MEMORY_GAP) / 3;
-    expect(DROP_X).toHaveLength(3);
-    DROP_X.forEach((x, i) =>
-      expect(x / MEMORY_W).toBeCloseTo(i * (column + MEMORY_GAP) + column / 2, 6),
-    );
+/** A path's first and last points (its commands end on their end point). */
+const ends = (d: string) => {
+  const numbers = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+  return { start: numbers.slice(0, 2), end: numbers.slice(-2) };
+};
+
+/** A strand's pieces in order down the braid. */
+const strandPieces = (braid: BraidGeometry, strand: number) =>
+  braid.pieces.filter((piece) => piece.strand === strand).sort((a, b) => a.from - b.from);
+
+describe('The Eternal Thread geometry (Phase 8D.1C.2)', () => {
+  it('sets the band: each photograph in its own proportion, Perak the tallest at its centre', () => {
+    expect(COLUMN_WIDTHS.reduce((sum, w) => sum + w, 0) + 2 * MEMORY_GAP).toBeCloseTo(1, 9);
+    // Shown whole: Penang and Kuala Lumpur at 4:3, Perak at 16:9 and PERAK_SCALE taller.
+    expect(COLUMN_WIDTHS[0]! / FRAME_HEIGHTS[0]!).toBeCloseTo(4 / 3, 9);
+    expect(COLUMN_WIDTHS[1]! / FRAME_HEIGHTS[1]!).toBeCloseTo(16 / 9, 9);
+    expect(FRAME_HEIGHTS[1]! / FRAME_HEIGHTS[0]!).toBeCloseTo(PERAK_SCALE, 9);
+    expect(COLUMN_WIDTHS[0]).toBeCloseTo(COLUMN_WIDTHS[2]!, 9);
+    // Symmetrical about the centre, so Perak sits on the epilogue's axis.
+    expect(DROP_X[1]).toBeCloseTo(MEMORY_W / 2, 6);
+    expect(DROP_X[0]! + DROP_X[2]!).toBeCloseTo(MEMORY_W, 6);
+    // It descends from north to south, and Perak stands above and below both others.
+    const [penang, perak, kl] = MEMORY_OFFSETS;
+    expect(perak).toBe(0);
+    expect(penang).toBeGreaterThan(0);
+    expect(kl).toBeGreaterThan(penang);
+    expect(kl + FRAME_HEIGHTS[2]!).toBeLessThan(perak + FRAME_HEIGHTS[1]!);
+    expect(MEMORY_STAGGER).toBe(kl);
   });
 
-  it('draws three finite, static plies that each end on their own drop', () => {
+  it('divides one thread on the centre axis into a strand landing on each memory', () => {
     expect(WOVEN_MEMORY.plies).toHaveLength(3);
+    const fall = MEMORY_H - MEMORY_STAGGER * MEMORY_W;
     WOVEN_MEMORY.plies.forEach((d, index) => {
       expect(d).not.toMatch(/NaN|Infinity/);
-      // Ply 0 drops over Kuala Lumpur (rightmost), ply 2 over Penang.
-      const end = d.trim().split(/[ C]/).slice(-2).map(Number);
-      expect(end[0]).toBeCloseTo(DROP_X[2 - index]!, 0);
+      const { start, end } = ends(d);
+      expect(start).toEqual([MEMORY_W / 2, 0]);
+      expect(end[0]).toBeCloseTo(DROP_X[index]!, 0);
+      // Each lands on its memory's knot: lower than Perak's by its offset.
+      expect(end[1]).toBeCloseTo(fall + MEMORY_OFFSETS[index]! * MEMORY_W, 0);
     });
-    for (const d of [WOVEN_MEMORY.core, ...ARRIVAL_PATHS.plies, ARRIVAL_PATHS.core]) {
+  });
+
+  it.each([
+    ['band', BRAID_ROW, DROP_X],
+    ['stacked', BRAID_COLUMN, [48, 48, 48]],
+  ] as const)('plaits three strands over and under into the diamond (%s)', (_, braid, startX) => {
+    const centre = braid.width / 2;
+    // Every crossing is within the weave: nothing crosses on the way to it.
+    expect(braid.crossings.length).toBeGreaterThanOrEqual(9);
+    for (const crossing of braid.crossings) {
+      expect(crossing.y).toBeGreaterThan(braid.weaveIn);
+      expect(crossing.y).toBeLessThan(braid.weaveOut);
+    }
+    for (let strand = 0; strand < 3; strand++) {
+      // A plait, not a twist: each strand passes over, then under, in turn.
+      const own = braid.crossings.filter((c) => c.over === strand || c.under === strand);
+      expect(own.length).toBeGreaterThanOrEqual(5);
+      own.slice(1).forEach((c, i) => {
+        expect(c.over === strand).not.toBe(own[i]!.over === strand);
+      });
+      // One continuous line: its pieces meet end to start, from its memory (or knot) at
+      // the top to the diamond's upper point.
+      const pieces = strandPieces(braid, strand);
+      expect(pieces[0]!.from).toBe(0);
+      pieces.slice(1).forEach((piece, i) => {
+        expect(piece.from).toBe(pieces[i]!.to);
+        expect(ends(piece.d).start).toEqual(ends(pieces[i]!.d).end);
+      });
+      const first = ends(pieces[0]!.d);
+      expect(first.start[0]).toBeCloseTo(startX[strand]!, 0);
+      expect(first.start[1]).toBe(0);
+      const last = ends(pieces.at(-1)!.d);
+      expect(last.end[0]).toBeCloseTo(centre, 0);
+      expect(last.end[1]).toBeCloseTo(braid.knot.y - braid.knot.r, 0);
+      // Exactly the pieces over a crossing are drawn over (with a casing).
+      expect(pieces.filter((piece) => piece.over)).toHaveLength(
+        own.filter((c) => c.over === strand).length,
+      );
+    }
+    // The diamond closes the drawing, on the centre axis.
+    expect(braid.knot.x).toBe(centre);
+    expect(braid.knot.y + braid.knot.r).toBe(braid.height);
+    for (const piece of braid.pieces) {
+      expect(piece.d).not.toMatch(/NaN|Infinity/);
+      expect(piece.to).toBeGreaterThan(piece.from);
+      // The highlight runs only through the weave, in order down it.
+      if (piece.glint) {
+        expect(piece.glint.to).toBeGreaterThan(piece.glint.from);
+        expect(piece.glint.from).toBeGreaterThanOrEqual(0);
+        expect(piece.glint.to).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('carries a strand for each memory passed down the stacked journey', () => {
+    expect(linkPaths(1).plies).toHaveLength(1);
+    expect(linkPaths(2).plies).toHaveLength(2);
+    for (const d of [...linkPaths(1).plies, ...linkPaths(2).plies]) {
       expect(d).not.toMatch(/NaN|Infinity/);
+      // From the knot under one memory to the knot above the next, on the centre axis.
+      expect(ends(d).start).toEqual([24, 0]);
+      expect(ends(d).end).toEqual([24, 96]);
     }
   });
 });

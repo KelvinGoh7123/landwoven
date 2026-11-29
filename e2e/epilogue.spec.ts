@@ -348,64 +348,177 @@ test('a #colophon deep link opens at the credits, below the header', async ({ pa
   await expectBelowHeader(page);
 });
 
-/** The closing convergence's state with the close drawing's top at `at` of the viewport. */
-async function closingAt(page: Page, at: number) {
+/**
+ * The braid's state with its foot (the diamond's lower point) at `at` of the viewport
+ * ("The Eternal Thread", 8D.1C.2). Each strand is drawn in pieces, each along its own
+ * length, over its own share of the braid's height (--from, --to): `strands` is how far
+ * down the braid each strand is drawn (0 to its share at the diamond).
+ */
+async function braidAt(page: Page, at: number) {
   return page.evaluate(async (at) => {
     const visible = (selector: string) =>
       [...document.querySelectorAll(selector)].find(
         (el) => getComputedStyle(el).display !== 'none',
       )!;
-    const close = visible('.woven-memory--close');
+    const braid = visible('svg.braid');
     scrollTo({
-      top: close.getBoundingClientRect().top + scrollY - innerHeight * at,
+      top: braid.getBoundingClientRect().bottom + scrollY - innerHeight * at,
       behavior: 'instant',
     });
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    const knot = getComputedStyle(document.querySelector('.epilogue__close')!, '::after');
+    const offset = (path: Element) =>
+      Number(getComputedStyle(path).strokeDashoffset.replace('px', ''));
+    const strands = [0, 1, 2].map((strand) =>
+      [...braid.querySelectorAll(`.braid__piece.braid__strand--${strand}`)].reduce((sum, piece) => {
+        const style = getComputedStyle(piece);
+        const span =
+          Number(style.getPropertyValue('--to')) - Number(style.getPropertyValue('--from'));
+        const drawn = Math.min(1, Math.max(0, 1 - offset(piece.querySelector('.braid__line')!)));
+        return sum + span * drawn;
+      }, 0),
+    );
+    // Each casing is drawn with its own strand, so a crossing never parts a strand early.
+    const casings = [...braid.querySelectorAll('.braid__casing')].map((casing) => ({
+      casing: offset(casing),
+      line: offset(casing.parentElement!.querySelector('.braid__line')!),
+    }));
+    const glints = [...braid.querySelectorAll('.braid__glint')].map((glint) =>
+      Number(getComputedStyle(glint).getPropertyValue('--glint-at')),
+    );
     return {
-      close: getComputedStyle(close).clipPath,
-      arrive: getComputedStyle(visible('.woven-memory--arrive')).clipPath,
-      knot: knot.opacity,
-      tied: knot.boxShadow,
+      strands: strands.map((s) => Math.round(s * 1e4) / 1e4),
+      arrive: [...visible('.woven-memory--arrive').querySelectorAll('.woven-memory__ply')].map(
+        offset,
+      ),
+      casingsInStep: casings.every(({ casing, line }) => Math.abs(casing - line) < 1e-6),
+      glinting: glints.filter((g) => g > 0 && g < 1).length,
+      knot: Number(getComputedStyle(braid.querySelector('.braid__knot')!).opacity),
+      heart: getComputedStyle(braid.querySelector('.braid__heart')!).scale,
+      light: Number(getComputedStyle(braid.querySelector('.braid__halo')!).opacity),
     };
   }, at);
 }
 
-test.describe('1440px: the closing convergence (Phase 8B.1)', () => {
+/** How far down the braid the strands reach when it is complete: the diamond's upper point. */
+const knotFrom = (page: Page) =>
+  page.evaluate(() =>
+    Number(
+      getComputedStyle(document.querySelector('svg.braid--row')!).getPropertyValue('--knot-from'),
+    ),
+  );
+
+test.describe('1440px: the eternal thread (Phase 8B.1; The Eternal Thread, 8D.1C.2)', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('the reader’s scroll draws the strands to the knot, ties it, and undoes it in reverse', async ({
+  test('the reader’s scroll plaits the three strands, lights the weave, ties the diamond, and undoes it in reverse', async ({
     page,
   }) => {
     test.skip(
       !(await page.evaluate(() => CSS.supports('animation-timeline: view()'))),
-      'needs scroll-driven animations; elsewhere the closing is static and complete',
+      'needs scroll-driven animations; elsewhere the braid is static and complete',
     );
     await openStory(page, '#epilogue');
-    const before = await closingAt(page, 0.95);
-    expect(before.close).not.toBe('inset(-20%)');
-    expect(before.knot).toBe('0');
-    const tied = await closingAt(page, 0.3);
-    expect(tied.close).toBe('inset(-20%)');
-    expect(tied.arrive).toBe('inset(-20%)');
-    expect(tied.knot).toBe('1');
-    // Reversible and deterministic: scrolling back returns exactly the earlier state.
-    expect(await closingAt(page, 0.95)).toEqual(before);
-    expect(await closingAt(page, 0.3)).toEqual(tied);
+    const complete = await knotFrom(page);
+    // Below the pen: nothing drawn, no diamond, no light.
+    const before = await braidAt(page, 1.4);
+    expect(before.strands).toEqual([0, 0, 0]);
+    expect(before.knot).toBe(0);
+    expect(before.light).toBe(0);
+    expect(before.glinting).toBe(0);
+    // Crossing the pen: the three are drawn together, as one front.
+    const midway = await braidAt(page, 0.95);
+    expect(midway.strands[0]).toBeGreaterThan(0.05);
+    expect(midway.strands[0]).toBeLessThan(complete - 0.05);
+    expect(midway.strands[1]).toBeCloseTo(midway.strands[0]!, 2);
+    expect(midway.strands[2]).toBeCloseTo(midway.strands[0]!, 2);
+    expect(midway.casingsInStep).toBe(true);
+    expect(midway.glinting).toBe(0);
+    // Woven: every strand reaches the diamond, which has formed; then the highlight runs
+    // through the finished braid, before the diamond's heart is tied.
+    const glint = await braidAt(page, 0.54);
+    for (const strand of glint.strands) expect(strand).toBeCloseTo(complete, 3);
+    expect(glint.arrive).toEqual([0, 0, 0]);
+    expect(glint.knot).toBe(1);
+    expect(glint.glinting).toBeGreaterThan(0);
+    expect(glint.heart).toBe('0');
+    // Tied: the heart is filled and the light has risen once ...
+    const tied = await braidAt(page, 0.44);
+    expect(tied.glinting).toBe(0);
+    expect(tied.heart).not.toBe('0');
+    expect(tied.light).toBeGreaterThan(0.35);
+    // ... and settles, further on, to its resting strength (as without motion).
+    const settled = await braidAt(page, 0.2);
+    expect(settled.light).toBeCloseTo(0.35, 2);
+    expect(settled.knot).toBe(1);
+    // Reversible and deterministic: scrolling back returns exactly the earlier states.
+    expect(await braidAt(page, 1.4)).toEqual(before);
+    expect(await braidAt(page, 0.95)).toEqual(midway);
+    expect(await braidAt(page, 0.54)).toEqual(glint);
+    expect(await braidAt(page, 0.2)).toEqual(settled);
+  });
+
+  test('a direct jump past the epilogue shows the completed weave at once', async ({ page }) => {
+    await openStory(page, '#colophon');
+    const state = await braidAt(page, 0.2);
+    const complete = await knotFrom(page);
+    for (const strand of state.strands) expect(strand).toBeCloseTo(complete, 3);
+    expect(state.knot).toBe(1);
+    expect(state.glinting).toBe(0);
+  });
+
+  test('the closing title follows the braid, and the way back is whole once focused', async ({
+    page,
+  }) => {
+    test.skip(
+      !(await page.evaluate(() => CSS.supports('animation-timeline: view()'))),
+      'needs scroll-driven animations; elsewhere the title is static and complete',
+    );
+    await openStory(page, '#epilogue');
+    const opacity = (selector: string) =>
+      page.evaluate((s) => Number(getComputedStyle(document.querySelector(s)!).opacity), selector);
+    // Still weaving: the title waits on the braid (8D.1C.3), whatever its own position.
+    await braidAt(page, 0.95);
+    expect(await opacity('.epilogue__word')).toBe(0);
+    expect(await opacity('.epilogue__return')).toBe(0);
+    // Keyboard focus never meets a hidden control: focused, the way back is whole at once.
+    const back = page.getByRole('link', { name: 'Return to the Beginning' });
+    await back.focus();
+    await expect(back).toBeFocused();
+    await expect.poll(() => opacity('.epilogue__return')).toBe(1);
+    await expect(back).not.toHaveCSS('outline-style', 'none');
+    await back.blur();
+    // Settled: every word, the signature and the way back are whole.
+    await braidAt(page, 0.2);
+    for (const selector of ['.epilogue__word', '.epilogue__wordmark', '.epilogue__volume']) {
+      for (const el of await page.locator(selector).all()) {
+        expect(await el.evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(1);
+      }
+    }
+    expect(await opacity('.epilogue__return')).toBe(1);
   });
 });
 
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the closing is complete and static at every scroll position', async ({ page }) => {
+  test('the braid is complete and static at every scroll position', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openStory(page, '#epilogue');
-    for (const at of [0.95, 0.6, 0.3]) {
-      const state = await closingAt(page, at);
-      expect(state.close).toBe('none');
-      expect(state.arrive).toBe('none');
-      expect(state.knot).toBe('1');
+    const complete = await knotFrom(page);
+    for (const at of [1.4, 0.95, 0.54, 0.2]) {
+      const state = await braidAt(page, at);
+      for (const strand of state.strands) expect(strand).toBeCloseTo(complete, 3);
+      expect(state.arrive).toEqual([0, 0, 0]);
+      expect(state.glinting).toBe(0);
+      expect(state.knot).toBe(1);
+      expect(state.heart).not.toBe('0');
+      expect(state.light).toBeCloseTo(0.35, 2);
+    }
+    // The tagline and the signature are whole, with no clip.
+    for (const selector of ['.epilogue__word', '.epilogue__wordmark', '.epilogue__volume']) {
+      for (const el of await page.locator(selector).all()) {
+        expect(await el.evaluate((e) => getComputedStyle(e).clipPath)).toBe('none');
+      }
     }
   });
 
@@ -439,11 +552,15 @@ test.describe('without WebGL (mobile)', () => {
     await expect(page.getByTestId('stage')).toHaveAttribute('data-state', 'fallback');
     await toEpilogue(page);
     await expectMemories(page);
-    // The stacked layout: the thread sweeps into the rule and out of it onto the closing
-    // knot; the row drawings are hidden.
+    // The stacked journey: the thread down the centre axis from memory to memory, then the
+    // narrow braid; the band's drawings are hidden.
     await expect(page.locator('svg.woven-memory--arrive.woven-memory--column')).toBeVisible();
-    await expect(page.locator('svg.woven-memory--close.woven-memory--column')).toBeVisible();
-    for (const row of await page.locator('svg.woven-memory--row').all()) {
+    await expect(page.locator('.memory svg.woven-link')).toHaveCount(2);
+    for (const link of await page.locator('.memory svg.woven-link').all()) {
+      await expect(link).toBeVisible();
+    }
+    await expect(page.locator('svg.braid--column')).toBeVisible();
+    for (const row of await page.locator('svg.woven-memory--row, svg.braid--row').all()) {
       await expect(row).toBeHidden();
     }
     await expect

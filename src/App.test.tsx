@@ -24,7 +24,10 @@ describe('App brand preview', () => {
   it('shows the tagline', () => {
     render(<App />);
     // In the opening, and again as the epilogue's closing line.
-    const taglines = screen.getAllByText('Every Land Has a Story.');
+    // The epilogue's is revealed a word at a time (Phase 8D.1C.2): one sentence, in spans.
+    const taglines = screen.getAllByText(
+      (_, el) => el?.tagName === 'P' && el.textContent === 'Every Land Has a Story.',
+    );
     expect(taglines.map((el) => el.className)).toEqual(['hero__tagline', 'epilogue__tagline']);
     for (const tagline of taglines) expect(tagline).toBeVisible();
   });

@@ -1,3 +1,5 @@
+import { COLUMN_WIDTHS } from './wovenMemory.ts';
+
 /**
  * How wide each appearance of a documentary photograph is shown (the HTML sizes
  * attribute), shared so that a later appearance can ask for the same file the browser
@@ -19,24 +21,18 @@ export const PANEL_PLATE_SIZES =
   '(min-width: 64rem) 24rem, (min-width: 24rem) 20rem, calc(100vw - 5rem)';
 
 /**
- * Epilogue memories: under a third of the row when side by side (from 72rem), about two
- * fifths of it beside their text (from 40rem), and the page width above it on phones.
+ * Epilogue memories ("The Eternal Thread", Phase 8D.1C.2): from 72rem one band across
+ * MEMORY_ROW (layout.css), each photograph its column's share of it (wovenMemory.ts):
+ * Perak, the 16:9 aerial, the wide centre; Penang and Kuala Lumpur (4:3) the outer two.
+ * Below that, stacked down the page: its width less the gutters, at most 40rem.
+ * Every memory is shown whole, in its own proportion (no frame crops it any longer).
  */
-export const MEMORY_SIZES = '(min-width: 72rem) 25vw, (min-width: 40rem) 40vw, 100vw';
+export const MEMORY_ROW = 'min(100vw - 6rem, 100rem)';
 
-/** The epilogue memories' frame (Phase 8C.2.6): every memory is shown at 4:3. */
-export const MEMORY_RATIO = 4 / 3;
-
-/**
- * A memory's sizes attribute (Phase 8C.2.6): a photograph wider than the 4:3 frame (the
- * Lenggong aerial, 16:9) fills it by its height, so it is shown that much wider than
- * the frame and asks for a file to match; a 4:3 photograph keeps MEMORY_SIZES.
- */
+/** A memory's sizes attribute: the wide centre for a photograph wider than 4:3, else an outer column. */
 export function memorySizes(photo: { width: number; height: number }): string {
-  const scale = photo.width / photo.height / MEMORY_RATIO;
-  if (scale <= 1.001) return MEMORY_SIZES;
-  const vw = (n: number) => `${Math.ceil(n * scale)}vw`;
-  return `(min-width: 72rem) ${vw(25)}, (min-width: 40rem) ${vw(40)}, ${vw(100)}`;
+  const share = COLUMN_WIDTHS[photo.width / photo.height > 4 / 3 + 0.01 ? 1 : 0]!;
+  return `(min-width: 72rem) calc(${share.toFixed(3)} * ${MEMORY_ROW}), min(40rem, 100vw - 2rem)`;
 }
 
 /** Colophon thumbnails of a photograph shown nowhere else on the way there. */

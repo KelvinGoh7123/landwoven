@@ -29,6 +29,17 @@
   initial-value: 0;
 }
 
+/*
+ * Where the epilogue braid's travelling highlight is, 0 (before a piece) to 1 (past it)
+ * ("The Eternal Thread", Phase 8D.1C.2): registered for the same reason. At rest it has
+ * passed, so the highlight is not there.
+ */
+@property --glint-at {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 /* Chapter palettes are dark: let native UI (scrollbars, form controls) follow. */
 :root[data-chapter],
 :root[data-palette] {
@@ -505,67 +516,314 @@
    */
   @supports (animation-timeline: view()) {
     :root {
-      timeline-scope: --memories, --closing;
+      timeline-scope: --memories;
     }
 
     .epilogue__memories {
       view-timeline: --memories block;
     }
 
-    .epilogue__close {
-      view-timeline: --closing block;
+    /*
+     * "The Eternal Thread" (Phase 8D.1C.2; the convergence first drawn by scroll in 8B.1):
+     * the reader's own scroll plays the epilogue in four acts and plays them back in
+     * reverse. Native scrolling; nothing is pinned or waited for; the page's length never
+     * changes. Only clips, offsets, dashes, scale, filters and opacity follow the scroll,
+     * and each reveal is complete before its words reach the middle of the screen. The
+     * epilogue's text is unveiled out of its lines; only the closing title's words come
+     * forward whole (8D.1C.3), so no part of a letter is ever seen alone.
+     *
+     * Every thread is drawn by one rule, the pen (--pen): a point of it is drawn as it
+     * crosses 60% of the screen's height, so the drawing front holds still on the screen
+     * while the page moves beneath it, and fast scrolling, scrolling back and arriving by a
+     * link all show exactly what that position shows.
+     *
+     * I. The last chapter becomes a memory: the title's two lines rise out of their lines
+     *    in turn (the second warmed briefly by the thread's light); the knot rule ties; the
+     *    reflection settles. As the 3D thread yields on the same stretch of scroll (the
+     *    handover below), the epilogue's own thread is drawn down the centre axis and
+     *    divides, a strand landing on each memory's knot.
+     * II. The living memories: each photograph opens in its own direction, in one shared
+     *    motion (the same curve, range and settle): Penang across, drifting on along the
+     *    street; Perak outwards from its horizon, from a further, quieter view (the
+     *    passage of time); Kuala Lumpur upwards, the photograph rising more slowly than its
+     *    frame, in layers. Then the gold corners close on each.
+     * III. The eternal thread: each memory releases its strand; the three travel to the
+     *    centre axis and are plaited, over and under, as one front; the diamond forms; one
+     *    highlight then runs through the finished braid (each strand's, in step); the
+     *    diamond's heart is tied and its light rises once and settles.
+     * IV. The closing title, on the braid's own scroll (8D.1C.3), so it follows the
+     *    diamond by the same distances at any width and never waits on its own position:
+     *    as the highlight reaches the diamond the line leaves it and descends; the tagline
+     *    comes forward a word at a time, whole, as the light rises, and is warmed once;
+     *    the signature settles beneath it, its thread drawn out from its centre; the line
+     *    resumes into the way back. The whole title is complete within about
+     *    two and a half highlight-lengths of scroll after the braid, the
+     *    signature and the way back overlapping the last words.
+     * Stacked memories (below 72rem): the same, with the thread drawn down the centre axis
+     * between the memories and the narrow braid after the last.
+     * Without scroll-driven animations, under reduced motion and in print, the epilogue is
+     * complete and static.
+     */
+    .epilogue__heading {
+      view-timeline: --epilogue-heading block;
+    }
+
+    .woven-memory {
+      view-timeline: --thread block;
     }
 
     /*
-     * The convergence (Phase 8B.1): the reader's own scroll draws the epilogue's thread, so
-     * the three strands become one as they are read, and undo as the reader scrolls back.
-     * Shapes, positions and page length are unchanged; only clips, the closing knot's
-     * scale and fill, and the closing line's length follow the scroll.
-     * - Triptych (wide screens): the cord unrolls from the upper right across the memories
-     *   as they rise, on the same timeline as the 3D thread's yield (above), so the thread
-     *   is handed on. Where the memories are stacked or in rows, the arrival leads into the
-     *   static rule beside them, so it stays drawn (a partly drawn arrival would float
-     *   above the rule).
-     * - Close: the three strands draw down to the closing knot, which appears and is tied
-     *   (its gold centre fills) as they reach it, near the middle of the screen; then the
-     *   fine line descends to the tagline. The tagline itself never animates.
-     * Clips, not dash offsets: the strokes are non-scaling in a stretched SVG, where
-     * normalised dash lengths would not follow the drawn length.
-     * Without scroll-driven animations, under reduced motion and in print, the closing is
-     * complete and static.
+     * The braid's scroll: declared by the braid that is shown (one at a time), and shared
+     * with the closing title beneath it, which follows the braid (8D.1C.3).
      */
+    .epilogue {
+      timeline-scope: --braid;
+    }
+
+    @media (width >= 72rem) {
+      .braid--row {
+        view-timeline: --braid block;
+      }
+    }
+
+    @media (width < 72rem) {
+      .braid--column {
+        view-timeline: --braid block;
+      }
+    }
+
     @media screen {
-      :root:not([data-motion='reduced']) .woven-memory--arrive.woven-memory--row {
-        animation: closing-unroll linear both;
-        animation-timeline: --memories;
-        animation-range: entry 0% entry 55%;
-      }
+      :root:not([data-motion='reduced']) {
+        /* I. The last chapter becomes a memory. */
+        & .epilogue__line:first-child {
+          animation: weave-rise var(--ease-weave) both;
+          animation-timeline: --epilogue-heading;
+          animation-range: cover 0% cover 24%;
+        }
 
-      :root:not([data-motion='reduced']) .woven-memory--close {
-        animation: closing-draw linear both;
-        animation-timeline: --closing;
-        animation-range: entry 10% cover 48%;
-      }
+        & .epilogue__line + .epilogue__line {
+          animation:
+            weave-rise var(--ease-weave) both,
+            weave-warm linear both;
+          animation-timeline: --epilogue-heading, --epilogue-heading;
+          animation-range:
+            cover 8% cover 30%,
+            cover 14% cover 46%;
+        }
 
-      :root:not([data-motion='reduced']) .epilogue__close::after {
-        animation: closing-tie linear both;
-        animation-timeline: --closing;
-        animation-range: cover 42% cover 52%;
-      }
+        & .epilogue__rule {
+          animation: weave-rule var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 40% cover 40%;
+        }
 
-      :root:not([data-motion='reduced']) .epilogue__close::before {
-        transform-origin: top center;
-        animation: closing-drop linear both;
-        animation-timeline: --closing;
-        animation-range: cover 50% cover 66%;
+        & .epilogue__rule::after {
+          animation: weave-knot var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 70% cover 42%;
+        }
+
+        & .epilogue__body {
+          animation: weave-settle var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 0% entry 100%;
+        }
+
+        & .woven-memory__ply {
+          animation: weave-draw linear both;
+          animation-timeline: --thread;
+          animation-range: entry var(--pen) entry calc(100% + var(--pen));
+        }
+
+        & .memory::before {
+          animation: weave-knot var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry calc(var(--pen) - 3vh) entry var(--pen);
+        }
+
+        & .woven-link .woven-memory__knot {
+          animation: weave-knot var(--ease-out-silk) both;
+          animation-timeline: --thread;
+          animation-range: entry calc(var(--pen) - 4vh) entry var(--pen);
+        }
+
+        /* II. The living memories. */
+        & .plate--memory .plate__frame {
+          animation: memory-open-across var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 10% cover 40%;
+        }
+
+        & .memory--perak .plate__frame {
+          animation-name: memory-open-horizon;
+        }
+
+        & .memory--kuala-lumpur .plate__frame {
+          animation-name: memory-open-rise;
+        }
+
+        & .plate--memory .plate__image {
+          animation: memory-drift var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 10% cover 48%;
+        }
+
+        & .memory--perak .plate__image {
+          animation-name: memory-expanse;
+        }
+
+        & .memory--kuala-lumpur .plate__image {
+          animation-name: memory-layer;
+        }
+
+        & .plate--memory .plate__frame::after {
+          animation: memory-corners linear both;
+          animation-timeline: view();
+          animation-range: cover 30% cover 44%;
+        }
+
+        /* III. The eternal thread. */
+        & :is(.braid__line, .braid__casing) {
+          animation: weave-draw linear both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--from) * 100% + var(--pen)) entry
+            calc(var(--to) * 100% + var(--pen));
+        }
+
+        & .braid__glint {
+          animation: braid-glint linear both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-from) * var(--glint-run)) entry
+            calc(var(--woven) + var(--glint-to) * var(--glint-run));
+        }
+
+        & .braid__knot {
+          animation: braid-knot var(--ease-out-silk) both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--knot-from) * 100% + var(--pen)) entry
+            calc(var(--woven) + 2vh);
+        }
+
+        & .braid__heart {
+          animation: braid-tie var(--ease-out-silk) both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 0.8) entry
+            calc(var(--woven) + var(--glint-run) * 1.1);
+        }
+
+        & .braid__halo {
+          animation: weave-illuminate linear both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 0.85) entry
+            calc(var(--woven) + var(--glint-run) * 1.6);
+        }
+
+        /*
+         * IV. The closing title, on the braid's scroll (--woven: the braid complete, its
+         * foot at the pen; --glint-run: one highlight-length), so every stage follows the
+         * last by a fixed, short distance: line, tagline, light, signature, the way back.
+         */
+        & .epilogue__finale::before {
+          animation: closing-drop linear both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 0.7) entry
+            calc(var(--woven) + var(--glint-run) * 1.15);
+        }
+
+        & .epilogue__word {
+          animation: tagline-word var(--ease-out-silk) both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * (0.95 + var(--word) * 0.14))
+            entry calc(var(--woven) + var(--glint-run) * (1.55 + var(--word) * 0.14));
+        }
+
+        & .epilogue__tagline {
+          animation:
+            tagline-depth var(--ease-out-silk) both,
+            tagline-light linear both;
+          animation-timeline: --braid, --braid;
+          animation-range:
+            entry calc(var(--woven) + var(--glint-run) * 0.95) entry
+              calc(var(--woven) + var(--glint-run) * 2.1),
+            entry calc(var(--woven) + var(--glint-run) * 1.6) entry
+              calc(var(--woven) + var(--glint-run) * 2.6);
+        }
+
+        & .epilogue__wordmark,
+        & .epilogue__volume {
+          animation: finale-rise var(--ease-out-silk) both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 1.5) entry
+            calc(var(--woven) + var(--glint-run) * 2);
+        }
+
+        & .epilogue__volume {
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 1.65) entry
+            calc(var(--woven) + var(--glint-run) * 2.15);
+        }
+
+        & .epilogue__wordmark::before,
+        & .epilogue__wordmark::after {
+          animation: signature-draw var(--ease-weave) both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 1.55) entry
+            calc(var(--woven) + var(--glint-run) * 2.2);
+        }
+
+        /*
+         * The way back completes the title, as its line arrives (opacity only, so its own
+         * hover and press offsets are untouched); never hidden while it has focus.
+         */
+        & .epilogue__return {
+          animation: finale-appear linear both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 2) entry
+            calc(var(--woven) + var(--glint-run) * 2.4);
+        }
+
+        & .epilogue__way:focus-within .epilogue__return {
+          animation: none;
+        }
+
+        & .epilogue__way::before {
+          animation: closing-drop linear both;
+          animation-timeline: --braid;
+          animation-range: entry calc(var(--woven) + var(--glint-run) * 1.9) entry
+            calc(var(--woven) + var(--glint-run) * 2.4);
+        }
       }
     }
 
     /* Reduced motion from the system (unless the reader chose full motion): complete. */
     @media (prefers-reduced-motion: reduce) {
-      :root:not([data-motion='full']) :is(.woven-memory--arrive, .woven-memory--close),
-      :root:not([data-motion='full']) .epilogue__close::before,
-      :root:not([data-motion='full']) .epilogue__close::after {
+      :root:not([data-motion='full'])
+        :is(
+          .epilogue__line,
+          .epilogue__rule,
+          .epilogue__rule::after,
+          .epilogue__body,
+          .woven-memory__ply,
+          .woven-memory__knot,
+          .memory::before,
+          .plate--memory .plate__frame,
+          .plate--memory .plate__frame::after,
+          .plate--memory .plate__image,
+          .braid__line,
+          .braid__casing,
+          .braid__glint,
+          .braid__knot,
+          .braid__heart,
+          .braid__halo,
+          .epilogue__finale::before,
+          .epilogue__word,
+          .epilogue__tagline,
+          .epilogue__wordmark,
+          .epilogue__wordmark::before,
+          .epilogue__wordmark::after,
+          .epilogue__volume,
+          .epilogue__return,
+          .epilogue__way::before
+        ) {
         animation: none !important;
       }
     }
@@ -584,46 +842,203 @@
     }
   }
 
-  @keyframes closing-unroll {
+  /* The Eternal Thread (Phase 8D.1C.2): every keyframe ends on the element's resting style. */
+  /* Starts closed at the foot of its line, so no descender shows before it rises. */
+  @keyframes weave-rise {
     from {
-      clip-path: inset(-20% -20% -20% 100%);
+      clip-path: inset(100% -0.3em 0 -0.3em);
+      translate: 0 0.4em;
     }
     to {
-      clip-path: inset(-20%);
+      clip-path: inset(-0.3em);
+      translate: 0 0;
     }
   }
 
-  @keyframes closing-draw {
-    from {
-      clip-path: inset(-20% -20% 100% -20%);
-    }
-    to {
-      clip-path: inset(-20%);
-    }
-  }
-
-  /* The closing knot appears, then is tied: its gold centre fills (as drawn at rest). */
-  @keyframes closing-tie {
-    0% {
-      opacity: 0;
-      scale: 0.4;
-      box-shadow:
-        inset 0 0 0 0.1875rem var(--chapter-bg),
-        inset 0 0 0 0 var(--thread-gold);
+  /* The thread's light passes once over the italic line, then is gone. */
+  @keyframes weave-warm {
+    0%,
+    100% {
+      text-shadow: 0 0 0 transparent;
     }
     45% {
+      text-shadow: 0 0 1.75rem color-mix(in oklab, var(--thread-gold) 45%, transparent);
+    }
+  }
+
+  @keyframes weave-rule {
+    from {
+      background-size: 0% var(--line-thread);
+    }
+  }
+
+  @keyframes weave-knot {
+    from {
+      scale: 0;
+    }
+  }
+
+  @keyframes weave-settle {
+    from {
+      translate: 0 1rem;
+    }
+  }
+
+  /* A strand drawn along its own length (pathLength 1; a dash of 1 then a gap of 2). */
+  @keyframes weave-draw {
+    from {
+      stroke-dashoffset: 1.001;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /*
+   * The memories open, in one motion language: a clip opening in the photograph's own
+   * direction while the photograph settles into place.
+   */
+  @keyframes memory-open-across {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(-4rem);
+    }
+  }
+
+  @keyframes memory-open-horizon {
+    from {
+      clip-path: inset(50% 0 50% 0);
+    }
+    to {
+      clip-path: inset(-4rem);
+    }
+  }
+
+  @keyframes memory-open-rise {
+    from {
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      clip-path: inset(-4rem);
+    }
+  }
+
+  /* Penang: on along the street, as the frame opens across it. */
+  @keyframes memory-drift {
+    from {
+      translate: -3% 0;
+      scale: 1.06;
+    }
+  }
+
+  /* Perak: the landscape opens from a further, quieter view: the passage of time. */
+  @keyframes memory-expanse {
+    from {
+      scale: 1.12;
+      filter: saturate(0.55) brightness(0.88);
+    }
+  }
+
+  /* Kuala Lumpur: the photograph rises more slowly than its frame, in layers. */
+  @keyframes memory-layer {
+    from {
+      translate: 0 9%;
+      scale: 1.05;
+    }
+  }
+
+  @keyframes memory-corners {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The highlight: a short bright length through each piece of the braid, in step. */
+  @keyframes braid-glint {
+    from {
+      --glint-at: 0;
+    }
+    to {
+      --glint-at: 1;
+    }
+  }
+
+  /* The diamond forms where the braid resolves, then its heart is tied. */
+  @keyframes braid-knot {
+    from {
+      opacity: 0;
+      scale: 0.3;
+    }
+  }
+
+  @keyframes braid-tie {
+    from {
+      scale: 0;
+    }
+  }
+
+  /* One illumination: the light rises with the tie, then settles to its resting strength. */
+  @keyframes weave-illuminate {
+    0% {
+      opacity: 0;
+      scale: 0.5;
+    }
+    35% {
       opacity: 1;
-      scale: 1;
-      box-shadow:
-        inset 0 0 0 0.1875rem var(--chapter-bg),
-        inset 0 0 0 0 var(--thread-gold);
+      scale: 1.12;
     }
     100% {
-      opacity: 1;
+      opacity: 0.35;
       scale: 1;
-      box-shadow:
-        inset 0 0 0 0.1875rem var(--chapter-bg),
-        inset 0 0 0 var(--close-knot) var(--thread-gold);
+    }
+  }
+
+  /*
+   * The tagline: each word comes forward whole, rising a little out of the light (8D.1C.3:
+   * no mask, so no part of a letter shows alone); the line comes forward a little, once lit.
+   */
+  @keyframes tagline-word {
+    from {
+      opacity: 0;
+      translate: 0 0.4em;
+    }
+  }
+
+  @keyframes finale-appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The signature settles beneath the tagline, whole. */
+  @keyframes finale-rise {
+    from {
+      opacity: 0;
+      translate: 0 0.6em;
+    }
+  }
+
+  @keyframes tagline-depth {
+    from {
+      scale: 0.96;
+    }
+  }
+
+  @keyframes tagline-light {
+    0%,
+    100% {
+      text-shadow: 0 0 2.5rem color-mix(in oklab, var(--thread-gold) 22%, transparent);
+    }
+    45% {
+      text-shadow: 0 0 2.5rem color-mix(in oklab, var(--thread-gold-bright) 55%, transparent);
+    }
+  }
+
+  @keyframes signature-draw {
+    from {
+      scale: 0 1;
     }
   }
 
@@ -662,6 +1077,7 @@
     .epilogue__intro > :not(hr),
     .memory__label,
     .epilogue__tagline,
+    .epilogue__signature,
     .epilogue__return,
     .colophon__head,
     .colophon__block,
@@ -1576,14 +1992,6 @@
     max-inline-size: 46ch;
     margin-block-start: var(--space-7);
     font-size: var(--step-1);
-  }
-
-  /* The thread draws under the label on hover (decorative; the hero's own since 8D.1B). */
-  .epilogue__return:hover {
-    text-decoration-line: underline;
-    text-decoration-color: var(--thread-gold);
-    text-decoration-thickness: var(--line-thread);
-    text-underline-offset: 0.4em;
   }
 
   /* ------------------------------------------------------ opening sequence */
@@ -3468,30 +3876,41 @@
   /* ----------------------------------------------------------- epilogue */
 
   /*
-   * The epilogue ("The Woven Memory"): the closing reflection, centred like the opening it
-   * answers; the three remembered places, with the gold thread resolving into one strand
-   * for each; the strands gathering into the closing knot; then the tagline and the way
-   * back to the beginning. The memories have three layouts, with breakpoints in rem so
-   * they follow the reader's text size: on phones each photograph sits above its text;
-   * from 40rem it sits beside it (editorial rows); in both the thread is a gold rule
-   * beside the memories. From 72rem they form a triptych under the thread.
-   */
-  /*
+   * The epilogue, "The Eternal Thread" (Phase 8D.1C.2; "The Final Weave", 8D.1C; first "The
+   * Woven Memory", Phase 6): three places, three memories, one eternal thread. The closing
+   * reflection, centred like the opening it answers; the thread returning from the journey
+   * and dividing into a strand for each memory; the three memories; their three strands
+   * plaited into one braid that resolves into the diamond; then the closing title: the
+   * tagline, the signature and the way back. The reader's own scroll choreographs it, in
+   * four acts (under @supports, above). Every part is complete and static without that.
+   *
+   * Layouts, with breakpoints in rem so they follow the reader's text size: below 72rem the
+   * memories are a vertical journey down the centre axis, each photograph as wide as the
+   * page allows (at most 40rem, and never taller than the screen), the thread running from
+   * one memory's knot to the next and gathering a strand at each; from 72rem they form one
+   * wide band (wovenMemory.ts shares its proportions): Perak, whole at 16:9 and the
+   * tallest, at its centre; Penang and Kuala Lumpur beside it, the second a little lower,
+   * so the band descends from north to south like the journey.
+   *
    * The epilogue follows Kuala Lumpur without a rule across the page (Phase 6I.5): the
-   * handover is the thread's and the palette's, so a hairline would only read as a page
-   * break. A little more air above the title lets the city's last beat and the epilogue's
-   * opening be seen apart; the 3D handover is timed from the palette change, not from this
-   * spacing.
+   * handover is the thread's and the palette's.
    */
   .epilogue {
-    /* The closing knot, and the drop from it to the tagline (the closing frame, below). */
-    --close-knot: 1.375rem;
-    --close-drop: clamp(4rem, 16svh, 9rem);
+    /* The pen: the height on screen at which every thread is drawn (60% down). */
+    --pen: 40vh;
+    /* How long the travelling highlight takes through the braid, in scroll. */
+    --glint-run: 12vh;
+    /* The braid complete: its foot (the diamond's lower point) at the pen, on its scroll. */
+    --woven: 100% + var(--pen);
+    /* The drop from the diamond to the tagline (8D.1C.3: closer, so the title follows). */
+    --close-drop: clamp(3rem, 10svh, 6rem);
     display: grid;
+    /* One track that never grows past the page, whatever its content's widest word. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     max-inline-size: var(--container-max);
     margin-inline: auto;
-    padding: calc(var(--space-section) * 1.5) var(--gutter) var(--space-section);
+    padding: calc(var(--space-section) * 1.15) var(--gutter) var(--space-section);
     text-align: center;
   }
 
@@ -3502,7 +3921,7 @@
 
   /*
    * The culmination: the largest heading after the wordmark, one sentence to a line, the
-   * second in the tagline's italic. It grows with the screen between two type steps.
+   * second in the tagline's italic: the first states, the second resolves.
    */
   .epilogue__heading {
     margin-block-start: var(--space-5);
@@ -3514,13 +3933,15 @@
 
   .epilogue__line {
     display: block;
+    inline-size: fit-content;
+    margin-inline: auto;
   }
 
   .epilogue__line + .epilogue__line {
     font-style: italic;
   }
 
-  /* A knot on a short length of thread, fading at both ends: the journey's knot. */
+  /* A knot on a short length of thread, fading at both ends: where the journey is tied. */
   .epilogue__rule {
     position: relative;
     inline-size: min(100%, 16rem);
@@ -3543,29 +3964,33 @@
     rotate: 45deg;
   }
 
+  /* The reflection: a reading measure, quieter than the heading, with room to breathe. */
   .epilogue__body {
-    max-inline-size: 40ch;
+    max-inline-size: 42ch;
     margin-block-start: var(--space-6);
     font-size: var(--step-1);
+    line-height: var(--leading-body);
+    text-wrap: pretty;
   }
 
   .epilogue__memories {
+    /* Container units size the band's drawings in its own proportion (wovenMemory.ts). */
+    container-type: inline-size;
     inline-size: 100%;
-    margin-block-start: var(--space-9);
+    margin-block-start: var(--space-6);
     text-align: start;
   }
 
-  /* The motif: static, decorative strokes in the thread gold. */
-  .woven-memory {
+  /* The thread: decorative strokes in the thread gold, drawn along their own length. */
+  .woven-memory,
+  .braid {
     display: block;
-    inline-size: 100%;
     overflow: visible;
   }
 
-  .woven-memory path {
+  :is(.woven-memory, .braid) path {
     fill: none;
     stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
   }
 
   .woven-memory__strokes:not([stroke]) {
@@ -3580,87 +4005,211 @@
     stop-opacity: 0;
   }
 
-  /*
-   * Depth from line weight and opacity, as in the opening's woven thread, a step heavier:
-   * the cord has to read as twisted plies at the reduced width of a phone or a contact
-   * sheet, not as a dotted line.
-   */
-  .woven-memory .woven-memory__core {
-    stroke-width: 10px;
-    opacity: 0.16;
+  .woven-memory__ply {
+    stroke-width: 1.6px;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+    transition:
+      stroke var(--dur-base) var(--ease-out-silk),
+      stroke-width var(--dur-base) var(--ease-out-silk);
   }
 
-  .woven-memory .woven-memory__ply--0 {
-    stroke-width: 2.2px;
-  }
-
-  .woven-memory .woven-memory__ply--1 {
-    stroke-width: 1.8px;
-    opacity: 0.9;
-  }
-
-  .woven-memory .woven-memory__ply--2 {
+  /* Where strands leave a memory: a small diamond, drawn like the chapter knots. */
+  :is(.woven-memory, .braid) .woven-memory__knot {
+    fill: var(--chapter-bg);
+    stroke: var(--thread-gold-bright);
     stroke-width: 1.5px;
-    opacity: 0.8;
+    transform-box: fill-box;
+    transform-origin: center;
   }
 
-  /* The stacked close continues the rule, so it keeps the rule's weight. */
-  .woven-memory--close.woven-memory--column .woven-memory__ply {
-    stroke-width: var(--line-thread);
-    opacity: 1;
+  /* The band's drawings (from 72rem): the row's width, at a height in the same proportion. */
+  .woven-memory--row,
+  .braid--row {
+    display: none;
+    inline-size: 100%;
   }
 
   .woven-memory--row {
-    display: none;
-    block-size: clamp(5rem, 8vw, 7.5rem);
+    block-size: var(--arrive-h);
   }
 
-  .woven-memory--close.woven-memory--row {
-    block-size: clamp(4rem, 6vw, 6rem);
+  /* The arrival meets the band: the lowest memory's knot sits lower, by the stagger. */
+  .woven-memory--arrive.woven-memory--row {
+    margin-block-end: calc(-1 * var(--memory-stagger));
   }
 
-  .woven-memory--column {
-    block-size: var(--space-8);
+  .braid--row {
+    block-size: var(--close-h);
   }
 
-  /* Stacked and in rows: one gold rule runs past the memories, a knot for each. */
+  /* The stacked journey's links and braid: shown at their own size (1 unit = 1px at 1rem). */
+  .woven-link {
+    inline-size: 3rem;
+    block-size: 6rem;
+    margin-inline: auto;
+  }
+
+  .braid--column {
+    inline-size: 6rem;
+    block-size: 16.5rem;
+    margin: var(--space-6) auto 0;
+  }
+
+  /*
+   * The braid: three strands in three tones of the gold (Penang's the thread gold, Perak's
+   * the bright gold, Kuala Lumpur's a paler gold), each over a casing of the background
+   * where it passes over another, so each crossing reads over-and-under.
+   */
+  .braid__strand--0 {
+    --strand: var(--thread-gold);
+  }
+
+  .braid__strand--1 {
+    --strand: var(--thread-gold-bright);
+  }
+
+  .braid__strand--2 {
+    --strand: color-mix(in oklab, var(--thread-gold) 72%, var(--bone));
+  }
+
+  .braid__line,
+  .braid__casing {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
+
+  /*
+   * Finely woven metallic thread (8D.1C.3): each strand in its own fixed tone (the --metal
+   * gradient, WovenMemory.tsx), a little fuller than the arriving threads, and parted at
+   * each crossing by a narrow casing, a hairline either side, so the over-and-under reads
+   * as depth rather than as a break in the strand.
+   */
+  .braid__line {
+    stroke: var(--metal, var(--strand));
+    stroke-width: 2.2px;
+    transition:
+      stroke var(--dur-base) var(--ease-out-silk),
+      stroke-width var(--dur-base) var(--ease-out-silk);
+  }
+
+  .braid__casing {
+    stroke: var(--chapter-bg);
+    stroke-width: 3.8px;
+  }
+
+  .braid__tone {
+    stop-color: var(--strand);
+  }
+
+  .braid__tone--deep {
+    stop-color: color-mix(in oklab, var(--strand) 80%, var(--chapter-bg));
+  }
+
+  .braid__tone--sheen {
+    stop-color: color-mix(in oklab, var(--strand) 72%, var(--paper));
+  }
+
+  /*
+   * The travelling highlight: a short bright length of each piece (--glint, of its
+   * pathLength 1), moved through it by --glint-at (registered, at the top of this file):
+   * before the piece at 0, past it at 1, so at rest it is not there.
+   */
+  .braid__glint {
+    stroke: color-mix(in oklab, var(--thread-gold-bright) 55%, var(--paper));
+    stroke-width: 2.4px;
+    stroke-dasharray: var(--glint) 3;
+    stroke-dashoffset: calc(var(--glint) + 0.01 - var(--glint-at) * (var(--glint) + 1.02));
+  }
+
+  /* The diamond the braid resolves into: open, with a gold heart (the journey tied). */
+  .braid .braid__knot {
+    fill: var(--chapter-bg);
+    stroke: var(--thread-gold-bright);
+    stroke-width: 1.6px;
+  }
+
+  .braid .braid__heart {
+    fill: var(--thread-gold);
+    transition: fill var(--dur-base) var(--ease-out-silk);
+  }
+
+  .braid :is(.braid__knot, .braid__heart, .braid__halo, .braid__answer) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Its light: at a quiet resting strength; the choreography brings it up once. */
+  .braid__halo {
+    opacity: 0.35;
+  }
+
+  .braid__answer {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out-silk);
+  }
+
+  /* The memories: a vertical journey down the centre axis (below 72rem). */
   .memories {
     display: grid;
-    gap: var(--space-7);
     margin: 0;
-    padding: var(--space-5) 0 var(--space-7) var(--space-5);
-    border-inline-start: var(--line-thread) solid var(--thread-gold);
+    padding: 0;
     list-style: none;
+  }
+
+  /* Each memory's own colour, as a quiet accent (never under text), and its proportion. */
+  .memory--penang {
+    --memory-accent: var(--pg-terracotta);
+    --memory-ratio: 4 / 3;
+  }
+
+  .memory--perak {
+    --memory-accent: var(--pk-jade);
+    --memory-ratio: 16 / 9;
+  }
+
+  .memory--kuala-lumpur {
+    --memory-accent: var(--kl-glass);
+    --memory-ratio: 4 / 3;
   }
 
   .memory {
     position: relative;
+    display: grid;
+    justify-items: center;
+    padding-block-start: var(--space-5);
   }
 
-  /* A knot on the thread for each memory, drawn like the chapter knots. */
+  /* The knot where the thread reaches the memory, drawn like the chapter knots. */
   .memory::before {
     content: '';
     position: absolute;
-    inset-block-start: 0.55em;
-    inset-inline-start: calc(-1 * var(--space-5) - 0.375rem - var(--line-thread) / 2);
+    inset-block-start: -0.375rem;
+    inset-inline-start: calc(50% - 0.375rem);
     inline-size: 0.75rem;
     block-size: 0.75rem;
     border: var(--line-thread) solid var(--thread-gold-bright);
     background-color: var(--chapter-bg);
     rotate: 45deg;
     scale: 0.8;
+    transition: background-color var(--dur-base) var(--ease-out-silk);
   }
 
+  /* Number, place and title: the chapter's own words, set as an editorial label. */
   .memory__label {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     align-items: baseline;
     gap: 0 var(--space-3);
+    margin-inline: auto;
     font-size: var(--step-0);
     font-weight: inherit;
+    text-align: center;
   }
 
   .memory__numeral {
+    color: var(--thread-gold-bright);
     font-family: var(--font-display);
     font-style: italic;
     font-size: var(--step-4);
@@ -3668,10 +4217,22 @@
   }
 
   .memory__place {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     font-family: var(--font-mono);
     font-size: var(--step--1);
     letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
+  }
+
+  /* A short stroke of the memory's colour before its place (decorative). */
+  .memory__place::before {
+    content: '';
+    flex: none;
+    inline-size: var(--space-5);
+    block-size: var(--line-thread);
+    background-color: var(--memory-accent);
   }
 
   .memory__title {
@@ -3682,40 +4243,50 @@
   }
 
   /*
-   * A memory plate: as wide as its column, with the gold thread along its top edge
-   * (drawn outside the frame, so the reserved aspect ratio is untouched) where the
-   * woven strand lands, and the mount on its other three sides. There is no mat margin,
-   * so the photograph keeps its place under the strand. The plate number opens the label.
+   * A memory plate: as wide as the page allows on the journey (at most 40rem, and short
+   * enough to be seen whole on a landscape phone), shown whole in its own proportion, with
+   * the gold thread along its top edge (outside the frame, so the reserved aspect ratio
+   * is untouched), gold photo corners inside it, like a photograph kept in an album, and a
+   * faint pool of its chapter's colour beneath. No mount, card or heavy shadow.
    */
   .plate--memory {
     --plate-mat: var(--space-2);
-    max-inline-size: none;
-    margin-block-start: var(--space-4);
+    inline-size: 100%;
+    max-inline-size: min(40rem, calc((100svh - 7rem) * var(--memory-ratio)));
+    margin-block-start: var(--space-5);
   }
 
+  /* The frame clips the photograph while it settles into place. */
   .plate--memory .plate__frame {
     margin: 0;
-    box-shadow: 0 calc(-1 * var(--line-thread)) 0 var(--thread-gold);
+    overflow: hidden;
+    box-shadow:
+      0 calc(-1 * var(--line-thread)) 0 var(--thread-gold),
+      0 1.75rem 3rem -2rem color-mix(in oklab, var(--memory-accent) 55%, transparent);
+    transition: box-shadow var(--dur-base) var(--ease-out-silk);
   }
 
   .plate--memory .plate__frame::after {
-    border-block-start: 0;
-  }
-
-  /*
-   * Phase 8C.2.6: every memory is framed at 4:3, so the three hold equal weight in the
-   * triptych and the rows. The 4:3 photographs fill it as they are; the Lenggong aerial
-   * (16:9) shows its centre, the causeway curving past the island beneath the forested
-   * hills (honest cropping by the frame, the same files as its chapter plate).
-   * !important: the photograph's own ratio is set on the element.
-   */
-  .plate--memory .plate__frame {
-    aspect-ratio: 4 / 3 !important;
+    --corner: 1.125rem;
+    --corner-line: linear-gradient(var(--thread-gold-bright) 0 0);
+    inset: var(--space-2);
+    border: 0;
+    background:
+      var(--corner-line) left top / var(--corner) var(--line-thread) no-repeat,
+      var(--corner-line) left top / var(--line-thread) var(--corner) no-repeat,
+      var(--corner-line) right top / var(--corner) var(--line-thread) no-repeat,
+      var(--corner-line) right top / var(--line-thread) var(--corner) no-repeat,
+      var(--corner-line) left bottom / var(--corner) var(--line-thread) no-repeat,
+      var(--corner-line) left bottom / var(--line-thread) var(--corner) no-repeat,
+      var(--corner-line) right bottom / var(--corner) var(--line-thread) no-repeat,
+      var(--corner-line) right bottom / var(--line-thread) var(--corner) no-repeat;
+    opacity: 0.8;
   }
 
   .plate--memory .plate__image {
     object-fit: cover;
     object-position: 50% 50%;
+    transition: filter var(--dur-base) var(--ease-out-silk);
   }
 
   .plate--memory .plate__caption {
@@ -3730,193 +4301,368 @@
     margin-block-end: 0;
   }
 
+  /* The credit: complete and as readable as before, one step quieter in tone. */
+  .plate--memory .plate__credit {
+    color: var(--bone);
+  }
+
+  /* The thread on to the next memory (stacked), from the knot under this one. */
+  .memory > .woven-link {
+    margin-block-start: var(--space-6);
+  }
+
+  .woven-memory--arrive.woven-link {
+    margin-block-start: 0;
+  }
+
   /*
-   * Editorial rows: the photograph on the left; the place, caption and credit on the
-   * right. The figure spans the row on a subgrid, so its image and caption share the
-   * row's columns with the label.
+   * Interaction: a memory's only controls are its plate number and credit links. When one
+   * is pointed at or focused, its photograph comes forward (the gold edge brightens and
+   * thickens, the colour beneath deepens), its knots fill and its own strand brightens
+   * above and through the braid. The photograph itself stays a photograph: no pointer, no lift.
    */
-  @media (width >= 40rem) {
-    .memories {
-      gap: var(--space-8);
-      padding-inline-start: var(--space-6);
+  .memory:has(a:focus-visible) .plate__frame {
+    box-shadow:
+      0 calc(-2 * var(--line-thread)) 0 var(--thread-gold-bright),
+      0 1.75rem 3rem -1.75rem color-mix(in oklab, var(--memory-accent) 80%, transparent);
+  }
+
+  .memory:has(a:focus-visible) .plate__image {
+    filter: brightness(1.06) saturate(1.05);
+  }
+
+  .memory:has(a:focus-visible)::before,
+  .memory:has(a:focus-visible)::after {
+    background-color: var(--thread-gold);
+  }
+
+  .epilogue__memories:has(.memory:nth-child(1) a:focus-visible)
+    :is(.woven-memory__ply--0, .braid__strand--0 .braid__line),
+  .epilogue__memories:has(.memory:nth-child(2) a:focus-visible)
+    :is(.woven-memory__ply--1, .braid__strand--1 .braid__line),
+  .epilogue__memories:has(.memory:nth-child(3) a:focus-visible)
+    :is(.woven-memory__ply--2, .braid__strand--2 .braid__line) {
+    stroke: var(--thread-gold-bright);
+    stroke-width: 2.8px;
+  }
+
+  @media (hover: hover) {
+    .memory:has(a:hover) .plate__frame {
+      box-shadow:
+        0 calc(-2 * var(--line-thread)) 0 var(--thread-gold-bright),
+        0 1.75rem 3rem -1.75rem color-mix(in oklab, var(--memory-accent) 80%, transparent);
     }
 
-    .memory {
-      display: grid;
-      grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-      grid-template-rows: auto 1fr;
-      column-gap: var(--space-6);
+    .memory:has(a:hover) .plate__image {
+      filter: brightness(1.06) saturate(1.05);
     }
 
-    /* The knot sits level with the top of the photograph. */
-    .memory::before {
-      inset-block-start: -0.375rem;
-      inset-inline-start: calc(-1 * var(--space-6) - 0.375rem - var(--line-thread) / 2);
+    .memory:has(a:hover)::before,
+    .memory:has(a:hover)::after {
+      background-color: var(--thread-gold);
     }
 
-    .memory__label {
-      grid-column: 2;
-      grid-row: 1;
-      align-self: start;
-    }
-
-    .plate--memory {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-row: 1 / -1;
-      grid-template-columns: subgrid;
-      grid-template-rows: subgrid;
-      margin-block-start: 0;
-    }
-
-    .plate--memory .plate__frame {
-      grid-column: 1;
-      grid-row: 1 / -1;
-      align-self: start;
-    }
-
-    .plate--memory .plate__caption {
-      grid-column: 2;
-      grid-row: 2;
-      align-self: start;
+    .epilogue__memories:has(.memory:nth-child(1) a:hover)
+      :is(.woven-memory__ply--0, .braid__strand--0 .braid__line),
+    .epilogue__memories:has(.memory:nth-child(2) a:hover)
+      :is(.woven-memory__ply--1, .braid__strand--1 .braid__line),
+    .epilogue__memories:has(.memory:nth-child(3) a:hover)
+      :is(.woven-memory__ply--2, .braid__strand--2 .braid__line) {
+      stroke: var(--thread-gold-bright);
+      stroke-width: 2.8px;
     }
   }
 
   /*
-   * The triptych: three columns under the thread. Each memory's label, photograph and
-   * caption share rows across the columns (subgrid), so the photographs line up.
+   * The band (from 72rem): wider than the text above it (the page less 3rem each side, at
+   * most 100rem; photoSizes.ts, MEMORY_ROW), three columns in the photographs' own
+   * proportions (--memory-columns): Perak whole at 16:9 and the tallest in the middle;
+   * Penang and Kuala Lumpur set lower by their offsets (--memory-offset), so Perak stands
+   * above and below both and the band descends from left to right. Every column runs to
+   * the foot of the band, where its strand leaves for the braid.
    */
   @media (width >= 72rem) {
-    .woven-memory--row {
+    .epilogue__memories {
+      inline-size: min(100vw - 6rem, 100rem);
+      margin-inline: calc(50% - min(50vw - 3rem, 50rem));
+    }
+
+    .woven-memory--row,
+    .braid--row {
       display: block;
     }
 
-    .woven-memory--column {
+    .woven-memory--column,
+    .braid--column {
       display: none;
     }
 
     .memories {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: var(--memory-columns);
       gap: 0 var(--memory-gap);
-      padding: 0;
-      border: 0;
     }
 
     .memory {
-      grid-row: span 3;
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: subgrid;
-      row-gap: 0;
-      padding-block-start: var(--space-5);
+      display: flex;
+      flex-direction: column;
+      margin-block-start: var(--memory-offset);
+      padding-block: var(--space-5) var(--space-6);
     }
 
-    /* The knot sits where the strand lands, at the top of the column. */
-    .memory::before {
-      inset-block-start: -0.375rem;
-      inset-inline-start: calc(50% - 0.375rem);
-    }
-
-    .memory__label {
-      grid-column: 1;
-      grid-row: 1;
-      justify-content: center;
-      align-self: end;
-      margin-inline: auto;
-      text-align: center;
+    /* The knot the strand leaves from, at the foot of the column. */
+    .memory::after {
+      content: '';
+      position: absolute;
+      inset-block-end: -0.3125rem;
+      inset-inline-start: calc(50% - 0.3125rem);
+      inline-size: 0.625rem;
+      block-size: 0.625rem;
+      border: var(--line-thread) solid var(--thread-gold-bright);
+      background-color: var(--chapter-bg);
+      rotate: 45deg;
+      transition: background-color var(--dur-base) var(--ease-out-silk);
     }
 
     .plate--memory {
-      grid-column: 1;
-      grid-row: 2 / span 2;
+      max-inline-size: none;
       margin-block-start: var(--space-5);
     }
 
-    .plate--memory .plate__frame {
-      grid-row: 1;
-    }
-
-    .plate--memory .plate__caption {
-      grid-column: 1;
+    /*
+     * The anchor: Perak's edge a little brighter (its label stays the size of the others',
+     * so the three photographs sit exactly at their offsets, where the strands land).
+     */
+    .memory--perak .plate__frame {
+      box-shadow:
+        0 calc(-1 * var(--line-thread)) 0 var(--thread-gold-bright),
+        0 2rem 3.5rem -2rem color-mix(in oklab, var(--memory-accent) 60%, transparent);
     }
   }
 
-  /*
-   * The close: the strands gather below the memories into the closing knot, filled where
-   * the memory knots are open (the journey tied off), just above the tagline.
-   */
+  /* The braid, then the closing title. */
   .epilogue__close {
     position: relative;
-    padding-block-end: var(--space-4);
   }
 
   /*
-   * Below the knot (Phase 6I.5): the thread continues from the knot's lower point as one
-   * fine gold line, fading as it reaches the tagline: the journey tied off and handed to
-   * the closing words. Decorative.
+   * The closing title (Phase 6I.5, "The Eternal Thread" 8D.1C.2): the thread leaves the
+   * diamond as one fine gold line and descends to the tagline, set large with a faint gold
+   * warmth; beneath it the signature, LANDWOVEN between two short lengths of thread above
+   * the volume; then the way back, and a calm pause before the sources. Ordinary flow:
+   * nothing is pinned, timed or waited for.
    */
-  .epilogue__close::before {
+  .epilogue__finale {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    inline-size: 100%;
+    margin-block: var(--close-drop) clamp(3.5rem, 11svh, 7rem);
+  }
+
+  .epilogue__finale::before {
     content: '';
     position: absolute;
-    inset-block-start: calc(100% - var(--space-4) + var(--close-knot) * 0.7071);
+    inset-block-start: calc(-1 * var(--close-drop));
     inset-inline-start: calc(50% - var(--line-thread) / 2);
     inline-size: var(--line-thread);
-    block-size: calc(
-      var(--close-drop) + var(--space-4) - var(--close-knot) * 0.7071 - var(--space-3)
-    );
+    block-size: calc(var(--close-drop) - var(--space-3));
     background: linear-gradient(to bottom, var(--thread-gold), transparent);
+    transform-origin: top center;
     pointer-events: none;
   }
 
-  .epilogue__close::after {
-    content: '';
-    position: absolute;
-    inset-block-end: calc(var(--space-4) - var(--close-knot) / 2);
-    inset-inline-start: calc(50% - var(--close-knot) / 2);
-    inline-size: var(--close-knot);
-    block-size: var(--close-knot);
-    border: var(--line-thread) solid var(--thread-gold-bright);
-    background-color: var(--chapter-bg);
-    box-shadow:
-      inset 0 0 0 0.1875rem var(--chapter-bg),
-      inset 0 0 0 var(--close-knot) var(--thread-gold);
-    rotate: 45deg;
-  }
-
-  /*
-   * The closing frame (Phase 6I.5): the thread leaves the closing knot as one fine gold
-   * line and descends to the tagline, which is set large, with the way back beneath it and
-   * open space after, so the end reads as a final frame of its own before the sources. It
-   * is ordinary flow: nothing is pinned, timed or waited for; under reduced motion and
-   * without WebGL it is the same.
-   */
   .epilogue__tagline {
-    margin-block-start: var(--close-drop);
     font-family: var(--font-display);
-    font-size: clamp(var(--step-4), 6vw, var(--step-6));
+    font-size: clamp(var(--step-5), 6.5vw, var(--step-6));
     font-style: italic;
     line-height: var(--leading-heading);
     text-wrap: balance;
+    text-shadow: 0 0 2.5rem color-mix(in oklab, var(--thread-gold) 22%, transparent);
+  }
+
+  .epilogue__word {
+    display: inline-block;
+  }
+
+  /* The signature: LANDWOVEN, set small and wide, like a closing credit. */
+  .epilogue__signature {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    margin-block-start: var(--space-6);
+  }
+
+  .epilogue__wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-family: var(--font-display);
+    /* Never wider than a narrow screen, even with enlarged text. */
+    font-size: min(var(--step-2), 6.5vw);
+    line-height: 1.2;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  /* Balances the tracking after the last letter, so the word sits on the centre axis. */
+  .epilogue__wordmark > span {
+    margin-inline-end: -0.3em;
+  }
+
+  .epilogue__wordmark::before,
+  .epilogue__wordmark::after {
+    content: '';
+    flex: none;
+    inline-size: clamp(1.5rem, 5vw, 3.5rem);
+    block-size: var(--line-thread);
+    background: linear-gradient(to left, var(--thread-gold), transparent);
+    transform-origin: right center;
+  }
+
+  .epilogue__wordmark::after {
+    margin-inline-start: 0.3em;
+    background: linear-gradient(to right, var(--thread-gold), transparent);
+    transform-origin: left center;
+  }
+
+  .epilogue__volume {
+    color: var(--bone);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  /*
+   * The way back on the thread (Phase 8B.1): beneath the signature the fine gold line
+   * resumes and runs down into "Return to the Beginning", which belongs to the same family
+   * as "Begin the Journey" (Phase 8D.1C): an ivory plate, led in by a short gold line and
+   * closed by a knot. Pointing at or focusing it warms it towards gold, draws the lead line
+   * on, sets the knot forward, brightens the line above, and answers in the diamond: its
+   * heart brightens and its light rises a little. It navigates at once.
+   */
+  .epilogue__way {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    inline-size: 100%;
+    padding-block-start: var(--space-7);
+  }
+
+  .epilogue__way::before {
+    content: '';
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: calc(50% - var(--line-thread) / 2);
+    inline-size: var(--line-thread);
+    block-size: calc(var(--space-7) - var(--space-4));
+    background: linear-gradient(to bottom, transparent, var(--thread-gold));
+    transform-origin: top center;
+    transition: filter var(--dur-base) var(--ease-out-silk);
+    pointer-events: none;
   }
 
   .epilogue__return {
     position: relative;
-    margin-block: var(--space-7) clamp(6rem, 28svh, 16rem);
+    margin-block-start: 0;
+    letter-spacing: 0.2em;
+    text-align: center;
+    box-shadow: 0 0 0 var(--line-hairline) color-mix(in oklab, var(--thread-gold) 60%, transparent);
+    transition:
+      background-color var(--dur-base) var(--ease-out-silk),
+      box-shadow var(--dur-base) var(--ease-out-silk),
+      translate var(--dur-fast) var(--ease-out-silk);
+  }
+
+  .epilogue__return::before {
+    content: '';
+    flex: 0 1 auto;
+    inline-size: 1.75rem;
+    min-inline-size: 0;
+    block-size: var(--line-thread);
+    background-color: var(--thread-gold);
+    transform-origin: left center;
+    transition: scale var(--dur-base) var(--ease-out-silk);
+  }
+
+  .epilogue__return::after {
+    content: '';
+    flex: none;
+    inline-size: 0.375rem;
+    block-size: 0.375rem;
+    border: var(--line-thread) solid var(--thread-gold);
+    rotate: 45deg;
+    transition:
+      translate var(--dur-base) var(--ease-out-silk),
+      background-color var(--dur-base) var(--ease-out-silk);
+  }
+
+  .epilogue__return:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--chapter-fg) 82%, var(--thread-gold-bright));
+    box-shadow: 0 0 0 var(--line-hairline) var(--thread-gold-bright);
+  }
+
+  /* Drawn on, but short of the first letter. */
+  .epilogue__return:is(:hover, :focus-visible)::before {
+    scale: 1.3 1;
+  }
+
+  .epilogue__return:is(:hover, :focus-visible)::after {
+    translate: 0.25rem 0;
+    background-color: var(--thread-gold);
+  }
+
+  .epilogue__return:active {
+    background-color: color-mix(in oklab, var(--chapter-fg) 66%, var(--thread-gold-bright));
+    translate: 0 1px;
+  }
+
+  .epilogue__return:active::after {
+    translate: 0.5rem 0;
+  }
+
+  .epilogue__way:has(.epilogue__return:is(:hover, :focus-visible))::before {
+    filter: brightness(1.4);
+  }
+
+  /* The diamond answers the way back: its heart brightens and its light rises a little. */
+  .epilogue:has(.epilogue__return:is(:hover, :focus-visible)) .braid__answer {
+    opacity: 0.75;
+  }
+
+  .epilogue:has(.epilogue__return:is(:hover, :focus-visible)) .braid .braid__heart {
+    fill: var(--thread-gold-bright);
   }
 
   /*
-   * The way back on the thread (Phase 8B.1): beneath the tagline the fine gold line
-   * resumes and runs down into "Return to the Beginning", so the journey's last step sits
-   * on the thread. Decorative and static; it fades in from the tagline.
+   * Compact (narrow phones, or large text on a phone: rem in a media query follows the
+   * reader's default text size): tighter padding and spacing, and the knot alone closes
+   * the words.
    */
-  .epilogue__return::before {
-    content: '';
-    position: absolute;
-    inset-block-end: 100%;
-    inset-inline-start: calc(50% - var(--line-thread) / 2);
-    inline-size: var(--line-thread);
-    block-size: calc(var(--space-7) - var(--space-2));
-    background: linear-gradient(to bottom, transparent, var(--thread-gold));
-    pointer-events: none;
+  @media (width < 24rem) {
+    .epilogue__return {
+      gap: var(--space-2);
+      padding-inline: var(--space-3);
+      letter-spacing: 0.12em;
+    }
+
+    .epilogue__return::before {
+      display: none;
+    }
+
+    .epilogue__wordmark {
+      letter-spacing: 0.22em;
+    }
+
+    .epilogue__wordmark > span {
+      margin-inline-end: -0.22em;
+    }
+
+    /* The word alone: its two lengths of thread give way. */
+    .epilogue__wordmark::before,
+    .epilogue__wordmark::after {
+      display: none;
+    }
   }
 
   /*
