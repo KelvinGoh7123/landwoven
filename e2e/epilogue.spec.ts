@@ -79,8 +79,15 @@ test('memory photographs load only as the epilogue approaches', async ({ page })
   page.on('request', (r) => PHOTOS.test(r.url()) && requested.push(r.url()));
   await openStory(page);
   await page.waitForLoadState('networkidle');
-  // At the opening, no photograph at all has been asked for.
-  expect(requested).toEqual([]);
+  // At the opening, the only photographs asked for are the opening horizon's three views
+  // (Phase 8D.1; until then none at all), one responsive width of each: no chapter plate,
+  // epilogue memory or colophon photograph loads before it is near.
+  const OPENING = ['penang-shophouses', 'perak-lenggong-aerial', 'kuala-lumpur-skyline-2023'];
+  expect(requested).toHaveLength(OPENING.length);
+  for (const file of OPENING) {
+    expect(requested.filter((url) => url.includes(`/${file}-`))).toHaveLength(1);
+  }
+  const atOpening = requested.length;
   await expect(page.locator('#epilogue img')).toHaveCount(0);
 
   await toEpilogue(page);
@@ -88,9 +95,13 @@ test('memory photographs load only as the epilogue approaches', async ({ page })
   // The three memories (the colophon, also inside the epilogue, loads its thumbnails as
   // it nears in turn, which depends on how far the epilogue's height carries it).
   await expect(page.locator('#epilogue .memories img')).toHaveCount(3);
-  // Each memory loads one responsive width of its own file.
+  // Each memory loads one responsive width of its own file; one the opening has already
+  // shown (the Lenggong aerial) may come from the cache instead, so at most one.
+  const later = requested.slice(atOpening);
   for (const { file } of MEMORIES) {
-    expect(requested.filter((url) => url.includes(file))).toHaveLength(1);
+    const loads = later.filter((url) => url.includes(file)).length;
+    if (OPENING.includes(file)) expect(loads).toBeLessThanOrEqual(1);
+    else expect(loads).toBe(1);
   }
   // No duplicate ids on the page.
   expect(

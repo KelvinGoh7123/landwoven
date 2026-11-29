@@ -54,11 +54,59 @@ describe('Hero', () => {
     expect(art).toHaveAttribute('aria-hidden', 'true');
     expect(art).toHaveAttribute('focusable', 'false');
     expect(art.querySelector('a, [tabindex], text, title, desc, foreignObject')).toBeNull();
-    // The only focusable element in the opening is the call to explore.
+    // The only focusable elements in the opening are the destination names (Phase 8D.1)
+    // and the call to explore; nothing in the artwork.
     const focusable = heroRegion().querySelectorAll(
       'a[href], button, [tabindex]:not([tabindex="-1"])',
     );
-    expect([...focusable].map((el) => el.textContent)).toEqual(['Explore the Stories']);
+    expect([...focusable].map((el) => el.textContent)).toEqual([
+      'Penang',
+      'Perak',
+      'Kuala Lumpur',
+      'Explore the Stories',
+    ]);
+  });
+
+  it('names each destination as a link to its chapter, in story order (8D.1)', () => {
+    render(<Hero />);
+    const route = heroRegion().querySelector('.hero__route') as HTMLElement;
+    const links = within(route).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Penang', '#penang'],
+      ['Perak', '#perak'],
+      ['Kuala Lumpur', '#kuala-lumpur'],
+    ]);
+  });
+
+  it('keeps the horizon decorative: hidden, unfocusable, one view over each name (8D.1)', () => {
+    render(<Hero />);
+    const land = heroRegion().querySelector('.opening-land') as HTMLElement;
+    expect(land).toHaveAttribute('aria-hidden', 'true');
+    expect(land.querySelector('a, button, [tabindex], text, title, desc')).toBeNull();
+    // Its photographs are decorative here (each is described on its chapter plate).
+    const images = [...land.querySelectorAll('img')];
+    expect(images).toHaveLength(3);
+    for (const image of images) expect(image).toHaveAttribute('alt', '');
+    // Above the names, in the same order as the links below it.
+    const places = [...land.querySelectorAll('.opening-land__place')].map((g) =>
+      [...g.classList].find((name) => name.startsWith('opening-land__place--')),
+    );
+    expect(places).toEqual([
+      'opening-land__place--penang',
+      'opening-land__place--perak',
+      'opening-land__place--kuala-lumpur',
+    ]);
+    const route = heroRegion().querySelector('.hero__route')!;
+    expect(land.compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('credits the horizon photographs visibly, with photographer, licence and plate (8D.1)', () => {
+    render(<Hero />);
+    const credit = heroRegion().querySelector('.hero__credit') as HTMLElement;
+    expect(credit.textContent).toBe(
+      'Photographs: Supanut Arunoprayote (CC BY 4.0, Plate 01·1) · ' +
+        'Kz Chai (Pexels Licence, Plate 02·1) · Wiki Farazi (CC0 1.0, Plate 03·2)',
+    );
   });
 
   it('draws one glint along the woven thread, and holds the fade for the 3D handover (6I.2)', () => {

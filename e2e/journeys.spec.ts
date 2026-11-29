@@ -97,12 +97,13 @@ test('keyboard: skip link, logical Tab order, header chapters and visible focus'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
 
-  // From the top: header, the chapters, motion switch, then the opening's call to explore.
+  // From the top: header, the chapters, motion switch, then the opening's destinations
+  // (Phase 8D.1) and its call to explore.
   // From 64rem the header's list is the only chapter navigation (no rail, Phase 6I.5).
   await page.locator('body').focus();
   await openStory(page);
   const order: string[] = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 10; i++) {
     await page.keyboard.press('Tab');
     order.push(await focusedName());
   }
@@ -113,11 +114,17 @@ test('keyboard: skip link, logical Tab order, header chapters and visible focus'
     'Chapter 02 Perak',
     'Chapter 03 Kuala Lumpur',
     'Reduce motion',
+    'Penang',
+    'Perak',
+    'Kuala Lumpur',
     'Explore the Stories',
   ]);
   await expect(page.getByRole('navigation', { name: 'Chapters' })).toBeHidden();
 
-  await page.keyboard.press('Shift+Tab'); // back to the switch
+  await page.keyboard.press('Shift+Tab'); // back past the opening's Kuala Lumpur,
+  await page.keyboard.press('Shift+Tab'); // Perak
+  await page.keyboard.press('Shift+Tab'); // and Penang (Phase 8D.1)
+  await page.keyboard.press('Shift+Tab'); // to the switch
   await page.keyboard.press('Shift+Tab'); // the header's Kuala Lumpur
   await page.keyboard.press('Shift+Tab'); // and Perak
   await expect(chapterLink(page, 'Chapter 02 Perak')).toBeFocused();

@@ -737,7 +737,7 @@
     inline-size: 100%;
     min-block-size: var(--opening-h);
     /* Spacing gives way on short screens, so the call to explore stays on the first one. */
-    padding-block: min(var(--space-6), 3svh);
+    padding-block: min(var(--space-6), 2svh);
   }
 
   @media (width < 64rem) {
@@ -796,7 +796,7 @@
   }
 
   .hero__volume {
-    margin-block-start: min(var(--space-5), 3svh);
+    margin-block-start: min(var(--space-5), 2svh);
   }
 
   .hero__volume-title {
@@ -806,8 +806,15 @@
 
   /* The artwork and its labels share one width, so each label sits above its strand. */
   .hero__weave {
-    inline-size: min(100%, 40rem, 80svh);
-    margin-block-start: min(var(--space-7), 5svh);
+    /*
+     * Phase 8D.1: up to 44rem (40rem before) and 72svh (80svh before), so the horizon's
+     * photographs above the names form a broad panorama while, on laptop screens (768–900px
+     * tall), the call to explore stays on the first screen. The 3D thread's join follows
+     * the artwork's measured box (threadOpening.ts), so it adapts.
+     */
+    inline-size: min(100%, 44rem, 72svh);
+    /* Closer since Phase 8D.1: the horizon's own sky now separates it from the volume. */
+    margin-block-start: min(var(--space-4), 2svh);
   }
 
   .hero__route {
@@ -908,6 +915,235 @@
     stroke-width: 1.5px;
   }
 
+  /*
+   * "The Land Awakens" (Phase 8D.1): three documentary photographs as feathered views over
+   * their names (OpeningLand.tsx, openingLand.ts), on three chapter-coloured sky glows and
+   * one gold horizon line. The horizon's centre span is exactly the strand artwork's width,
+   * extended beyond it on both sides, so each view stands over its label at every width;
+   * the extensions dissolve into the dark, and the hero clips what leaves the screen.
+   * Each photograph is veiled towards the ink and toned with its chapter's atmosphere, so
+   * the wordmark stays dominant; its edges feather into the dark, so the three stay
+   * separate views with dark seams between them, never one blended landscape. Static at
+   * rest: nothing runs while the visitor is idle.
+   */
+  .hero {
+    overflow-x: clip;
+  }
+
+  .opening-land {
+    position: relative;
+    display: block;
+    inline-size: calc(100% * 1040 / 640);
+    margin-inline: calc(-100% * 200 / 640);
+    aspect-ratio: 1040 / var(--land-tall, 150);
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  }
+
+  /* Taller where the screen has room: tall desktops, and portrait phones. */
+  @media (height >= 56rem) {
+    .opening-land {
+      --land-tall: 184;
+    }
+  }
+
+  @media (width < 40rem) and (orientation: portrait) {
+    .opening-land {
+      --land-tall: 236;
+    }
+  }
+
+  .opening-land :is(.opening-land__sky, .opening-land__line) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  .opening-land path {
+    stroke: none;
+  }
+
+  .opening-land__glow-stop--penang {
+    stop-color: var(--env-pg-sun);
+    stop-opacity: 0.2;
+  }
+
+  .opening-land__glow-stop--perak {
+    stop-color: var(--env-pk-sun);
+    stop-opacity: 0.14;
+  }
+
+  .opening-land__glow-stop--kuala-lumpur {
+    stop-color: var(--kl-glass);
+    stop-opacity: 0.24;
+  }
+
+  .opening-land__glow-stop--clear {
+    stop-opacity: 0;
+  }
+
+  .opening-land__ground {
+    fill: color-mix(in oklab, var(--ink-soft) 70%, var(--ink));
+  }
+
+  .opening-land .opening-land__horizon {
+    fill: none;
+    stroke: var(--thread-gold);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.55;
+  }
+
+  /* One view: a photograph feathered on every side, Perak nearest and in front. */
+  .opening-land__place {
+    position: absolute;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent),
+      linear-gradient(180deg, transparent, #000 14%, #000 94%, transparent);
+    mask-composite: intersect;
+  }
+
+  .opening-land__place--perak {
+    z-index: 1;
+  }
+
+  .opening-land__place :is(picture, img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .opening-land__place img {
+    object-fit: cover;
+  }
+
+  /* The veil: towards the ink above, the chapter's atmosphere low in the view. */
+  .opening-land__place::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--ink) 34%, transparent),
+      color-mix(in oklab, var(--land-tint) 16%, color-mix(in oklab, var(--ink) 8%, transparent)) 62%,
+      color-mix(in oklab, var(--ink) 30%, transparent)
+    );
+  }
+
+  .opening-land__place--penang {
+    --land-tint: var(--env-pg-sun);
+  }
+
+  .opening-land__place--perak {
+    --land-tint: var(--env-pk-air);
+  }
+
+  .opening-land__place--kuala-lumpur {
+    --land-tint: var(--pg-indigo);
+  }
+
+  /*
+   * A destination in focus (Phase 8D.1): pointing at or focusing a name lifts its view's
+   * veil and thickens its strand, and lets the other two views recede. Transitions only,
+   * so it settles the moment the pointer or focus leaves; nothing runs at rest.
+   */
+  .opening-land__place,
+  .opening-land__place::after,
+  .first-thread__strands path {
+    transition:
+      opacity var(--dur-base) var(--ease-out-silk),
+      stroke-width var(--dur-base) var(--ease-out-silk);
+  }
+
+  .hero__weave:has(.hero__place:is(:hover, :focus-visible)) .opening-land__place {
+    opacity: 0.5;
+  }
+
+  .hero__weave:has(.hero__place--penang:is(:hover, :focus-visible)) .opening-land__place--penang,
+  .hero__weave:has(.hero__place--perak:is(:hover, :focus-visible)) .opening-land__place--perak,
+  .hero__weave:has(.hero__place--kuala-lumpur:is(:hover, :focus-visible))
+    .opening-land__place--kuala-lumpur {
+    opacity: 1;
+  }
+
+  .hero__weave:has(.hero__place--penang:is(:hover, :focus-visible))
+    .opening-land__place--penang::after,
+  .hero__weave:has(.hero__place--perak:is(:hover, :focus-visible))
+    .opening-land__place--perak::after,
+  .hero__weave:has(.hero__place--kuala-lumpur:is(:hover, :focus-visible))
+    .opening-land__place--kuala-lumpur::after {
+    opacity: 0.35;
+  }
+
+  .hero__weave:has(.hero__place--penang:is(:hover, :focus-visible))
+    .first-thread__strands
+    path:nth-child(1),
+  .hero__weave:has(.hero__place--perak:is(:hover, :focus-visible))
+    .first-thread__strands
+    path:nth-child(2),
+  .hero__weave:has(.hero__place--kuala-lumpur:is(:hover, :focus-visible))
+    .first-thread__strands
+    path:nth-child(3) {
+    stroke-width: 2px;
+  }
+
+  /* The horizon's photo credit (Phase 8D.1): quiet, beneath the call to explore. */
+  .hero__credit {
+    margin-block-start: var(--space-4);
+    max-inline-size: 64rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+    font-size: var(--step--1);
+    line-height: var(--leading-body);
+    /* Quieter than the call to explore, from whichever palette is showing (AA contrast). */
+    color: color-mix(in oklab, var(--chapter-fg) 80%, var(--chapter-bg));
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+
+  .hero__credit-item {
+    white-space: nowrap;
+  }
+
+  /*
+   * The destination names (Phase 8D.1): links to their chapters, quiet at rest. Each is at
+   * least 24px tall (WCAG 2.2 target size) and gains a gold underline when in focus.
+   */
+  .hero__place {
+    display: inline-block;
+    justify-self: center;
+    padding-block: var(--space-1);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .hero__place:is(:hover, :focus-visible) {
+    color: var(--thread-gold-bright);
+    text-decoration-line: underline;
+    text-decoration-color: var(--thread-gold);
+    text-decoration-thickness: var(--line-hairline);
+    text-underline-offset: 0.5em;
+  }
+
+  /*
+   * Short portrait phones (under 48rem tall) keep a compact horizon; the shortest screens
+   * (phones turned sideways, and the smallest portrait phones) let it give way, so the
+   * wordmark, the names and the call to explore keep the first screen.
+   */
+  @media (width < 40rem) and (orientation: portrait) and (height < 48rem) {
+    .opening-land {
+      --land-tall: 150;
+    }
+  }
+
+  @media (height < 36rem) {
+    .opening-land {
+      display: none;
+    }
+  }
+
   .hero__begin,
   .epilogue__return {
     display: flex;
@@ -938,6 +1174,20 @@
     block-size: var(--line-hairline);
     background-color: var(--thread-gold);
     transform-origin: left center;
+  }
+
+  /* Closer beneath the braid (Phase 8D.1), which already leads the eye down to it. */
+  .hero__begin {
+    margin-block-start: min(var(--space-6), 2.5svh);
+  }
+
+  /* In focus (Phase 8D.1), the lead line reaches on towards the label: the way in. */
+  .hero__begin::before {
+    transition: scale var(--dur-base) var(--ease-out-silk);
+  }
+
+  .hero__begin:is(:hover, :focus-visible)::before {
+    scale: 1.5 1;
   }
 
   .hero__lede {
@@ -1072,7 +1322,7 @@
   }
 
   .hero[data-opening='play'] .hero__begin {
-    animation: opening-rise-small 700ms var(--opening-silk) 560ms backwards;
+    animation: opening-settle 700ms var(--opening-silk) 560ms backwards;
   }
 
   /* The lead line (Phase 8B.1) draws in as the glint runs; static once the opening ends. */
@@ -1081,11 +1331,49 @@
   }
 
   /*
-   * The call to explore is usable throughout: it is always in place and clickable, and
-   * the moment it is focused or hovered it shows in full (an important declaration wins
-   * over the animation without restarting it).
+   * "The Land Awakens" (Phase 8D.1), inside the same one-time sequence and its ~2.7s:
+   *
+   *   0ms     atmospheric awakening: the three sky glows breathe in (1400ms) and the gold
+   *           horizon line draws across (1100ms, from 100ms)
+   *   180ms+  each view rises onto the horizon with its name (Penang, Perak, then Kuala
+   *           Lumpur, 150ms apart; 900ms), and its photograph develops out of the ink
+   *           (a dark veil lifts, 1100ms, from 120ms later), ending by ~1.9s, as the braid
+   *           forms
+   *
+   * As above: from hidden or offset states to the natural ones (fill-mode `backwards`),
+   * transform and opacity only, nothing continuous; the views are in place at rest.
    */
-  .hero[data-opening='play'] .hero__begin:is(:focus-visible, :hover) {
+  .hero[data-opening='play'] .opening-land__glow {
+    animation: opening-glow 1400ms var(--opening-silk) backwards;
+  }
+
+  .hero[data-opening='play'] .opening-land__horizon {
+    stroke-dasharray: 1 2;
+    animation: opening-draw 1100ms var(--ease-weave) 100ms backwards;
+  }
+
+  .hero[data-opening='play'] .opening-land__place {
+    --land-at: calc(180ms + var(--place, 0) * 150ms);
+    animation: opening-land 900ms var(--opening-silk) var(--land-at) backwards;
+  }
+
+  .hero[data-opening='play'] .opening-land__place::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background-color: var(--ink);
+    opacity: 0;
+    animation: opening-develop 1100ms var(--ease-weave) calc(var(--land-at) + 120ms) backwards;
+  }
+
+  /*
+   * The call to explore is usable throughout: visible from the first frame (it only
+   * settles into place), always clickable, and the moment it, or a destination name, is
+   * focused or hovered it shows in full (an important declaration wins over the animation
+   * without restarting it).
+   */
+  .hero[data-opening='play'] :is(.hero__begin, .hero__place):is(:focus-visible, :hover) {
     opacity: 1 !important;
     translate: none !important;
   }
@@ -1123,9 +1411,9 @@
     }
   }
 
-  @keyframes opening-rise-small {
+  /* Visible throughout: the call to explore is never an invisible focusable control. */
+  @keyframes opening-settle {
     from {
-      opacity: 0;
       translate: 0 0.375rem;
     }
   }
@@ -1171,6 +1459,25 @@
     100% {
       opacity: 0;
       stroke-dashoffset: -0.97;
+    }
+  }
+
+  @keyframes opening-glow {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes opening-land {
+    from {
+      opacity: 0;
+      translate: 0 0.875rem;
+    }
+  }
+
+  @keyframes opening-develop {
+    from {
+      opacity: 1;
     }
   }
 

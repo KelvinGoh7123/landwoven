@@ -231,7 +231,10 @@ test('1440px: the opening is usable while it plays, then the Stage goes idle', a
   // A fresh visit: the call to explore works at once, while the opening is still playing.
   await openStory(page);
   await expect(page.locator('section.hero')).toHaveAttribute('data-opening', 'play');
-  await page.getByRole('link', { name: 'Explore the Stories' }).click();
+  // Visible from the first frame (8D.1): never an invisible focusable control.
+  const cta = page.getByRole('link', { name: 'Explore the Stories' });
+  expect(Number(await cta.evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
+  await cta.click();
   await expect(page).toHaveURL(/#penang$/);
   await expect(page.locator('html')).toHaveAttribute('data-chapter', 'penang');
 });
@@ -298,4 +301,54 @@ test('the three places arrive one after another before the knot gathers them', a
   // Still a ~2.7s sequence ending on the glint; the lead line draws within it.
   expect(timing.glint.delay + timing.glint.duration).toBe(2700);
   expect(timing.lead.delay + timing.lead.duration).toBeLessThanOrEqual(2700);
+});
+
+/*
+ * "The Land Awakens" (Phase 8D.1): each destination name under the horizon is a link to its
+ * chapter, usable while the opening plays; focusing one lights its place and its strand and
+ * lets the others recede, and everything settles back when focus leaves.
+ */
+test('the destination names lead to their chapters and bring their view forward', async ({
+  page,
+}) => {
+  await openStory(page);
+  await expect(page.locator('section.hero')).toHaveAttribute('data-opening', 'play');
+  // The horizon's three documentary photographs load (8D.1), decorative here.
+  const photos = page.locator('.opening-land img');
+  await expect(photos).toHaveCount(3);
+  await expect
+    .poll(() =>
+      photos.evaluateAll((images) =>
+        images.every(
+          (image) =>
+            (image as HTMLImageElement).naturalWidth > 0 && (image as HTMLImageElement).alt === '',
+        ),
+      ),
+    )
+    .toBe(true);
+  const look = () =>
+    page.evaluate(() => {
+      const style = (selector: string, pseudo?: string) =>
+        getComputedStyle(document.querySelector(selector)!, pseudo);
+      return {
+        perakVeil: Number(style('.opening-land__place--perak', '::after').opacity),
+        perak: Number(style('.opening-land__place--perak').opacity),
+        penang: Number(style('.opening-land__place--penang').opacity),
+        strand: style('.first-thread__strands path:nth-child(2)').strokeWidth,
+      };
+    });
+  const perak = page.getByRole('link', { name: 'Perak', exact: true }).first();
+  await expect(perak).toHaveAttribute('href', '#perak');
+  await perak.focus();
+  // Its veil lifts and its strand thickens; the other views recede.
+  await expect.poll(async () => (await look()).perakVeil).toBeLessThan(0.5);
+  await expect.poll(async () => (await look()).perak).toBe(1);
+  await expect.poll(async () => (await look()).penang).toBeLessThan(1);
+  await expect.poll(async () => (await look()).strand).toBe('2px');
+
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#perak$/);
+  await expect(page.locator('#perak')).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-chapter', 'perak');
+  await expect.poll(async () => (await look()).perakVeil).toBe(1);
 });

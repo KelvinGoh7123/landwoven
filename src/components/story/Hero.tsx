@@ -3,6 +3,8 @@ import { hero } from '../../content/story.ts';
 import { volume01 } from '../../content/volume01.ts';
 import { focusTarget, hrefFor, TOP_ID } from '../../lib/hashNavigation.ts';
 import { FirstThread } from './FirstThread.tsx';
+import { OpeningLand } from './OpeningLand.tsx';
+import { OPENING_LAND } from './openingLand.ts';
 import {
   OPENING_FINAL_ANIMATION,
   OPENING_FINAL_CLASS,
@@ -15,6 +17,10 @@ const firstChapter = volume01.chapters[0];
 /**
  * The opening, "The First Thread" (Phase 6): the wordmark, tagline and volume, then the
  * three destinations whose strands twist into one gold thread, and the call to explore.
+ * "The Land Awakens" (Phase 8D.1): three documentary photographs stand as feathered views
+ * over their names (OpeningLand.tsx), credited beneath the call to explore and in full on
+ * their chapter plates; each name is a link to its chapter, and pointing at or focusing
+ * one brings its view forward and thickens its strand (layout.css).
  * The opening fills the first screen; the introduction follows beneath it. The 3D Stage
  * sits behind; the artwork is ordinary SVG, so the opening is complete without WebGL.
  *
@@ -70,15 +76,21 @@ export function Hero() {
           </p>
 
           <div className="hero__weave">
-            {/* The destinations, one above each strand of the artwork. */}
+            <OpeningLand />
+            {/* The destinations, one under each place and above its strand: chapter links. */}
             <p className="eyebrow hero__route">
               {volume01.chapters.map((chapter, index) => (
                 <Fragment key={chapter.id}>
                   {index > 0 && <span className="sr-only">, </span>}
                   {/* Its order sets its moment in the opening sequence (layout.css). */}
-                  <span className="hero__place" style={{ '--place': index } as CSSProperties}>
+                  <a
+                    className={`hero__place hero__place--${chapter.id}`}
+                    href={hrefFor(chapter.id)}
+                    onClick={() => focusTarget(chapter.id)}
+                    style={{ '--place': index } as CSSProperties}
+                  >
                     {chapter.place}
-                  </span>
+                  </a>
                 </Fragment>
               ))}
             </p>
@@ -94,6 +106,19 @@ export function Hero() {
               {hero.cta}
             </a>
           )}
+
+          {/* The horizon's photographs: photographer and licence, as on their plates. */}
+          <p className="hero__credit">
+            Photographs:{' '}
+            {OPENING_LAND.map(({ id, photo }, index) => (
+              <Fragment key={id}>
+                {index > 0 && ' · '}
+                <span className="hero__credit-item">
+                  {photo.credit} ({photo.licence.name}, Plate {photo.plate})
+                </span>
+              </Fragment>
+            ))}
+          </p>
         </div>
       </div>
 
