@@ -474,7 +474,7 @@ On portrait screens, each chapter opens as a composed establishing shot instead 
   - The camera is still a continuous function of the scroll position. Nothing is pinned, timed or added to the page, and native scrolling is unchanged.
   - Phone flights are therefore shorter. At 390×844, Hero → Penang / Penang → Perak / Perak → Kuala Lumpur go from 2,082 / 3,277 / 3,324px to 1,046 / 1,744 / 2,075px.
 - **Responsive opening and scene window:** from 20rem to under 64rem in portrait (`(20rem <= width < 64rem) and (max-aspect-ratio: 1 / 1)`), the chapter opening becomes a full-screen grid.
-  - The grid is the chapter title, a clear scene window (`clamp(10rem, 34svh, 22rem)`, then the remaining space), the introduction and the provisional note.
+  - The grid is the chapter title, a clear scene window (`clamp(10rem, 34svh, 22rem)`, then the remaining space), the introduction and the provisional note. _Since Phase 8C.5C the window is `clamp(10rem, 40svh, 26rem)` (§13.3); the window measurements below are the historical 34svh ones._
   - Its height is the small viewport, less the header, the bottom chapter bar and the safe area.
   - Directional text washes in `--scrim-color` protect the title above the window and the introduction below it.
   - The window between the title and the introduction is 193px at 320×568, 218px at 360×640, 287px at 390×844, 331–409px at 430×932 and 470–502px at 768×1024.
@@ -669,7 +669,7 @@ Direction A2, "Natural Light & Air", from the Phase 8C.0 exploration, applied to
 | Materials | Cream, white and pale sea-blue lime wash; terracotta; timber; road   | Grey limestone, forest canopy, meadow, green ranges                        | Unchanged forms; towers separate from the glow as silhouettes             |
 | Sky       | Indigo above, sun glow low towards the street end                    | Chapter green above, faint sun glow                                        | Night above, narrow urban glow behind the skyline; deepens with nightfall |
 
-- **Readability over changing light:** brighter horizons must never reduce text below WCAG AA. Verify by measuring rendered contrast against the actual pixels (not only axe), at desktop, compact desktop and phone widths. Desktop: the column wash stays strong under the longest chapter title (to 44rem). Below 64rem: the chapter openings and beats sit on full-width bands of the 85% wash, feathered above and below only, instead of rectangles. Do not remove protection for aesthetic reasons.
+- **Readability over changing light:** brighter horizons must never reduce text below WCAG AA. Verify by measuring rendered contrast against the actual pixels (not only axe), at desktop, compact desktop and phone widths. Desktop: the column wash stays strong under the longest chapter title (to 44rem). Below 64rem: the chapter openings and beats sit on full-width bands of the 85% wash, feathered above and below only, instead of rectangles. _Since Phase 8C.5C these bands are cinematic veils with long eased feathers and a per-chapter strength (§13.2)._ Do not remove protection for aesthetic reasons.
 - **Reduced motion and low quality:** unchanged behaviour; every tier and the reduced-motion poses render the same sky, light and fog (the rim stays standard and high only). Kuala Lumpur's sky follows the existing scroll-driven, reversible nightfall, with no loop.
 - **Cost:** no new rendering passes, meshes, textures, lights, shadow maps, post-processing or dependencies, and no continuous idle animation: nothing draws while the page is still.
 - **Accepted limitations:** the thirteen items in `PROJECT_STATUS.md` (Phase 8 log, Phase 8C.1), including the cylindrical Perak towers (since replaced by massifs, §9.11), the simple Kuala Lumpur architecture, the desktop wash division and the mobile bands.
@@ -1112,7 +1112,7 @@ The story layer's composition over the Stage. CSS only (`src/styles/layout.css`)
 - **Feathered text backgrounds (desktop):**
   - _Chapter openings_ (numeral, title, lede, provisional note) have no box. They sit on one soft column wash in the chapter colour (`.stage::after`, a horizontal gradient at 84% → 74% → 30% → 0 across the text column; _since Phase 8C.1 the strong part reaches 44rem and fades by 57rem, §9.10_), which follows the centred column on wide screens. It is not used on the opening palette. _Since Phase 8C.3E it steps aside while Kuala Lumpur is current, where the opening carries its own wash (§9.16)._
   - _Beats, discoveries and plate texts_ sit on a **veil**: a pseudo-element at `z-index: -1` at the earlier 85%/88% strength, feathered 4rem past each edge with an intersected mask, so it has no rectangular edge and never dims a neighbour or a photograph.
-  - The hero, epilogue and colophon scrims (§10.6) are unchanged. Below 64rem the composition is unchanged (§9.1), apart from the numerals and the epilogue close. _Since Phase 8C.1:_ below 64rem the chapter-opening and beat scrims are full-width feathered bands (§9.10).
+  - The hero, epilogue and colophon scrims (§10.6) are unchanged. Below 64rem the composition is unchanged (§9.1), apart from the numerals and the epilogue close. _Since Phase 8C.1:_ below 64rem the chapter-opening and beat scrims are full-width feathered bands (§9.10). _Since Phase 8C.5C:_ cinematic veils with eased feathers, scene windows and a short-landscape column (§13).
   - Settled contrast in headless Chromium: at least 6.86:1 everywhere (the same minimum as before, at the Penang beats; AA needs 4.5:1).
 - **Chapter-opening copy:** the lede is capped at 34rem on desktop, so the scene owns the right.
 - **Outlined chapter numerals:** the ghost numerals are stroked (`-webkit-text-stroke: max(1px, 0.012em)` in `--chapter-fg`, opacity 0.72), the same in every chapter and at every width. Only the stroke changes, so metrics do not move while fonts load; without stroke support the numeral stays solid. They remain `aria-hidden`.
@@ -1279,7 +1279,153 @@ This supersedes, where they differ:
 
 **Known limitations** (`PROJECT_STATUS.md`, 8C.5B):
 
-1. **Focus outline:** at enlarged text, an opening portal reached by Tab can sit about 1 px under the bar's hairline, hiding the bottom edge of its outline. `scroll-padding-bottom` omits the hairline. The portal stays largely visible, but this is not comprehensive focus-visibility compliance.
-2. **Chapter landing:** a chapter lands 8.2 px short at 1440 × 900 with 200% text.
+1. **Focus outline:** at enlarged text, an opening portal reached by Tab can sit about 1 px under the bar's hairline, hiding the bottom edge of its outline. `scroll-padding-bottom` omits the hairline. The portal stays largely visible, but this is not comprehensive focus-visibility compliance. _Resolved in Phase 8C.5C in the tested configurations (§13.6)._
+2. **Chapter landing:** a chapter lands 8.2 px short at 1440 × 900 with 200% text. _Resolved in Phase 8C.5C in the tested configurations (§13.6)._
 3. **Short landscape screens:** the open panel fills the reading band.
 4. **Not yet verified:** physical devices, Safari/WebKit, Firefox and browser-native text preferences.
+
+## 13. Mobile Cinematic Composition — The World Between the Words (approved, Phase 8C.5C)
+
+Concept: below 64rem, the story alternates between **reading and seeing**: narration → a scene window (the world and the gold thread, clear) → a documentary photograph or the next narration.
+
+Sources:
+
+- code: `src/styles/layout.css` (the "Phase 8C.5C" rules), commit `fddbedc`;
+- evidence: `LANDWOVEN-Review/Premium-Mobile-Composition/implementation-8c5c/` (`CREATIVE_DECISIONS.md`, `COMPOSITION_MEASUREMENTS.md`).
+
+This supersedes, where they differ (the earlier passages are kept as the historical record):
+
+- the Phase 8C.1 full-width mobile bands with a 1.5rem feather (§9.10, §11);
+- the 34svh portrait opening window (§9.1).
+
+### 13.1 Principles
+
+- **The environment is a narrative participant**, not simply a background.
+- **Cinematic composition must preserve reading comfort:** full-strength backing under every line and AA contrast.
+- **Every environmental pause should reveal something worth looking at**, rather than merely adding empty scrolling space.
+- **The reader's preferences are respected:** user-controlled text size (rem-based breakpoints; text is never shrunk) and reduced motion.
+- **Desktop and mobile composition may differ** while keeping one identity. Desktop at standard text is unchanged by this section.
+
+### 13.2 Cinematic text veil
+
+**Where:** below 64rem, on the chapter title, the introduction (lede) and each beat.
+
+**Technique:**
+
+- One full-bleed `border-image` per block, as before. Its outset is ink overflow, so it never widens the page and paints beneath all text.
+- No blur, mask or additional rendering layer in portrait.
+
+**Colour:** `--band: color-mix(in oklab, var(--chapter-bg) var(--veil-strength, 85%), transparent)`.
+
+| Palette              | `--veil-strength` | Paper contrast over a pure white scene (floor) |
+| -------------------- | ----------------- | ---------------------------------------------- |
+| Penang               | 80%               | 5.15:1                                         |
+| Perak                | 70%               | 5.03:1                                         |
+| Kuala Lumpur         | 65%               | 4.92:1                                         |
+| Opening and epilogue | 85% (unchanged)   | —                                              |
+
+**Feather:**
+
+- Size: `--feather: clamp(2.5rem, 8svh, 5rem)`, above and below.
+- Profile: eased stops 0 → 12% → 45% → 85% → 100% at 0.3, 0.6, 0.85 and 1 × the feather.
+- The **full strength lies under every line**; only the outset fades.
+
+**Contrast:**
+
+- Each strength is the lightest that keeps paper text at AA (4.5:1) over the worst case, a white scene.
+- Sampled over the live scene (8C.5C), the lowest was 5.92:1. That is sampling, not a compliance guarantee: re-measure rendered contrast against the actual pixels after any lighting or veil change.
+- **Do not lighten Penang** below 80%: 70% gives 3.88:1 over the brightest sky.
+
+### 13.3 Environmental windows and arrival
+
+**Scene windows:**
+
+- **Spacing:** below 64rem, `--scene-window: clamp(min(7rem, 24svh), 36svh, 20rem)`, a 36svh target. The minimum is at most a quarter of the screen, so short screens and enlarged text do not grow excessively.
+- **Placement:** applied as `margin-block-start` before each beat after the first, and before each cinematic photograph that is not first.
+- **Photographs:** a photograph and the beat it introduces stay together (`.cine-plate + .beat` takes no window).
+- **Perak exception:** while the camera travels, Perak's landscape reveal already is a window, so the photograph after it takes none (`[data-camera-travel] .chapter-passage--reveal + .cine-plate`).
+- **No-WebGL fallback:** no windows (`:root:not(:has(.stage[data-state='fallback']))`), because there would be nothing to see.
+- **Not added:** no spacer element, pinning, snapping or delayed text; native scrolling is unchanged.
+
+**The camera:**
+
+- Stations are measured from the story elements, so the windows slow the existing moves through the beats.
+- No camera pose, station, mapping, `PASSAGE_SHARE`, interpolation, nightfall or clearance change.
+
+**Arrival:** the composed portrait opening's world window is `minmax(clamp(10rem, 40svh, 26rem), 1fr)` (34svh and 22rem before).
+
+**CSS values versus measurements:**
+
+- The values above are spacing, not visibility. The evidence measures **text-free intervals** and reports "clear windows" as intervals of at least 40% of the **available reading band** (between the pinned header and the bottom control), not of the full viewport.
+- At 390 × 844 these numbered Penang 2 → 5, Perak 1 → 3, Kuala Lumpur 2 → 5.
+- A window's size does not establish what it shows: its content is a creative judgement.
+
+### 13.4 Short-landscape composition
+
+**When:** `(48rem <= width < 64rem) and (height < 34rem)`, a phone on its side at ordinary text sizes.
+
+**Layout:**
+
+- The opening's lede and provisional note, and the beats, form a left reading column: `max-inline-size: min(var(--measure), 30rem)`.
+- The title keeps its width (`inline-size: fit-content`), because a narrower column wrapped it beyond the end of the screen.
+- The camera already frames each subject to the right on wide screens (`FRAMING.landscape`), so the scene shows beside the words.
+
+**Directional veil:**
+
+- One `::before` per block replaces the border image: `border-image-source: none`, the longhand, because the build's minifier drops the `border-image: none` shorthand.
+- It starts at `inset-inline-start: -100vw`; the off-screen part adds no scrollable overflow.
+- Full strength under the text, then a fade over `--side-reach` to the right: 12rem, or 8rem for the title.
+- It is masked above and below by the same feather.
+
+**Enlarged text:** below 48rem (for example 844 px at 200% text, which is 26rem), the single column and the full-width veil (§13.2) return.
+
+**Accepted trade-off:**
+
+- The column wraps text to more lines, and the windows add height: per chapter, +506 to +621 px at 844 × 390.
+- Perak's mean beat text coverage there rose from 58% to 63%.
+- The spacing and column are retained pending whole-journey assessment (8C.5D).
+
+### 13.5 Documentary content stays distinct
+
+The veil applies only to narration (title, lede, beats). The following keep their own treatments and must remain visually distinct from it and from each other:
+
+- the **interpretive 3D environments**;
+- **documentary photographs** (§7, plates and crops unchanged);
+- **photograph captions and attribution** (their existing backgrounds are retained, so credits never sit directly on the scene);
+- **interactive exhibits** (the discovery panels);
+- **scene labels** (backgrounds retained).
+
+Do not convert captions or scene labels into cinematic veils without a new approval.
+
+### 13.6 Accessibility and navigation coordination
+
+**Focus-ring scroll clearance:** interactive elements, `:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1']))`, take `scroll-margin-block: calc(var(--focus-offset) + var(--focus-width))`.
+
+- A control brought into view shows its whole 5 px ring.
+- Sections that receive programmatic focus (`tabindex="-1"`) are excluded, so chapter landings are unchanged.
+
+**Bar hairline:** below 64rem, `scroll-padding-bottom: calc(var(--rail-bar-h) + var(--line-hairline) + var(--safe-bottom))`, matching `scroll-padding-top`, which already adds the header's hairline.
+
+**Stable compact navigation height:** the compact control's display numeral takes `margin-block: -0.5em`. The bar is therefore the same height in the Opening, chapter and Volume 01 states, and `--rail-bar-h` (with the opening's height above a chapter) no longer changes as the reader arrives.
+
+**Reading band:** the windows and veils work inside the reading band that adaptive navigation (§12) protects. They add no chrome and do not change §12's modes or measured offsets.
+
+**Tested at enlarged text** (Chromium, simulated through the default font size):
+
+- **844 × 390 at 200%:** obscured focus rings 7 → 0, including the three opening portal links.
+- **1440 × 900 at 200%:** chapter landing −8.6 px → 0 (8C.5B recorded −8.2 px).
+- **390 × 844 and 1440 × 900 at 200%:** no obscured rings.
+
+These results cover the tested configurations; this is not proof of universal focus-visibility compliance.
+
+### 13.7 Motion and performance boundaries
+
+- **Motion:** no new motion effects. The veils and windows are static layout, so reduced-motion behaviour is unchanged apart from the same composition.
+- **Camera:** no camera configuration changes. Camera changes require physical-device evidence and a separately authorised camera review.
+- **Scrolling:** native, with no snapping and no additional pinning.
+- **No-WebGL fallback:** the existing fallback, without environmental windows.
+- **Cost:**
+  - CSS only (+570 B gzip); no post-processing, extra canvases, filters or JavaScript.
+  - Demand rendering is preserved: no draws while stationary.
+  - A longer journey means more total draws over a full scroll.
+- **Not established:** physical-device or GPU performance, and short-landscape performance after the change, are unmeasured.
