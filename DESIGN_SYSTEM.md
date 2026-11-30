@@ -1473,3 +1473,9 @@ Sources: `src/styles/layout.css` (the "Phase 8C.5D.1" rule), commit `a697283`; e
 - The accepted, slightly reduced thread-knot visibility beside the Lim Jetty photograph at 768 px does not justify additional camera changes.
 
 The veil (§13.2), arrival (§13.3), short-landscape (§13.4), documentary (§13.5), navigation and accessibility (§13.6) and motion (§13.7) rules are unchanged.
+
+## 14. Creative closure (Phase 8D.2)
+
+- **Approved:** the LANDWOVEN design system in §0–§13 is creatively approved for Volume 01. Phase 8D.2 (Cinematic Experience Cohesion) concluded through Direction A, without production changes (`PROJECT_STATUS.md`, Phase 8 log).
+- **Identity:** future refinements preserve the established identity and approved decisions. That includes the distinct chapter atmospheres (Kuala Lumpur's night included), the gold thread, the documentary conventions and the approved desktop and mobile compositions.
+- **Phase 9:** technical corrections must not introduce unnecessary visual redesign. A creative change needs meaningful evidence of a specific weakness and separate approval. A camera change still needs physical-device evidence and a separately authorised investigation (§13.7).
