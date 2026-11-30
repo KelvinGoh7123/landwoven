@@ -340,6 +340,8 @@ Chapter photography transfer, recorded historically per chapter (cold cache, eac
 
 **Phase 6I.5 (approved):** the desktop vertical rail is retired. From 64rem the Header's chapter list is the only chapter navigation, and below 64rem the ChapterRail's bottom bar is, so exactly one chapter navigation is present at every width and text size (§11).
 
+**Phase 8C.5B (approved):** adaptive cinematic navigation (§12). Below 64rem wide **and** 34rem tall (compact), the header scrolls with the page and a single chapter control with a contents panel (`ChapterIndex`) replaces the bottom bar. _The Phase 6I.5 statement above that the bottom bar is the only navigation at every size below 64rem is historical for compact mode;_ exactly one chapter navigation is still shown in every mode.
+
 ### Focus indicator (approved)
 
 All focusable elements share one global `:focus-visible` style (`src/styles/globals.css`, tokens in `focus` in `tokens.ts`):
@@ -1096,7 +1098,7 @@ _Historical: superseded by Phase 8D.1B (§10.12). The photographic horizon below
   - Links pass no pointer events until half revealed (`pointer-events: none` in the `from` keyframe), so a transparent link cannot be activated; any revealing group that contains focus has its animation removed, so a focused link is shown whole at once, with the standard focus ring (§8).
   - Touch targets are at least 44px; on phones the footer has less padding and a tighter signature, with the chapters stacked.
   - The archive is a size container, so its layouts follow its own width in rem, and therefore the reader's text size; long titles and URLs wrap. No horizontal overflow at 320–1440px, at standard and 200% text.
-  - **Accepted limitation (mandatory in Phase 8C.5; to be resolved before publication):** at 844 × 390 with 200% text, the sticky header (129px) and the fixed chapter navigation (129px) leave a 132px band, and the stacked footer chapter links are 136px tall, so three cannot be fully unobscured (text legible, centres tappable, no overflow). This is a site-wide navigation and reading-space problem for Phase 8C.5 (`PROJECT_PLAN.md` §6.1, item 12), not to be fixed by reducing footer padding.
+  - **Accepted limitation (mandatory in Phase 8C.5; to be resolved before publication):** at 844 × 390 with 200% text, the sticky header (129px) and the fixed chapter navigation (129px) leave a 132px band, and the stacked footer chapter links are 136px tall, so three cannot be fully unobscured (text legible, centres tappable, no overflow). This is a site-wide navigation and reading-space problem for Phase 8C.5 (`PROJECT_PLAN.md` §6.1, item 12), not to be fixed by reducing footer padding. _Resolved in Phase 8C.5B (§12.7) in the tested configurations: a 341px band, all three links fully visible, focusable and operable, without footer padding changes._
 - **Cost:** against `21bc689`, JS +1,451 B and CSS +3,035 B gzip (149,099 B / 22,183 B); archive 5,475px at 1440 and 7,941px at 390 (slightly above the 4,800–5,300 and 7,000–7,600 targets); image transfer +28,818 B at 1440 and +72,604 B at 390 (DPR 2); no new dependencies or image assets.
 - **Accepted limitations:** recorded in `PROJECT_STATUS.md` (Phase 8 log, 8D.1D.2): Chromium-only, no physical devices, sampled-frame review, the unsupported-animation fallback reviewed in code only, the archive height, and the short-landscape enlarged-text navigation issue above.
 - **Creative closure:** the archive and footer, like the opening (§10.12) and the finale (§10.13), are creatively complete and are not to be redesigned unless a specific defect requires correction.
@@ -1105,7 +1107,7 @@ _Historical: superseded by Phase 8D.1B (§10.12). The photographic horizon below
 
 The story layer's composition over the Stage. CSS only (`src/styles/layout.css`); the scenes, shaders, camera path, Kuala Lumpur knot framing, 3D handover timing and the Living Thread join are unchanged.
 
-- **One chapter navigation:** from 64rem the Header's chapter list; below 64rem the bottom chapter bar. Both switch at the same rem breakpoint, so the choice follows the reader's text size (200% text at 1440px gets the bar). The desktop vertical rail is `display: none` from 64rem, out of the Tab order and the accessibility tree; its wash and the colophon recede animation were removed. The braid labels in the opening are decorative, not links.
+- **One chapter navigation:** from 64rem the Header's chapter list; below 64rem the bottom chapter bar. Both switch at the same rem breakpoint, so the choice follows the reader's text size (200% text at 1440px gets the bar). _Since Phase 8C.5B (§12): below 64rem wide and 34rem tall the compact chapter control replaces the bar, so 200% text at 1440 × 900 now gets compact navigation; the bar remains where the screen is 34rem tall or more._ The desktop vertical rail is `display: none` from 64rem, out of the Tab order and the accessibility tree; its wash and the colophon recede animation were removed. The braid labels in the opening are decorative, not links.
 - **Scene reserve:** `--scene-reserve` (12rem, formerly `--rail-reserve`) keeps the hero and chapters clear of the scene at the right. The epilogue and footer are shifted back by half of it, so they are centred in the window.
 - **Feathered text backgrounds (desktop):**
   - _Chapter openings_ (numeral, title, lede, provisional note) have no box. They sit on one soft column wash in the chapter colour (`.stage::after`, a horizontal gradient at 84% → 74% → 30% → 0 across the text column; _since Phase 8C.1 the strong part reaches 44rem and fades by 57rem, §9.10_), which follows the centred column on wide screens. It is not used on the opening palette. _Since Phase 8C.3E it steps aside while Kuala Lumpur is current, where the opening carries its own wash (§9.16)._
@@ -1117,3 +1119,167 @@ The story layer's composition over the Stage. CSS only (`src/styles/layout.css`)
 - **Epilogue composition:** no full-width hairline at its top (it read as a page break); 1.5× section space above the eyebrow after Kuala Lumpur.
 - **Closing thread:** the closing knot (1rem → 1.375rem) stays on its strands. A fine gold line leaves its lower point and fades as it descends (`--close-drop`, `clamp(4rem, 16svh, 9rem)`) to the tagline, set at `clamp(--step-4, 6vw, --step-6)` with "Return to the Beginning" below and generous space before the colophon. Ordinary flow: no pinning, timing or audio; the same under reduced motion and without WebGL.
 - **Known limitations:** the Kuala Lumpur kampung is still partly behind the text column at 1024–1280px (§9.4); the 768px portrait openings keep their 6F directional feathers, with a faint lighter band behind the Penang title; the stroke weight and the veil masks are verified only in Chromium (check on real Safari and Firefox).
+
+## 12. Adaptive cinematic navigation (approved, Phase 8C.5B)
+
+Concept: compact navigation exists to **protect reading space without reducing the reader's chosen text size**. The chrome adapts to the screen and to the reader's text size; the text is never shrunk to make room.
+
+Sources:
+
+- code: `src/lib/navigationMode.ts`, `src/app/useChromeMetrics.ts`, `src/components/layout/ChapterIndex.tsx`, `src/styles/layout.css`;
+- evidence: `LANDWOVEN-Review/Premium-Mobile-Composition/implementation-8c5b/NAVIGATION_DECISIONS.md`.
+
+This supersedes, where they differ:
+
+- the Phase 6I.5 "one chapter navigation" rule (§8, §11);
+- the fixed `4rem` chrome assumption.
+
+### 12.1 Modes
+
+| Mode                      | When                                   | Header                                                                 | Chapter navigation                                                              | Motion toggle |
+| ------------------------- | -------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------- |
+| **Desktop**               | from 64rem wide                        | sticky; wordmark, chapter list, Motion toggle                          | the header's chapter list; no bottom bar                                        | in the header |
+| **Portrait and ordinary** | below 64rem wide, 34rem tall or more   | sticky; wordmark, Motion toggle                                        | the three-chapter bottom bar (`nav "Chapters"`)                                 | in the header |
+| **Compact**               | `(width < 64rem) and (height < 34rem)` | in the page flow at the top; scrolls away; neither sticks nor animates | one slim chapter control at the bottom with a contents panel (`nav "Contents"`) | in the panel  |
+
+**How the breakpoint works**
+
+- The query lives in `layout.css`, which decides what is shown, and in `COMPACT_NAV_QUERY`, which scripts use only to keep focus and the panel consistent.
+- Its rem units follow the browser's text-size setting. Compact therefore covers phones on their side and enlarged text: at 200% text, 34rem is 1088 px tall, and 1440 px wide is 45rem.
+- The width condition keeps short desktop windows at standard text on desktop navigation.
+- Exactly one chapter navigation and one Motion control are shown in every mode.
+
+### 12.2 Reading space, content-sized chrome and measured offsets
+
+- **Reading band:** the screen height left between pinned chrome while reading inside a chapter, with the panel closed.
+- **Targets:**
+  - at least **300 px** at 844 × 390 with 200% text (measured 334.7 px);
+  - at 16 px text, portrait and desktop chrome are unchanged (64 px rows, 65 px with the hairline).
+- **Content sizing:** header and bottom-control minimums (`--header-min`, `--rail-min`, 64 px) come from 44 px targets plus padding, not `4rem`. Rows grow only when their content wraps.
+- **Measured, not assumed:**
+  - `useChromeMetrics` measures the rendered header row and the shown bottom row once before paint, then on `ResizeObserver` changes (no scroll or resize listener).
+  - It writes `--header-h` and `--rail-bar-h` on `<html>`.
+  - These drive `scroll-padding-top` and `scroll-padding-bottom`, the body's bottom padding, the hero height and the composed chapter openings and plates.
+  - `--sticky-header-h` is the space the header holds while reading: the header normally, 0 in compact mode.
+- **Hash landing:** a chapter lands just below the sticky header (portrait and desktop), or at the top of the screen in compact mode, with focus on the section.
+- **Camera:** poses, station order, `PASSAGE_SHARE` and the scroll mapping are unchanged. Only the measured inputs change with the scroll padding, and station order is verified on measured layouts.
+
+### 12.3 The compact chapter control and contents panel
+
+**The bar**
+
+- One native `<button aria-expanded aria-controls>` on the chapter palette (`--chapter-bg`, `--chapter-fg`), with a hairline top rule.
+- Visible text: knot, numeral (display italic), place (mono capitals), `·`, CHAPTERS, and a chevron.
+- Its accessible name repeats the visible words in order ("02 Perak, Chapters"; WCAG 2.5.3).
+
+**States**
+
+- **Chapter:** names the current chapter, with a filled knot.
+- **Neutral:**
+  - **Opening** over the hero;
+  - **Volume 01** after the chapters (epilogue, archive, footer).
+  - Both use a hollow knot and never name a chapter.
+
+**The panel** reads like the footer's contents page, on ink:
+
+- fine hairline rules;
+- gold display numerals, mono place names and bone italic titles;
+- rows: Opening; 01 Penang, 02 Perak, 03 Kuala Lumpur; Sources and image credits; Reduce motion.
+
+**Chapter colours and active state**
+
+- Each chapter row carries its colour as a short rule that lengthens on hover or focus:
+  - Penang `--pg-terracotta`;
+  - Perak jade mixed with bone;
+  - Kuala Lumpur `--kl-glass`;
+  - gold elsewhere. These are the same accents as the colophon and footer.
+- The current chapter has `aria-current="step"`, a filled knot and a 3 px leading bar: shape as well as colour, never colour alone.
+- Gold stays decorative.
+
+**Destinations** use the same hash, focus and history mechanism as the header, rail and footer links. Opening behaves as the header wordmark: smooth unless motion is reduced.
+
+### 12.4 Interaction and accessibility
+
+**Landmarks and names**
+
+- Desktop and portrait: `nav "Chapters"`.
+- Compact: `nav "Contents"`.
+- Only one is shown. Their names differ, so assistive technology never meets two landmarks with the same name.
+
+**Keyboard**
+
+- Enter or Space opens and closes.
+- Tab and Shift+Tab follow the natural order from the button into the panel.
+- Arrow keys, Home and End move between the five destinations, wrapping.
+- **Escape** closes and returns focus to the button.
+- Choosing a destination closes the panel and focuses the destination.
+- Tab past the end closes.
+- The panel is not modal and has no focus trap.
+
+**Dismissal**
+
+- A pointer press outside closes the panel without moving focus.
+- A closed panel is `hidden`: nothing inside it is focusable or pointer-active.
+
+**Panel scrolling**
+
+- The panel's maximum height is the screen above the bar. Beyond that it scrolls internally (`overscroll-behavior: contain`).
+- Every row, including Sources and image credits and Reduce motion, scrolls into the panel's view when focused.
+
+**Rotation and text size**
+
+- A mode change while open (rotation, resizing, a text-size change) closes the panel.
+- Focus on a control that is no longer shown moves to its counterpart:
+  - rail link ↔ chapter control;
+  - panel item → rail or header list;
+  - Motion toggle ↔ Motion toggle or the control.
+
+**Touch targets**
+
+- Every visible navigation target is at least **44 px** tall.
+- Panel destination rows are at least **48 px**.
+- Targets grow with text, never shrink.
+
+**Focus:** the global focus ring (§8). The scroll padding keeps focused content clear of the pinned chrome. See the known limitation in §12.7.
+
+### 12.5 Motion
+
+- **Opening the panel:**
+  - the panel rises 0.5rem as it fades in (`--dur-fast`, `--ease-out-silk`);
+  - a gold top rule draws from the centre (`--dur-base`);
+  - the chevron turns 45° → 225°.
+- Closing is immediate. Nothing animates continuously: no blur, no render loop.
+- **Motion preference:** reachable in every mode (the header, or the compact panel). It uses the shared `MotionToggle` and `useMotionPreference`, so a choice persists across modes and visits.
+- **Reduced motion** (OS setting or toggle): the panel opens and closes at once, and every other navigation behaviour is unchanged.
+
+### 12.6 Pointer safety for animated controls
+
+- A control that is transparent while it reveals must not take pointer input.
+- **Return to the Beginning:** `finale-appear`'s start state carries `pointer-events: none`, the footer's `archive-rise` pattern.
+  - Because `pointer-events` is a discrete property, the link becomes operable from half its reveal onward, and is pointer-safe again when scrolled back.
+  - Keyboard focus still reveals it at once with its outline.
+  - Activation stays immediate.
+  - Under reduced motion, and without scroll-driven animations, the link is static and whole.
+- The Eternal Thread finale is otherwise unchanged (§10.13).
+
+### 12.7 Footer and opening compatibility
+
+**Footer (§10.14)**
+
+- The footer is unchanged: no footer-only spacing.
+- At 844 × 390 with 200% text, the reading band at the footer is **341 px** (previously 132). All three 136 px footer chapter links can be fully seen, focused and operated.
+- Its final reveal settles completely.
+- Verified in six configurations: 320×568, standard and at 200%; 390×844 at 200%; 844×390, standard and at 200%; 1440×900 at 200%.
+
+**Opening (§10.12)**
+
+- The opening is unchanged and its navigation is shown from the first screen.
+- At enlarged text the opening scrolls, and all three portals and Begin the Journey can be reached by pointer and keyboard.
+- The landscape call to begin sits above the shown bottom control.
+
+**Known limitations** (`PROJECT_STATUS.md`, 8C.5B):
+
+1. **Focus outline:** at enlarged text, an opening portal reached by Tab can sit about 1 px under the bar's hairline, hiding the bottom edge of its outline. `scroll-padding-bottom` omits the hairline. The portal stays largely visible, but this is not comprehensive focus-visibility compliance.
+2. **Chapter landing:** a chapter lands 8.2 px short at 1440 × 900 with 200% text.
+3. **Short landscape screens:** the open panel fills the reading band.
+4. **Not yet verified:** physical devices, Safari/WebKit, Firefox and browser-native text preferences.
