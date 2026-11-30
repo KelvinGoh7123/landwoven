@@ -7210,6 +7210,24 @@
   }
 
   /*
+   * Late-chapter windows in portrait (Phase 8C.5D.1). Late in Penang and Kuala Lumpur the
+   * camera is leaving the chapter, so a portrait window there showed bare road, the
+   * handover's empty plane, or a third run of dark towers rather than a subject. These
+   * keep the ordinary gap instead: in Penang, the beats after the exhibit photographs
+   * (The clan jetties, A living heritage); in Kuala Lumpur, the skyline photograph, which
+   * then directly follows "A rising skyline". The stronger windows before it stay. Short
+   * landscape (the scene beside the column) and wide screens are unchanged.
+   */
+  @media (width < 64rem) and (orientation: portrait) {
+    :root:not(:has(.stage[data-state='fallback'])) {
+      #penang .chapter-section__beats > .plate--exhibit + .beat,
+      #kuala-lumpur .chapter-section__beats > .cine-plate {
+        margin-block-start: 0;
+      }
+    }
+  }
+
+  /*
    * Short landscape screens (Phase 8C.5C): a phone on its side, at ordinary text sizes
    * (from 48rem wide, so 768px and wider at 16px text). The camera frames each chapter's
    * subject to the right on wide screens (cameraPath.ts FRAMING.landscape), so the chapter
