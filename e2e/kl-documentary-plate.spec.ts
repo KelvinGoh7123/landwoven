@@ -42,6 +42,22 @@ const openness = (page: Page) =>
     };
   });
 
+/** The files of this photograph that the opening's portal images show (8D.1). */
+async function portalFiles(page: Page) {
+  const files = () =>
+    page
+      .locator('.portal img')
+      .evaluateAll(
+        (imgs, file) =>
+          imgs
+            .map((img) => (img as HTMLImageElement).currentSrc)
+            .filter((src) => src.includes(file)),
+        FILE,
+      );
+  await expect.poll(async () => (await files()).length).toBeGreaterThan(0);
+  return files();
+}
+
 async function loaded(page: Page) {
   const image = page.locator(`#${ID} img`);
   await expect
@@ -68,14 +84,29 @@ test('it follows "A rising skyline", loads only as it nears, one AVIF file, with
   expect(await figure.evaluate((el) => el.nextElementSibling?.querySelector('h3')?.id)).toBe(
     'kl-two-worlds-heading',
   );
-  expect(requested.filter((url) => url.includes(FILE))).toHaveLength(0);
+  // The opening's portal (8D.1) shows this photograph at its own, smaller width from the
+  // start: the only requests of it so far are exactly the files the portal shows, and the
+  // plate has no image yet.
+  const opening = await portalFiles(page);
+  expect(opening).toHaveLength(1);
+  expect([...new Set(requested.filter((url) => url.includes(FILE)))]).toEqual(opening);
+  await expect(figure.locator('img')).toHaveCount(0);
+  // Still two screens away (outside the three-quarter-screen load-ahead): nothing more.
+  await frameAt(page, 2);
+  await expect(figure.locator('img')).toHaveCount(0);
+  expect([...new Set(requested.filter((url) => url.includes(FILE)))]).toEqual(opening);
   const reserved = (await figure.boundingBox())!.height;
   await frameAt(page, 0.5);
   const src = await loaded(page);
   // At 1440 CSS px and DPR 2 the framed window (about 950 CSS px) takes the 2000w AVIF,
   // and only that one file of the photograph is requested.
   expect(src).toMatch(/kuala-lumpur-skyline-2023-2000-[\w-]+\.avif$/);
-  expect([...new Set(requested.filter((url) => url.includes(FILE)))]).toHaveLength(1);
+  // Only that one file of the photograph is requested for the plate, and it is not the
+  // opening's (so the plate's own request is seen, not hidden by the cache).
+  expect([
+    ...new Set(requested.filter((url) => url.includes(FILE) && !opening.includes(url))),
+  ]).toEqual([src]);
+  expect(opening).not.toContain(src);
   expect(Math.abs((await figure.boundingBox())!.height - reserved)).toBeLessThan(1);
   // A framed window, not the full width: about two thirds of the screen, at 2:1.
   const frame = (await figure.locator('.cine-plate__frame').boundingBox())!;

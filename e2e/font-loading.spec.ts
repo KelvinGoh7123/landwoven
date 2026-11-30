@@ -151,13 +151,22 @@ test.describe('768px: chapter alignment through the font swap', () => {
     const release = await holdFonts(page);
     await openStory(page);
     const chapters = page.getByRole('navigation', { name: /^(Primary|Chapters)$/ });
+    // Each step arrives (its smooth scroll ends at its chapter) before the next begins, so
+    // Back restores the Perak position rather than one interrupted mid-scroll.
     await chapters.getByRole('link', { name: /Perak/ }).click();
     await expect(page).toHaveURL(/#perak$/);
+    await expect.poll(() => offsetFromAnchor(page, 'perak')).toBe(0);
+    await settledScrollY(page);
     await chapters.getByRole('link', { name: /Kuala Lumpur/ }).click();
     await expect(page).toHaveURL(/#kuala-lumpur$/);
+    await expect.poll(() => offsetFromAnchor(page, 'kuala-lumpur')).toBe(0);
+    await settledScrollY(page);
     await page.goBack();
     await expect(page).toHaveURL(/#perak$/);
     const restored = await settledScrollY(page);
+    expect(await offsetFromAnchor(page, 'perak')).toBe(0);
+    // All of this happened in the fallback fonts: the web fonts are still held back.
+    expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
     release();
     await fontsSettled(page);
     // Neither the earlier Kuala Lumpur link nor the traversal is realigned: the position

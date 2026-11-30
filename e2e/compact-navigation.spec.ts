@@ -192,6 +192,8 @@ test.describe('844×390 compact navigation', () => {
   test('the panel stays on screen above the bar, every row at least 48px', async ({ page }) => {
     await openStory(page, '#perak');
     await trigger(page).click();
+    // Where the panel rests: it rises 8px into place as it fades in (index-rise).
+    await settleAnimations(page);
     const m = await page.evaluate(() => {
       const panel = document.querySelector('.chapter-index__panel')!.getBoundingClientRect();
       const bar = document.querySelector('.chapter-index__bar')!.getBoundingClientRect();

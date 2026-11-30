@@ -35,6 +35,10 @@ export default defineConfig(({ mode }) => {
       include: ['src/**/*.test.{ts,tsx}'],
       css: false,
       restoreMocks: true,
+      // A fixed, conservative concurrency (Phase 9B.2): the default (CPU threads - 1, 31
+      // here) forks about 250 MB of jsdom per worker and exhausted memory. `--maxWorkers`
+      // on the command line still overrides it.
+      maxWorkers: 3,
     },
   };
 });
