@@ -20,11 +20,13 @@ function currentLinks() {
 }
 
 describe('landmarks and structure', () => {
-  it('has banner, two labelled navigations, main and contentinfo landmarks', () => {
+  it('has banner, labelled navigations, main and contentinfo landmarks', () => {
     render(<App />);
     expect(screen.getByRole('banner')).toBeInTheDocument();
     expect(nav('Primary')).toBeInTheDocument();
     expect(nav('Chapters')).toBeInTheDocument();
+    // The compact chapter index (Phase 8C.5B); layout.css shows only one of the three.
+    expect(screen.getByRole('navigation', { name: 'Contents' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
@@ -210,5 +212,46 @@ describe('footer', () => {
     await user.click(within(footer).getByRole('link', { name: 'Sources and image credits' }));
     expect(window.location.hash).toBe('#colophon');
     expect(screen.getByRole('region', { name: 'Sources and Image Credits' })).toHaveFocus();
+  });
+});
+
+describe('compact chapter index (Phase 8C.5B)', () => {
+  const contents = () => screen.getByRole('navigation', { name: 'Contents' });
+  const trigger = () => within(contents()).getByRole('button', { name: /, Chapters$/ });
+
+  it('names the current chapter from the URL hash, and the opening otherwise', () => {
+    window.history.replaceState(null, '', '#perak');
+    const { unmount } = render(<App />);
+    expect(trigger()).toHaveAccessibleName('02 Perak, Chapters');
+    unmount();
+    window.history.replaceState(null, '', '#');
+    render(<App />);
+    expect(trigger()).toHaveAccessibleName('Opening, Chapters');
+  });
+
+  it('navigates with the hash, focus and history of the other chapter links, then closes', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const start = window.history.length;
+    await user.click(trigger());
+    await user.click(within(contents()).getByRole('link', { name: /Chapter 03 Kuala Lumpur/ }));
+    expect(window.location.hash).toBe('#kuala-lumpur');
+    expect(document.getElementById('kuala-lumpur')).toHaveFocus();
+    expect(window.history.length).toBe(start + 1);
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(trigger()).toHaveAccessibleName('03 Kuala Lumpur, Chapters'));
+  });
+
+  it('shares one Motion preference with the header toggle', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const header = within(screen.getByRole('banner')).getByRole('switch', {
+      name: 'Reduce motion',
+    });
+    await user.click(trigger());
+    const inPanel = within(contents()).getByRole('switch', { name: 'Reduce motion' });
+    await user.click(inPanel);
+    expect(inPanel).toHaveAttribute('aria-checked', 'true');
+    expect(header).toHaveAttribute('aria-checked', 'true');
   });
 });

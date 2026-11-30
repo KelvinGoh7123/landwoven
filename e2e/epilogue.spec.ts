@@ -572,6 +572,49 @@ test.describe('1440px: the eternal thread (Phase 8B.1; The Eternal Thread, 8D.1C
     }
     expect(await opacity('.epilogue__return')).toBe(1);
   });
+
+  test('the way back cannot be pressed while it is invisible (Phase 8C.5B)', async ({ page }) => {
+    test.skip(
+      !(await page.evaluate(() => CSS.supports('animation-timeline: view()'))),
+      'needs scroll-driven animations; elsewhere the way back is always shown',
+    );
+    await openStory(page, '#epilogue');
+    const back = page.getByRole('link', { name: 'Return to the Beginning' });
+    /** A real pointer press at the way back's centre: what it hits, then the URL after. */
+    const press = async () => {
+      const box = (await back.boundingBox())!;
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const state = await page.evaluate(({ x, y }) => {
+        const way = document.querySelector('.epilogue__return')!;
+        return {
+          opacity: Number(getComputedStyle(way).opacity),
+          pointerEvents: getComputedStyle(way).pointerEvents,
+          hit: way.contains(document.elementFromPoint(x, y)),
+        };
+      }, point);
+      await page.mouse.click(point.x, point.y);
+      return { ...state, hash: await page.evaluate(() => location.hash) };
+    };
+    // Hidden, before the braid is woven: a press passes through it.
+    await braidAt(page, 0.95);
+    expect(await press()).toEqual({
+      opacity: 0,
+      pointerEvents: 'none',
+      hit: false,
+      hash: '#epilogue',
+    });
+    // Whole: it works.
+    await braidAt(page, 0.2);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const shown = await press();
+    expect(shown).toMatchObject({ opacity: 1, pointerEvents: 'auto', hit: true, hash: '#hero' });
+    // Back down to the hidden state: pointer safety is restored.
+    await openStory(page, '#epilogue');
+    await braidAt(page, 0.2);
+    await braidAt(page, 0.95);
+    expect(await press()).toMatchObject({ opacity: 0, pointerEvents: 'none', hit: false });
+    expect(await page.evaluate(() => location.hash)).toBe('#epilogue');
+  });
 });
 
 test.describe('reduced motion', () => {

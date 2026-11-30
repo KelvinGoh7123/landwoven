@@ -49,7 +49,11 @@ test('chapter links update the hash, focus and active chapter, and follow back/f
     'aria-current',
     'step',
   );
-  await expect(page.locator('[aria-current="step"]')).toHaveCount(2); // header + rail, one chapter
+  // Header, rail and the compact chapter index (Phase 8C.5B; its panel is closed and only
+  // one of the three navigations is ever shown): each marks the same, single chapter.
+  const marked = page.locator('[aria-current="step"]');
+  await expect(marked).toHaveCount(3);
+  for (const link of await marked.all()) await expect(link).toContainText('Kuala Lumpur');
   // aria-current updates on hashchange, before the smooth scroll ends. Wait until the
   // chapter has settled at its anchor so Back can't interrupt the scroll mid-way.
   await expect

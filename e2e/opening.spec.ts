@@ -134,7 +134,8 @@ for (const viewport of [
 
 /*
  * A phone on its side (Phase 8D.1B): the words and the call to begin sit beside the
- * gateway, so the call is on the first screen, above the bottom chapter bar.
+ * gateway, so the call is on the first screen, above the bottom chapter control (the
+ * compact chapter index there since Phase 8C.5B).
  */
 test('landscape 844×390: the call to begin is on the first screen', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
@@ -142,8 +143,10 @@ test('landscape 844×390: the call to begin is on the first screen', async ({ pa
   const inside = await page.evaluate(() => {
     const cta = document.querySelector('.hero__begin')!.getBoundingClientRect();
     const header = document.querySelector('header')!.getBoundingClientRect();
-    const rail = document.querySelector('.chapter-rail')!.getBoundingClientRect();
-    return cta.top >= header.bottom && cta.bottom <= rail.top;
+    const bar = [...document.querySelectorAll('.chapter-rail, .chapter-index')]
+      .find((el) => getComputedStyle(el).display !== 'none')!
+      .getBoundingClientRect();
+    return cta.top >= header.bottom && cta.bottom <= bar.top;
   });
   expect(inside).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);

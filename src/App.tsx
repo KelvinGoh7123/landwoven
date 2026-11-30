@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { MotionPreferenceProvider } from './app/MotionPreference.tsx';
+import { useChromeMetrics } from './app/useChromeMetrics.ts';
 import { useReveals } from './app/useReveals.ts';
 import {
   useActiveChapter,
   useInitialHashScroll,
   useOpeningActive,
 } from './app/useActiveChapter.ts';
+import { ChapterIndex } from './components/layout/ChapterIndex.tsx';
 import { ChapterRail } from './components/layout/ChapterRail.tsx';
 import { Footer } from './components/layout/Footer.tsx';
 import { Header } from './components/layout/Header.tsx';
@@ -27,8 +29,9 @@ const OPENING_PALETTE = 'opening';
 const EPILOGUE_PALETTE = 'epilogue';
 
 /**
- * Page shell: skip link, header, chapter rail, the fixed Stage placeholder, the story
- * (hero, three chapters, epilogue) and the footer.
+ * Page shell: skip link, header, chapter rail (or, on short screens and with enlarged
+ * text, the compact chapter index), the fixed Stage placeholder, the story (hero, three
+ * chapters, epilogue) and the footer.
  */
 export function App() {
   return (
@@ -41,6 +44,8 @@ export function App() {
 function Shell() {
   const activeChapter = useActiveChapter(chapterIds);
   const openingActive = useOpeningActive(TOP_ID, sectionIds);
+  // Navigation heights before the initial hash scroll, which lands below the header.
+  useChromeMetrics();
   // Before the initial hash scroll (layout effect), so a linked chapter can reveal on arrival.
   useReveals();
   useInitialHashScroll();
@@ -78,6 +83,7 @@ function Shell() {
       <SkipLink />
       <Header activeChapter={activeChapter} />
       <ChapterRail activeChapter={activeChapter} />
+      <ChapterIndex activeChapter={activeChapter} openingActive={openingActive} />
       <Stage />
 
       <main id={MAIN_ID} tabIndex={-1} className="site-main">

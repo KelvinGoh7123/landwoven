@@ -6,9 +6,22 @@
  */
 
 :root {
-  /* Component sizes (not design tokens: they are derived from the type and space scales). */
-  --header-h: 4rem;
-  --rail-bar-h: 4rem;
+  /*
+   * Component sizes (not design tokens: they are derived from the type and space scales).
+   *
+   * Navigation (Phase 8C.5B): the header row and the bottom bar are sized by their content,
+   * at least --header-min / --rail-min (64px, as at ordinary text sizes), growing only as
+   * their 44px targets and text wrap. --header-h and --rail-bar-h are their rendered
+   * heights, measured by useChromeMetrics (written on <html>); the values here are the
+   * estimates used before it runs. --sticky-header-h is the part of the screen the header
+   * holds while reading: the header itself, or nothing in compact navigation, where the
+   * header scrolls away with the page.
+   */
+  --header-min: 64px;
+  --rail-min: 64px;
+  --header-h: var(--header-min);
+  --rail-bar-h: var(--rail-min);
+  --sticky-header-h: var(--header-h);
   --scene-reserve: 12rem;
   --target-min: 44px; /* WCAG 2.5.8 minimum is 24px; the design system asks for 44px. */
   --hairline-color: color-mix(in oklab, currentColor 30%, transparent);
@@ -16,6 +29,19 @@
 
   /* Anchor targets land below the sticky header (and above the mobile bar). */
   scroll-padding-top: calc(var(--header-h) + var(--line-hairline)); /* + header border */
+}
+
+/*
+ * Compact navigation (Phase 8C.5B, navigationMode.ts COMPACT_NAV_QUERY): below 64rem wide
+ * and 34rem tall, a short screen or enlarged text (rem in a media query follows the
+ * browser's text-size setting). The header stays at the top of the page, in its flow, and
+ * scrolls away; nothing is pinned at the top, so anchors land at the top edge.
+ */
+@media (width < 64rem) and (height < 34rem) {
+  :root {
+    --sticky-header-h: 0px;
+    scroll-padding-top: 0;
+  }
 }
 
 /*
@@ -70,7 +96,7 @@
  */
 @media (width < 20rem) {
   :root {
-    --header-h: max(4rem, 2 * var(--target-min));
+    --header-h: calc(2 * var(--target-min));
   }
 }
 
@@ -136,8 +162,8 @@
   /*
    * Enlarged text (WCAG 1.4.4): when the wordmark and the Motion toggle no longer fit on
    * one line, the toggle wraps onto a second line instead of pushing past the right edge.
-   * No row gap: both rows (44px targets) still fit within --header-h at 200% text, so the
-   * sticky header keeps the height that scroll-padding-top assumes.
+   * No row gap: the header is as tall as its rows (two 44px targets), and its measured
+   * height is what scroll-padding-top uses (useChromeMetrics).
    */
   .site-header__inner {
     display: flex;
@@ -147,7 +173,7 @@
     justify-content: space-between;
     gap: 0 var(--space-4);
     max-inline-size: var(--container-max);
-    min-block-size: var(--header-h);
+    min-block-size: var(--header-min);
     margin-inline: auto;
     padding-inline: var(--gutter);
   }
@@ -189,6 +215,22 @@
   @media (width < 64rem) {
     .site-header__inner > .motion-toggle {
       margin-inline-start: auto;
+    }
+  }
+
+  /*
+   * Compact navigation: the header is part of the page (it neither sticks nor animates
+   * away), and the Motion toggle moves into the chapter index, so the page has one Motion
+   * control in every mode (display: none removes this one from the Tab order and the
+   * accessibility tree).
+   */
+  @media (width < 64rem) and (height < 34rem) {
+    .site-header {
+      position: relative;
+    }
+
+    .site-header__inner > .motion-toggle {
+      display: none;
     }
   }
 
@@ -286,7 +328,7 @@
       align-content: center;
       column-gap: var(--space-2);
       row-gap: var(--space-1);
-      min-block-size: var(--rail-bar-h);
+      min-block-size: var(--rail-min);
       padding-inline: var(--space-1);
       text-align: center;
     }
@@ -349,6 +391,330 @@
   @media (width >= 64rem) {
     .chapter-rail {
       display: none;
+    }
+  }
+
+  /* Compact navigation: the chapter index (below) is the one chapter navigation. */
+  @media (width < 64rem) and (height < 34rem) {
+    .chapter-rail {
+      display: none;
+    }
+  }
+
+  /* ---------------------------------------------------------- chapter index */
+
+  /*
+   * The compact chapter control (Phase 8C.5B, ChapterIndex.tsx): one slim bar at the
+   * bottom saying where the reader is, which folds out the volume's contents above it, as a
+   * contents page: the opening, the three chapters (number, place, title), the sources and
+   * the Motion toggle. Shown only in compact navigation; elsewhere display: none.
+   */
+  .chapter-index {
+    display: none;
+  }
+
+  @media (width < 64rem) and (height < 34rem) {
+    .chapter-index {
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      z-index: var(--z-chrome);
+      display: block;
+      padding-block-end: var(--safe-bottom);
+      padding-inline: max(var(--space-2), env(safe-area-inset-left, 0px))
+        max(var(--space-2), env(safe-area-inset-right, 0px));
+      background-color: var(--chapter-bg);
+      color: var(--chapter-fg);
+      border-block-start: var(--line-hairline) solid var(--hairline-color);
+    }
+  }
+
+  .chapter-index__bar {
+    max-inline-size: 40rem;
+    margin-inline: auto;
+  }
+
+  /* Mono capitals, as the rail's place names ("02 PERAK · CHAPTERS"); it wraps, never shrinks. */
+  .chapter-index__trigger {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    line-height: 1.2;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-weave);
+  }
+
+  .chapter-index__trigger:active {
+    background-color: color-mix(in oklab, currentColor 8%, transparent);
+  }
+
+  /* The knot: filled in a chapter, hollow at the opening and after the chapters (shape cue). */
+  .chapter-index__knot,
+  .chapter-index__item-knot {
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border: var(--line-thread) solid currentColor;
+    rotate: 45deg;
+  }
+
+  .chapter-index__knot[data-knot='filled'] {
+    background-color: currentColor;
+  }
+
+  .chapter-index__current {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .chapter-index__numeral {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* Hover: the thread draws under "Chapters" (decorative; the label stays fg). */
+  .chapter-index__label {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: var(--line-thread);
+    text-underline-offset: 0.4em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-weave);
+  }
+
+  .chapter-index__trigger:hover .chapter-index__label {
+    text-decoration-color: var(--thread-gold);
+  }
+
+  .chapter-index__trigger[aria-expanded='true'] .chapter-index__label {
+    text-decoration-color: currentColor;
+  }
+
+  /* Open or closed: a fine gold chevron, pointing up to the panel it opens, down once open. */
+  .chapter-index__chevron {
+    flex: none;
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    margin-block-start: 0.2rem;
+    border-block-start: var(--line-thread) solid var(--thread-gold);
+    border-inline-start: var(--line-thread) solid var(--thread-gold);
+    rotate: 45deg;
+    transition:
+      rotate var(--dur-fast) var(--ease-weave),
+      margin var(--dur-fast) var(--ease-weave);
+  }
+
+  .chapter-index__trigger[aria-expanded='true'] .chapter-index__chevron {
+    margin-block: 0 0.2rem;
+    rotate: 225deg;
+  }
+
+  /*
+   * The panel: the ink of the volume's back cover (the footer's), above the bar, as tall
+   * as its contents and never taller than the screen above the bar (it then scrolls
+   * within). `hidden` while closed, so nothing in it can be focused or pressed.
+   */
+  .chapter-index__panel {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    max-block-size: calc(100svh - var(--rail-bar-h) - var(--safe-bottom) - var(--line-hairline));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-4) max(var(--gutter), env(safe-area-inset-right, 0px)) var(--space-3)
+      max(var(--gutter), env(safe-area-inset-left, 0px));
+    background-color: var(--ink);
+    color: var(--paper);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .chapter-index__panel[hidden] {
+    display: none;
+  }
+
+  /* A fine gold rule along the top edge, drawn out from the centre as the panel opens. */
+  .chapter-index__panel::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline: 0;
+    block-size: var(--line-hairline);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--thread-gold) 30%,
+      var(--thread-gold) 70%,
+      transparent
+    );
+    pointer-events: none;
+  }
+
+  .chapter-index__panel > * {
+    max-inline-size: 40rem;
+    margin-inline: auto;
+  }
+
+  .chapter-index__list,
+  .chapter-index__links {
+    margin-block: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .chapter-index__list li {
+    border-block-end: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .chapter-index__item {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    min-block-size: 48px;
+    padding: var(--space-2);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-weave);
+  }
+
+  .chapter-index__item .chapter-index__item-knot {
+    align-self: center;
+  }
+
+  .chapter-index__item-numeral {
+    color: var(--thread-gold);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
+    line-height: 1;
+  }
+
+  .chapter-index__item-place,
+  .chapter-index__item--sources {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .chapter-index__item-title {
+    margin-inline-start: auto;
+    color: var(--bone);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-style: italic;
+  }
+
+  /* Each chapter's colour as a short rule under its row, lengthening when pointed at. */
+  .chapter-index__list [data-accent] .chapter-index__item::after {
+    content: '';
+    position: absolute;
+    inset-block-end: -1px;
+    inset-inline-start: var(--space-2);
+    inline-size: 1.5rem;
+    block-size: 2px;
+    background-color: var(--accent);
+    scale: 0.5 1;
+    transform-origin: left;
+    transition: scale var(--dur-fast) var(--ease-weave);
+  }
+
+  .chapter-index__item:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--paper) 5%, transparent);
+  }
+
+  .chapter-index__item:is(:hover, :focus-visible)::after {
+    scale: 2 1;
+  }
+
+  .chapter-index__item:is(:hover, :focus-visible) .chapter-index__item-numeral {
+    color: var(--thread-gold-bright);
+  }
+
+  .chapter-index__item:active {
+    background-color: color-mix(in oklab, var(--accent, var(--thread-gold)) 14%, transparent);
+  }
+
+  /* The current chapter: a filled knot and a bar at the leading edge (not colour alone). */
+  .chapter-index__item[aria-current] .chapter-index__item-knot {
+    background-color: currentColor;
+  }
+
+  .chapter-index__item[aria-current]::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-2);
+    inset-inline-start: 0;
+    inline-size: 3px;
+    background-color: currentColor;
+  }
+
+  .chapter-index__links {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .chapter-index__item--sources {
+    align-items: center;
+    text-decoration-line: underline;
+    text-decoration-color: var(--hairline-color);
+    text-decoration-thickness: var(--line-hairline);
+    text-underline-offset: 0.4em;
+  }
+
+  .chapter-index__setting {
+    display: flex;
+    padding-block-start: var(--space-2);
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  /*
+   * Opening: a gentle rise and fade, and the gold rule drawn out from the centre. Closing
+   * is immediate. With reduced motion both are instant.
+   */
+  :root:not([data-motion='reduced']) .chapter-index__panel:not([hidden]) {
+    animation: index-rise var(--dur-fast) var(--ease-out-silk) both;
+  }
+
+  :root:not([data-motion='reduced']) .chapter-index__panel:not([hidden])::before {
+    animation: index-rule var(--dur-base) var(--ease-out-silk) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .chapter-index__panel,
+    :root:not([data-motion='full']) .chapter-index__panel::before {
+      animation: none;
+    }
+  }
+
+  @keyframes index-rise {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  @keyframes index-rule {
+    from {
+      scale: 0 1;
     }
   }
 
@@ -1006,9 +1372,14 @@
     }
   }
 
+  /*
+   * No pointer events until half revealed (the footer's pattern, archive-rise): the way back
+   * cannot be pressed while it is still invisible. Focus shows it at once (animation: none).
+   */
   @keyframes finale-appear {
     from {
       opacity: 0;
+      pointer-events: none;
     }
   }
 
@@ -2657,7 +3028,7 @@
   .chapter-section__opening {
     display: grid;
     align-content: center;
-    min-block-size: calc(100svh - var(--header-h));
+    min-block-size: calc(100svh - var(--sticky-header-h));
     padding-block: var(--space-section);
   }
 
@@ -2710,7 +3081,8 @@
         grid-template-rows: auto minmax(clamp(10rem, 34svh, 22rem), 1fr) auto auto;
         align-content: stretch;
         min-block-size: calc(
-          100svh - var(--header-h) - var(--line-hairline) - var(--rail-bar-h) - var(--safe-bottom)
+          100svh - var(--sticky-header-h) - var(--line-hairline) - var(--rail-bar-h) -
+            var(--safe-bottom)
         );
         padding-block: var(--space-6) var(--space-5);
       }
@@ -3215,7 +3587,10 @@
     .cine-plate--framed .cine-plate__frame {
       max-inline-size: calc(
         var(--cine-ratio-wide) *
-          (100svh - var(--header-h) - var(--rail-bar-h) - var(--safe-bottom) - 2 * var(--space-5))
+          (
+            100svh - var(--sticky-header-h) - var(--rail-bar-h) - var(--safe-bottom) - 2 *
+              var(--space-5)
+          )
       );
       margin-inline: auto;
     }
@@ -4692,19 +5067,19 @@
   }
 
   /* Each destination's colour (as its epilogue memory's), and gold for the epilogue's own. */
-  :is(.colophon, .site-footer) [data-accent] {
+  :is(.colophon, .site-footer, .chapter-index) [data-accent] {
     --accent: var(--thread-gold);
   }
 
-  :is(.colophon, .site-footer) [data-accent='penang'] {
+  :is(.colophon, .site-footer, .chapter-index) [data-accent='penang'] {
     --accent: var(--pg-terracotta);
   }
 
-  :is(.colophon, .site-footer) [data-accent='perak'] {
+  :is(.colophon, .site-footer, .chapter-index) [data-accent='perak'] {
     --accent: color-mix(in oklab, var(--pk-jade) 80%, var(--bone));
   }
 
-  :is(.colophon, .site-footer) [data-accent='kuala-lumpur'] {
+  :is(.colophon, .site-footer, .chapter-index) [data-accent='kuala-lumpur'] {
     --accent: var(--kl-glass);
   }
 
