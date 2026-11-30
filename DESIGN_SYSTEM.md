@@ -1343,6 +1343,7 @@ This supersedes, where they differ (the earlier passages are kept as the histori
 - **Spacing:** below 64rem, `--scene-window: clamp(min(7rem, 24svh), 36svh, 20rem)`, a 36svh target. The minimum is at most a quarter of the screen, so short screens and enlarged text do not grow excessively.
 - **Placement:** applied as `margin-block-start` before each beat after the first, and before each cinematic photograph that is not first.
 - **Photographs:** a photograph and the beat it introduces stay together (`.cine-plate + .beat` takes no window).
+- **Late-chapter portrait exceptions:** _since Phase 8C.5D.1_, no window before Penang Beats 03 and 04 or Kuala Lumpur Plate 03·2 in portrait (§13.8).
 - **Perak exception:** while the camera travels, Perak's landscape reveal already is a window, so the photograph after it takes none (`[data-camera-travel] .chapter-passage--reveal + .cine-plate`).
 - **No-WebGL fallback:** no windows (`:root:not(:has(.stage[data-state='fallback']))`), because there would be nothing to see.
 - **Not added:** no spacer element, pinning, snapping or delayed text; native scrolling is unchanged.
@@ -1429,3 +1430,46 @@ These results cover the tested configurations; this is not proof of universal fo
   - Demand rendering is preserved: no draws while stationary.
   - A longer journey means more total draws over a full scroll.
 - **Not established:** physical-device or GPU performance, and short-landscape performance after the change, are unmeasured.
+
+### 13.8 Late-chapter portrait spacing (approved, Phase 8C.5D.1)
+
+Sources: `src/styles/layout.css` (the "Phase 8C.5D.1" rule), commit `a697283`; evidence in `LANDWOVEN-Review/Premium-Mobile-Composition/audit-8c5d0/` and `implementation-8c5d1/` (`CREATIVE_DECISIONS.md`, `COMPOSITION_MEASUREMENTS.md`).
+
+**Principle:** environmental pauses should provide meaningful discovery, atmosphere or useful reading space. They should not be prolonged when the existing scene offers little visual value.
+
+**Approved spacing exceptions** (the committed rule is the authoritative reference):
+
+```css
+@media (width < 64rem) and (orientation: portrait) {
+  :root:not(:has(.stage[data-state='fallback'])) {
+    #penang .chapter-section__beats > .plate--exhibit + .beat,
+    #kuala-lumpur .chapter-section__beats > .cine-plate {
+      margin-block-start: 0;
+    }
+  }
+}
+```
+
+- **Scope:** portrait only, below 64rem. Short landscape (the scene beside the column) and wide screens keep their approved composition.
+- **Fallback:** the existing exclusion when the Stage is in its fallback state, matching §13.3; the fallback has no windows to remove.
+- **Ordinary gaps:** only the scene window (`margin-block-start`) is removed; the beats grid's ordinary gap remains.
+- **Penang:** matches the two beats that follow an exhibit photograph, Beat 03 (The clan jetties) and Beat 04 (A living heritage). Windows w1–w3 are preserved.
+- **Kuala Lumpur:** matches the cinematic photograph among the beats, Plate 03·2, which then directly follows "A rising skyline". Windows w1–w4 are preserved. The opening Plate 03·1 sits outside the beats container and is unaffected.
+- **Perak:** unchanged (its exhibit is outside `#penang`).
+- **Reduced motion:** the rule is layout only, so it applies equally in reduced-motion portrait layouts.
+
+**Structural-selector maintenance requirement:** the rule relies on the current chapter content structure, so future changes to `story.ts` or the relevant chapter markup may make additional elements match. When modifying Penang or Kuala Lumpur content:
+
+- recheck which beats follow exhibit photographs;
+- recheck which cinematic photographs are direct children of the chapter beats container;
+- verify that only the intended environmental pauses are reduced;
+- review the affected responsive compositions;
+- preserve the ordinary reading gaps.
+
+**Camera and narrative coordination:**
+
+- No camera configuration changed.
+- Stations are measured from story elements, so changes to element positions may influence camera framing at narrative landmarks. Minor framing trade-offs must be evaluated visually.
+- The accepted, slightly reduced thread-knot visibility beside the Lim Jetty photograph at 768 px does not justify additional camera changes.
+
+The veil (§13.2), arrival (§13.3), short-landscape (§13.4), documentary (§13.5), navigation and accessibility (§13.6) and motion (§13.7) rules are unchanged.
