@@ -100,9 +100,20 @@
   }
 }
 
+/*
+ * A focused control brought into view keeps its whole focus ring clear of the pinned
+ * chrome (Phase 8C.5C): the scroll aligns the control's border box, and the ring is drawn
+ * outside it (offset plus width). Interactive elements only; sections that receive focus
+ * on navigation (tabindex -1) land exactly as before.
+ */
+:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])) {
+  scroll-margin-block: calc(var(--focus-offset) + var(--focus-width));
+}
+
 @media (width < 64rem) {
   :root {
-    scroll-padding-bottom: calc(var(--rail-bar-h) + var(--safe-bottom));
+    /* + the bar's top hairline (Phase 8C.5C), as scroll-padding-top adds the header's. */
+    scroll-padding-bottom: calc(var(--rail-bar-h) + var(--line-hairline) + var(--safe-bottom));
   }
 
   /* Reserve space so the fixed bottom bar never covers the end of the page. */
@@ -480,7 +491,14 @@
     gap: var(--space-2);
   }
 
+  /*
+   * The display numeral takes no height of its own (Phase 8C.5C): the bar is the same
+   * height in a chapter as at the opening and after the chapters, so --rail-bar-h, and the
+   * opening's height above a chapter, do not change as the reader arrives (which had left a
+   * chapter link 8.6px short at 1440 × 900 with 200% text).
+   */
   .chapter-index__numeral {
+    margin-block: -0.5em;
     font-family: var(--font-display);
     font-size: var(--step-1);
     font-style: italic;
@@ -1483,12 +1501,23 @@
   }
 
   /*
-   * Phones and tablets (Phase 8C.1, Natural Light & Air): over the natural skies, a wash
-   * sized to each block read as a dark panel. The chapter openings and the beats, which
-   * span the width here, take one full-bleed band of the same wash instead: the same
-   * strength under every line, feathered only above and below, with no side edges. It is
-   * a border image, whose outset is ink overflow, so it never widens the page, and it
-   * paints with the block backgrounds, beneath all text.
+   * Phones and tablets: the cinematic text veil (Phase 8C.5C, "The World Between the
+   * Words"; it replaces the Phase 8C.1 full-bleed band, which had a 1.5rem feather and so
+   * read as a hard horizontal stripe across the scene).
+   *
+   * The chapter openings and the beats span the width here, so each takes one full-bleed
+   * veil of the chapter's colour: full strength under every line, then a long eased fall-off
+   * above and below (about a tenth of the screen), so the words rest in the world's
+   * atmosphere and the scene continues behind and between them, with no edge to see.
+   *
+   * Its strength is the chapter's (--veil-strength, below): the lightest wash that still
+   * keeps paper text at AA (4.5:1) over a pure white scene, the worst case. Penang's indigo
+   * needs 80% (5.15:1), Perak's cave green 70% (5.03:1), Kuala Lumpur's night 65% (4.92:1);
+   * the opening and epilogue palettes keep 85%. Text and veil colour follow the same root
+   * palette, so the pairing holds during a palette change.
+   *
+   * It is a border image, whose outset is ink overflow: it never widens the page, and it
+   * paints with the block backgrounds, beneath all text. No blur, mask or extra layer.
    */
   @media (width < 64rem) {
     :where(.chapter-title__numeral, .chapter-title__heading, .chapter-section__lede, .beat) {
@@ -1497,16 +1526,34 @@
     }
 
     :where(.chapter-title, .chapter-section__lede, .beat) {
-      --band: color-mix(in oklab, var(--chapter-bg) 85%, transparent);
-      --feather: var(--space-5);
+      --band: color-mix(in oklab, var(--chapter-bg) var(--veil-strength, 85%), transparent);
+      --feather: clamp(2.5rem, 8svh, 5rem);
       border-image: linear-gradient(
           to bottom,
           transparent,
+          color-mix(in oklab, var(--band) 12%, transparent) calc(var(--feather) * 0.3),
+          color-mix(in oklab, var(--band) 45%, transparent) calc(var(--feather) * 0.6),
+          color-mix(in oklab, var(--band) 85%, transparent) calc(var(--feather) * 0.85),
           var(--band) var(--feather),
           var(--band) calc(100% - var(--feather)),
+          color-mix(in oklab, var(--band) 85%, transparent) calc(100% - var(--feather) * 0.85),
+          color-mix(in oklab, var(--band) 45%, transparent) calc(100% - var(--feather) * 0.6),
+          color-mix(in oklab, var(--band) 12%, transparent) calc(100% - var(--feather) * 0.3),
           transparent
         )
         fill 0 / 0 / var(--feather) 100vw;
+    }
+
+    :root[data-chapter='penang'] {
+      --veil-strength: 80%;
+    }
+
+    :root[data-chapter='perak'] {
+      --veil-strength: 70%;
+    }
+
+    :root[data-chapter='kuala-lumpur'] {
+      --veil-strength: 65%;
     }
   }
 
@@ -3078,7 +3125,8 @@
   @media (20rem <= width < 64rem) and (max-aspect-ratio: 1 / 1) {
     :root:not(:has(.stage[data-state='fallback'])) {
       .chapter-section__opening {
-        grid-template-rows: auto minmax(clamp(10rem, 34svh, 22rem), 1fr) auto auto;
+        /* 8C.5C: a larger window (34svh before), so each world is seen, not glimpsed. */
+        grid-template-rows: auto minmax(clamp(10rem, 40svh, 26rem), 1fr) auto auto;
         align-content: stretch;
         min-block-size: calc(
           100svh - var(--sticky-header-h) - var(--line-hairline) - var(--rail-bar-h) -
@@ -7121,6 +7169,110 @@
      */
     #kuala-lumpur .features {
       --veil-reach: var(--space-9);
+    }
+  }
+
+  /*
+   * "The World Between the Words" (Phase 8C.5C): mobile rhythm. Below 64rem the beats
+   * stacked so closely that their veils joined and two beats shared one screen, so the
+   * street, the valley and the village were seen only in slivers. Each chapter now
+   * alternates between reading and seeing:
+   *
+   *   narration → a scene window (the world and the gold thread, clear) → a photograph or
+   *   the next narration.
+   *
+   * A window opens before each beat after the first, and before each cinematic
+   * photograph, so a beat and the photograph that introduces or documents it stay
+   * together. It is plain block spacing in the page flow: no spacer element, no pinning,
+   * no snapping, nothing that waits; the camera keeps its scroll mapping (stations are
+   * measured from the story elements, cameraTimeline.ts), so the windows let its existing
+   * moves be seen. About a third of the screen (36svh, between 7rem and 20rem; never more
+   * than a quarter of the screen as its minimum, so short screens and enlarged text do not
+   * grow excessively). Three windows per chapter, about one screen at 390 × 844.
+   *
+   * Not without the 3D Stage (no WebGL, or it failed): there would be nothing to see, so
+   * the page keeps its closer rhythm. Desktop (64rem and wider) is unchanged.
+   */
+  @media (width < 64rem) {
+    :root:not(:has(.stage[data-state='fallback'])) {
+      --scene-window: clamp(min(7rem, 24svh), 36svh, 20rem);
+
+      .chapter-section__beats > .beat:not(:first-child, .cine-plate + .beat),
+      .chapter-section__beats > .cine-plate:not(:first-child) {
+        margin-block-start: var(--scene-window);
+      }
+
+      /* Perak's landscape reveal already is a window, while the camera travels. */
+      &[data-camera-travel] .chapter-passage--reveal + .cine-plate {
+        margin-block-start: 0;
+      }
+    }
+  }
+
+  /*
+   * Short landscape screens (Phase 8C.5C): a phone on its side, at ordinary text sizes
+   * (from 48rem wide, so 768px and wider at 16px text). The camera frames each chapter's
+   * subject to the right on wide screens (cameraPath.ts FRAMING.landscape), so the chapter
+   * opening and the beats are set as a restrained column at the left, and the world keeps
+   * the right of the screen. The veil follows the column: full strength under the text,
+   * then fading out towards the right (and above and below), like the desktop opening's.
+   * Below 48rem (a narrower phone, or 200% text, where 844px is 26rem) the single reading
+   * column returns, with the full-width veil above.
+   */
+  @media (48rem <= width < 64rem) and (height < 34rem) {
+    .chapter-section__opening {
+      justify-items: start;
+    }
+
+    .chapter-section__opening > :is(.chapter-section__lede, .provisional),
+    .chapter-section__beats > .beat {
+      max-inline-size: min(var(--measure), 30rem);
+    }
+
+    /* The title keeps its width (a narrower column would wrap it below the screen's end);
+       its veil fits the words, with a shorter fade. */
+    .chapter-section__opening > .chapter-title {
+      --side-reach: 8rem;
+      inline-size: fit-content;
+      max-inline-size: 100%;
+    }
+
+    .chapter-section__beats > .beat {
+      justify-self: start;
+    }
+
+    :where(.chapter-title, .chapter-section__lede, .beat) {
+      --side-reach: 12rem;
+      position: relative;
+      /* The longhand: the build's minifier drops the `border-image: none` shorthand. */
+      border-image-source: none;
+    }
+
+    :where(.chapter-title, .chapter-section__lede, .beat)::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset-block: calc(-1 * var(--feather));
+      /* Its left part lies off-screen, which adds no scrollable overflow. */
+      inset-inline-start: -100vw;
+      inline-size: calc(100vw + 100% + var(--side-reach));
+      /* Stops are measured on this layer (100% = its width): the fade is its last --side-reach. */
+      background: linear-gradient(
+        to right,
+        var(--band) 0,
+        var(--band) calc(100% - var(--side-reach)),
+        color-mix(in oklab, var(--band) 55%, transparent) calc(100% - var(--side-reach) * 0.6),
+        color-mix(in oklab, var(--band) 15%, transparent) calc(100% - var(--side-reach) * 0.25),
+        transparent
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        var(--ink) var(--feather),
+        var(--ink) calc(100% - var(--feather)),
+        transparent
+      );
+      pointer-events: none;
     }
   }
 }
