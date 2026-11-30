@@ -903,7 +903,9 @@ _Historical: the original epilogue. Its composition, closing knot, layouts and 4
 - All targets are at least 44px tall, and the keyboard focus indicator (§8) is unchanged.
 - Known trade-off: the wordmark's 12.5vw width cap does not grow with enlarged text.
 
-### 10.9 The colophon: "Sources and Image Credits"
+### 10.9 The colophon: "Sources and Image Credits" (Phase 6; historical)
+
+_Historical: superseded by the Living Archive Collector's Edition and cinematic footer (§10.14, Phase 8D.1D.2, `24fc3e2`). The record below describes the Phase 6 design (`4cebbdd`); where it differs from §10.14, §10.14 applies. Still current: the `<section id="colophon">` named by the h3 "Sources and Image Credits", the complete citations (`citation()`), the per-photograph credit ids (`credit-<photo id>`) used by plate numbers, lazy creation near the viewport (`useNearViewport`), and reuse of already-fetched files through matching `sizes`._
 
 The colophon closes the epilogue as a quiet editorial research archive: quieter than the opening and the epilogue, on the same ink ground. It is implemented in `src/components/story/Colophon.tsx`, `src/content/colophon.ts` and `src/styles/layout.css`. It uses only the existing tokens and adds no animation, imagery or WebGL.
 
@@ -1044,6 +1046,60 @@ _Historical: superseded by Phase 8D.1B (§10.12). The photographic horizon below
 - **Cost:** cumulative against `43c2d54`, JS +1,150 B and CSS +2,232 B gzip; no new dependencies, images or fonts. Epilogue image transfer: 539,402 B at 1440 DPR 2 (unchanged), 562,406 B at 390 DPR 3 (−39,611 B), 404,495 B at 1024 DPR 1 (+51,486 B).
 - **Accepted limitations:** recorded in `PROJECT_STATUS.md` (Phase 8 log, 8D.1C): Chromium-only and sampled-frame review, the visual handover, brief partial opacity during whole-word reveals, the band's remaining gallery cadence, and the Phase 9 check that Return to the Beginning cannot be accidentally pointer-activated while transparent.
 - **Creative closure:** the opening (§10.12) and this closing are creatively complete and are not to be redesigned unless a specific defect requires correction.
+
+### 10.14 The Living Archive and the cinematic footer: the Collector's Edition (approved, Phase 8D.1D.2)
+
+**The volume's record, and its back cover.** The final approved archive and footer (`24fc3e2`; `src/components/story/Colophon.tsx`, `src/content/colophon.ts`, `src/components/story/photoSizes.ts`, `src/components/layout/Footer.tsx`; the archive and footer blocks of `src/styles/layout.css`). It consolidates the Living Archive (8D.1D), the Collector's Edition refinement (8D.1D.2) and the final acceptance correction F2. It supersedes, as history, the Phase 6 colophon and neutral footer (§10.9). Deliberately **restrained**: quieter than the opening (§10.12) and the Eternal Thread finale (§10.13), on the same ink ground, with no WebGL, no loops, no pinning and no new images.
+
+- **Progression:** the Phase 6 "Sources and Image Credits" colophon and one-link footer (§10.9) → the Living Archive (publication introduction, index, catalogue-size photographs, back-cover footer) → the Collector's Edition (compact sources, geographic pairs on a subgrid, converging strands, tighter imprint and footer) → F2 (the footer's last range ends within `entry`, so it settles at maximum scroll).
+- **Publication-style typography and hierarchy:**
+  - The head reads, in order: the mono kicker "Colophon · Volume 01"; the display title _The Living Archive._ (Fraunces italic, `clamp(--step-5, 7.5vw, --step-6)`, two lines, balanced); the explicit h3 **Sources and Image Credits**, which still names the region; the motto _Behind every thread, a story._; and the short note. Beneath them, a gold thread tied by a diamond: the knot resolves first, then the line draws outward from it.
+  - Below the head, the records are left-aligned for reading. Act labels are mono caps; primary text is paper, supporting text bone at `--step--1`. No cards, panels, glows or textures: space and hairlines separate the parts.
+  - Heading levels: h3 Sources and Image Credits; h4 Cultural Sources, Documentary Photography, Art & Creation, Project Information; h5 for chapter groups, "Original digital artwork" and "Design and development".
+- **Archive index and section numbering:**
+  - A native `<nav aria-label="The archive">` with three in-page links to `#colophon-sources`, `#colophon-photography` and `#colophon-creation`; each target is a named region with `tabIndex=-1`, focused on arrival; the hash and history are native.
+  - Each entry: a large italic serif number (`--step-3`), the part's name and a short detail ("15 references", …), read as "01 Cultural Sources, 15 references". Stacked below an index width of 44rem; three across from 44rem.
+  - The acts are numbered in the same voice: "01 / The knowledge behind the journey.", "02 / Eight photographs. Three places.", "03 / The making of LANDWOVEN."
+  - Hover or focus: the number brightens and steps forward slightly and a gold underline draws; press brightens the underline and tints the entry gold. Navigation is never delayed.
+- **Cultural-reference composition:**
+  - A compact research catalogue of **all 15 references**, grouped by destination. Each group's identity (number and place on one line, the chapter title, a source count) is pinned to the top of its column from 44rem, beside two balanced columns of references on fine rules; below 44rem it sits above them.
+  - The destination's chapter colour appears only as a short rule under its identity, which extends as the group reveals.
+  - Each reference keeps its title link, author or body, journal (`<cite>`), date and new-tab indicator, and its complete citation (`citation()`, unit-tested).
+- **Geographic photograph pairing (the editorial catalogue):**
+  - All **eight** documentary photographs are shown **whole in their own proportions**, at catalogue size, each in a fine gold frame.
+  - From 64rem the gallery runs on ten columns 3rem apart: the **Penang shophouses** as a full-width feature (photograph in three fifths, at most 37.5rem, record beside it at its foot); then three **rows of two by place** on one subgrid, so the photographs stand on one line and their records begin on the next: **Penang** (the five-foot way, portrait, at most 20rem, beside Lim Jetty), **Perak** (the Lenggong aerial beside Gua Kajang), and **Kuala Lumpur** (Kampung Baru 2010 beside Kampung Baru under the 2023 skyline: the historical and contemporary pairing, "Between Two Worlds", then and now); and finally the epilogue's **Penang street** as a reversed closing feature (at most 32rem).
+  - Every photograph is also capped at the screen's height (`(100svh − 7rem) × ratio`). Below 64rem the photographs stack at page width, each with its record beneath.
+  - The archive's `sizes` (`ARCHIVE_SIZES`, `photoSizes.ts`) keep desktop requests at the 1200w files; photographs that are epilogue memories use `memorySizes()`, so the journey reuses the file already fetched.
+- **Image attribution and usage navigation:**
+  - Every record keeps its plate numbers, title linked to its source, photographer, source, licence linked to its deed, adaptation note and, where it applies, the ShareAlike notice. Nothing is hidden behind hover; external links open a new tab and say so.
+  - "Shown in" is **derived** (`photoUsage()` from the opening gateway, the chapter content and the epilogue memories), not hand-written, and now records the opening's three portals. Each place is an in-page link back to `#hero`, its chapter or `#epilogue`: same tab, instant, focusing its target.
+  - Each record remains the focus target (`credit-<photo id>`) for its plate numbers' "image credit" links.
+- **Gold and chapter-coloured accents:**
+  - Gold is limited to the threads, diamonds, photograph frames, index numbers, link underlines and the footer's highlight.
+  - Chapter colour (`[data-accent]` on Penang, Perak and Kuala Lumpur) appears only as short rules: under each source group's identity, before each photograph's plate number, and on each footer chapter. It never fills text or ground.
+- **Art & Creation convergence:**
+  - Three strands (Cultural research, Documentary photography, Original artwork), each with a length of thread above its name and text that restates only facts already in the colophon.
+  - From 44rem a small inline SVG of three fine gold lines converges from the three columns into one diamond, revealed with a downward clip (a `pathLength` dash was rejected: Chromium cut the lines short under `non-scaling-stroke`). Below 44rem the stacked strands are tied on one horizontal knot line.
+  - "Original digital artwork" and "Design and development" follow as h5 notes, with the documentary-versus-stylised distinction and all library, typeface and licence credits kept.
+- **Project identity:** Project Information is a title-page imprint, "LANDWOVEN. · Volume 01" / _Threads of the Peninsula_ / PENANG · PERAK · KUALA LUMPUR, followed by the independent-project statement and the non-affiliation disclaimer, unchanged. No owner details are invented.
+- **Footer composition (the back cover):**
+  - One centred column: a short gold thread descending into a diamond; **LANDWOVEN.** (the logotype, `min(clamp(--step-3, 4.5vw, --step-5), 10vw)`: the only text exempt from text resizing, so it never exceeds a phone's width); _Every Land Has a Story._; "Volume 01 — Threads of the Peninsula".
+  - `<nav aria-label="Volume 01">` with **five links**: the three chapters ("01 Penang: The Streets of Memory", …; three across from a footer width of 40rem, stacked below, each at least a 44px target, each with its chapter-colour rule), **Sources and image credits** (`#colophon`) and **◇ Back to the opening** (`#hero`, instant, focusing the opening; named apart from the epilogue's unique "Return to the Beginning").
+  - Last, the independent-project line. Hover or focus on a chapter lengthens its colour rule, draws a gold hairline across its top and brightens its number; press tints it in its chapter colour.
+  - Heights: 543px at 1440 × 900, 609px at 390 × 844.
+- **Motion choreography and static fallbacks:**
+  - One CSS scroll-driven sequence on `view()` timelines inside `@supports (animation-timeline: view())` and `@media screen`; every part follows its own view, reverses with the scroll and is still at rest. Only opacity, translate, scale, clip and background position animate: never layout, and no letter is clipped (text fades and rises whole).
+  - Archive: kicker, then the title's two lines in turn, heading, motto and note, then the knot, then the line, then the index entries in a stagger; each act's number and heading together with a line extending; the source groups' rules draw as their references settle; each photograph's frame establishes itself, the photograph opens into it (across for landscapes, down for the portrait), the record rises whole, and the chapter rule before its plate number draws last; the strands draw, then the knot ties them.
+  - Footer: the thread descends; the diamond ties and one metallic highlight passes through it once and settles as plain gold (never loops); LANDWOVEN. settles; tagline, then volume; the three chapters together; then the secondary links and the closing note. Their range is `entry 30% entry 100%` (F2): the onset is unchanged, and the end lies within `entry`, so both settle fully at the document's maximum scroll (the earlier `cover 24%` end was unreachable for the page's last element).
+  - Static fallbacks: under reduced motion (OS setting or the toggle), without scroll-driven animation support, and in print, the complete composition is shown at once.
+- **Keyboard, touch and responsive behaviour:**
+  - Links pass no pointer events until half revealed (`pointer-events: none` in the `from` keyframe), so a transparent link cannot be activated; any revealing group that contains focus has its animation removed, so a focused link is shown whole at once, with the standard focus ring (§8).
+  - Touch targets are at least 44px; on phones the footer has less padding and a tighter signature, with the chapters stacked.
+  - The archive is a size container, so its layouts follow its own width in rem, and therefore the reader's text size; long titles and URLs wrap. No horizontal overflow at 320–1440px, at standard and 200% text.
+  - **Accepted limitation (mandatory in Phase 8C.5; to be resolved before publication):** at 844 × 390 with 200% text, the sticky header (129px) and the fixed chapter navigation (129px) leave a 132px band, and the stacked footer chapter links are 136px tall, so three cannot be fully unobscured (text legible, centres tappable, no overflow). This is a site-wide navigation and reading-space problem for Phase 8C.5 (`PROJECT_PLAN.md` §6.1, item 12), not to be fixed by reducing footer padding.
+- **Cost:** against `21bc689`, JS +1,451 B and CSS +3,035 B gzip (149,099 B / 22,183 B); archive 5,475px at 1440 and 7,941px at 390 (slightly above the 4,800–5,300 and 7,000–7,600 targets); image transfer +28,818 B at 1440 and +72,604 B at 390 (DPR 2); no new dependencies or image assets.
+- **Accepted limitations:** recorded in `PROJECT_STATUS.md` (Phase 8 log, 8D.1D.2): Chromium-only, no physical devices, sampled-frame review, the unsupported-animation fallback reviewed in code only, the archive height, and the short-landscape enlarged-text navigation issue above.
+- **Creative closure:** the archive and footer, like the opening (§10.12) and the finale (§10.13), are creatively complete and are not to be redesigned unless a specific defect requires correction.
 
 ## 11. Premium composition (approved, Phase 6I.5)
 
