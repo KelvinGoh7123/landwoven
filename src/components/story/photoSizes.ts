@@ -67,3 +67,28 @@ export const CINEMATIC_SIZES = {
   full: '(min-width: 64rem) calc(min(100vw, 102rem) - 2 * clamp(1rem, 4vw, 4rem)), 100vw',
   framed: '(min-width: 64rem) calc(0.84 * (min(100vw, 102rem) - 12rem - 8rem)), 100vw',
 } as const;
+
+/**
+ * The photographic archive (Phase 8D.1D, "The Living Archive"; its rows, Phase 8D.1D.2):
+ * the colophon's width is the epilogue's (on desktop the window less the scene reserve, at
+ * most 90rem, less its gutters; below 64rem the window less its gutters). From 64rem the
+ * catalogue is ten columns, 3rem apart, and its entries:
+ * - feature: the photograph in three fifths of the width beside its record;
+ * - wide: six columns of a row of two; narrow: the other four;
+ * - portrait: four columns, at most 20rem (the 4:5 five-foot way).
+ * A feature or wide photograph is shown at most 37.5rem wide, so at 1440 CSS px and DPR 2
+ * it asks for 1,200 device pixels: the 1200w files, never the 1600w and wider ones the
+ * full-bleed chapter plates use. Below 64rem each is as wide as the page (a portrait at
+ * most 20rem).
+ */
+const ARCHIVE_DESKTOP = 'min(100vw - 12rem, 90rem) - 2 * clamp(16px, 4vw, 64px)';
+const ARCHIVE_NARROW = 'calc(100vw - 2 * clamp(16px, 4vw, 64px))';
+
+export type ArchiveLayout = 'feature' | 'wide' | 'narrow' | 'portrait';
+
+export const ARCHIVE_SIZES: Readonly<Record<ArchiveLayout, string>> = {
+  feature: `(min-width: 64rem) min(37.5rem, (${ARCHIVE_DESKTOP} - 3rem) * 0.6), ${ARCHIVE_NARROW}`,
+  wide: `(min-width: 64rem) min(37.5rem, (${ARCHIVE_DESKTOP} - 27rem) * 0.6 + 15rem), ${ARCHIVE_NARROW}`,
+  narrow: `(min-width: 64rem) calc((${ARCHIVE_DESKTOP} - 27rem) * 0.4 + 9rem), ${ARCHIVE_NARROW}`,
+  portrait: `(min-width: 64rem) min(20rem, (${ARCHIVE_DESKTOP} - 27rem) * 0.4 + 9rem), min(20rem, ${ARCHIVE_NARROW})`,
+};

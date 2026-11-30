@@ -14,8 +14,9 @@ test('loads the production page under /landwoven/ with every story section and i
   await expect(page.getByRole('heading', { level: 1, name: 'Landwoven.' })).toBeVisible();
 
   const regions = page.getByRole('main').getByRole('region');
-  // Five story sections, and the colophon (sources and image credits) inside the epilogue.
-  await expect(regions).toHaveCount(6);
+  // Five story sections, and the colophon (sources and image credits) inside the epilogue
+  // with its four parts: colophon-sources, -photography, -creation and -project.
+  await expect(regions).toHaveCount(10);
   for (const id of ['hero', 'penang', 'perak', 'kuala-lumpur', 'epilogue']) {
     await expect(page.locator(`main > section#${id}`)).toHaveCount(1);
   }
@@ -210,12 +211,16 @@ test.describe('mobile (360px)', () => {
     await page.evaluate(() =>
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
     );
-    // The footer's last content (its note and credits link) ends above the bar.
+    // The footer's last content (its note, after its links) ends above the bar.
     const aboutBox = await page.locator('.site-footer__about').boundingBox();
     expect(aboutBox && aboutBox.y + aboutBox.height).toBeLessThanOrEqual(barTop);
     await page
       .getByRole('contentinfo')
       .getByRole('link', { name: 'Sources and image credits' })
+      .tap({ trial: true });
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: 'Back to the opening' })
       .tap({ trial: true });
     const backToStart = page.getByRole('link', { name: 'Return to the Beginning' });
     await backToStart.scrollIntoViewIfNeeded();

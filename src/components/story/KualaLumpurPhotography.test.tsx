@@ -15,6 +15,7 @@ import {
   photographs,
 } from '../../content/photographs.ts';
 import { chapterContent, memoryPhotoOf } from '../../content/story.ts';
+import { photoUsage } from './Colophon.tsx';
 import { DOCUMENTARY_KIND } from './ChapterSection.tsx';
 import { CinematicDocumentaryPlate } from './CinematicDocumentaryPlate.tsx';
 import { NARROW_MEDIA } from './PhotoSources.tsx';
@@ -166,7 +167,12 @@ describe('Kuala Lumpur in the story', () => {
     const credits = colophon.photography.credits.filter(
       ({ photo }) => photo === kualaLumpurSkyline2023,
     );
-    expect(credits).toEqual([{ photo: kualaLumpurSkyline2023, shown: 'Kuala Lumpur chapter' }]);
+    expect(credits).toEqual([{ photo: kualaLumpurSkyline2023 }]);
+    // Where it is shown is read from the story (Phase 8D.1D): the opening's gateway too.
+    expect(photoUsage(kualaLumpurSkyline2023).map(({ label }) => label)).toEqual([
+      'Opening',
+      'Kuala Lumpur chapter',
+    ]);
     expect(memoryPhotoOf(chapterContent['kuala-lumpur'])).toBe(kualaLumpurKampungBaru);
     render(<App />);
     expect(document.querySelector('#epilogue #memory-photo-kuala-lumpur-skyline-2023')).toBeNull();

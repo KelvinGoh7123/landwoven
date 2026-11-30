@@ -23,19 +23,30 @@ describe('App brand preview', () => {
 
   it('shows the tagline', () => {
     render(<App />);
-    // In the opening, and again as the epilogue's closing line.
+    // In the opening, again as the epilogue's closing line, and in the footer's signature.
     // The epilogue's is revealed a word at a time (Phase 8D.1C.2): one sentence, in spans.
     const taglines = screen.getAllByText(
       (_, el) => el?.tagName === 'P' && el.textContent === 'Every Land Has a Story.',
     );
-    expect(taglines.map((el) => el.className)).toEqual(['hero__tagline', 'epilogue__tagline']);
+    expect(taglines.map((el) => el.className)).toEqual([
+      'hero__tagline',
+      'epilogue__tagline',
+      'site-footer__tagline',
+    ]);
     for (const tagline of taglines) expect(tagline).toBeVisible();
   });
 
   it('presents "Volume 01 — Threads of the Peninsula" as one readable phrase', () => {
     render(<App />);
-    const volume = screen.getByText('Threads of the Peninsula').closest('p');
-    expect(volume).not.toBeNull();
+    // The opening's; the colophon's title page (Phase 8D.1D) sets the title on its own.
+    const [volume, identity] = screen
+      .getAllByText('Threads of the Peninsula')
+      .map((el) => el.closest('p'));
     expect(volume?.textContent).toBe('Volume 01 — Threads of the Peninsula');
+    expect(identity).toHaveClass('colophon__identity');
+    // The footer's signature, as one text.
+    expect(
+      screen.getByText('Volume 01 — Threads of the Peninsula', { selector: 'footer p' }),
+    ).toBeInTheDocument();
   });
 });

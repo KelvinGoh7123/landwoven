@@ -271,19 +271,31 @@ test('Return to the Beginning: hash, focus, palette and history', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'epilogue');
 });
 
-/** The colophon heading's top, and the sticky header's bottom, in the viewport. */
+/**
+ * The archive's first line (its "Colophon · Volume 01" label, Phase 8D.1D: above the
+ * display title and the explicit heading), the heading's bottom, and the sticky header's
+ * bottom and the window's height, in the viewport.
+ */
 const colophonOffset = (page: Page) =>
   page.evaluate(() => ({
-    heading: Math.round(document.getElementById('colophon-title')!.getBoundingClientRect().top),
+    first: Math.round(
+      document.querySelector('#colophon .archive__kicker')!.getBoundingClientRect().top,
+    ),
+    heading: Math.round(document.getElementById('colophon-title')!.getBoundingClientRect().bottom),
     header: Math.round(document.querySelector('header')!.getBoundingClientRect().bottom),
+    height: innerHeight,
   }));
 
-/** The colophon heading settles just below the sticky header: not under it, nor far below. */
+/**
+ * The archive begins just below the sticky header (its first line not under it, nor far
+ * below), and its explicit heading is in full view.
+ */
 const expectBelowHeader = (page: Page) =>
   expect(async () => {
-    const { heading, header } = await colophonOffset(page);
-    expect(heading).toBeGreaterThanOrEqual(header);
-    expect(heading).toBeLessThan(header + 120);
+    const { first, heading, header, height } = await colophonOffset(page);
+    expect(first).toBeGreaterThanOrEqual(header);
+    expect(first).toBeLessThan(header + 120);
+    expect(heading).toBeLessThanOrEqual(height);
   }).toPass();
 
 test('Sources and image credits: footer link, focus, header offset, history and return', async ({
@@ -292,12 +304,41 @@ test('Sources and image credits: footer link, focus, header offset, history and 
   await openStory(page, '#epilogue');
   const colophon = page.getByRole('region', { name: 'Sources and Image Credits' });
   await expect(colophon).toHaveAttribute('id', 'colophon');
-  // Eight photo credits, and every colophon link opens a new tab and says so.
+  // Eight photo credits. Every link out (sources, photographs, licences) opens a new tab
+  // and says so; the archive's own (its index, and where each photograph is shown, Phase
+  // 8D.1D) stay in the page, in the same tab, each to an element that exists.
   await expect(colophon.locator('li[id^="credit-"]')).toHaveCount(8);
+  let external = 0;
+  const internal: string[] = [];
   for (const link of await colophon.getByRole('link').all()) {
-    await expect(link).toHaveAttribute('target', '_blank');
-    await expect(link).toHaveAccessibleName(/\(opens in a new tab\)$/);
+    const href = (await link.getAttribute('href'))!;
+    if (href.startsWith('#')) {
+      await expect(link).not.toHaveAttribute('target');
+      await expect(link).not.toHaveAccessibleName(/new tab/);
+      await expect(page.locator(href)).toHaveCount(1);
+      internal.push(href);
+    } else {
+      external += 1;
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAccessibleName(/\(opens in a new tab\)$/);
+    }
   }
+  // 15 sources; each photograph's source and licence, and 3 ShareAlike notices.
+  expect(external).toBe(15 + 8 * 2 + 3);
+  // The index's three parts; then 13 places shown (3 in the opening, 8 chapters, 3 memories).
+  expect(internal.slice(0, 3)).toEqual([
+    '#colophon-sources',
+    '#colophon-photography',
+    '#colophon-creation',
+  ]);
+  expect(internal.slice(3).sort()).toEqual(
+    [
+      ...['#hero', '#hero', '#hero'],
+      ...['#penang', '#penang', '#penang', '#perak', '#perak'],
+      ...['#kuala-lumpur', '#kuala-lumpur'],
+      ...['#epilogue', '#epilogue', '#epilogue'],
+    ].sort(),
+  );
   // No id appears twice on the page.
   const duplicates = await page.evaluate(() => {
     const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
@@ -340,6 +381,41 @@ test('Sources and image credits: footer link, focus, header offset, history and 
   await expect(page).toHaveURL(/#hero$/);
   await expect(page.locator('#hero')).toBeFocused();
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'opening');
+});
+
+test('the archive index and footer: in-page links that move focus, and history', async ({
+  page,
+}) => {
+  await openStory(page, '#colophon');
+  const index = page.getByRole('navigation', { name: 'The archive' });
+  await index.getByRole('link', { name: /^02 Documentary Photography/ }).click();
+  await expect(page).toHaveURL(/#colophon-photography$/);
+  const part = page.getByRole('region', { name: 'Documentary Photography' });
+  await expect(part).toBeFocused();
+  // Tab moves on from the part to its first photograph's links.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#credit-photo-penang-shophouses a').first()).toBeFocused();
+  // Where a photograph is shown: back to its chapter, at once, and focused.
+  await page
+    .locator('#credit-photo-perak-gua-kajang')
+    .getByRole('link', { name: 'Perak chapter' })
+    .click();
+  await expect(page).toHaveURL(/#perak$/);
+  await expect(page.locator('#perak')).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/#colophon-photography$/);
+
+  // The footer: its chapters, and the way back named apart from the epilogue's.
+  const footer = page.getByRole('contentinfo').getByRole('navigation', { name: 'Volume 01' });
+  await expect(footer.getByRole('link')).toHaveCount(5);
+  await footer.getByRole('link', { name: /^03 Kuala Lumpur\s?: Between Two Worlds$/ }).click();
+  await expect(page).toHaveURL(/#kuala-lumpur$/);
+  await expect(page.locator('#kuala-lumpur')).toBeFocused();
+  await footer.getByRole('link', { name: 'Back to the opening' }).click();
+  await expect(page).toHaveURL(/#hero$/);
+  await expect(page.locator('#hero')).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'opening');
+  await expect(page.getByRole('link', { name: 'Return to the Beginning' })).toHaveCount(1);
 });
 
 test('a #colophon deep link opens at the credits, below the header', async ({ page }) => {

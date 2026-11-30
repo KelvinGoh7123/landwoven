@@ -1,7 +1,8 @@
 /**
- * Sources and image credits (Phase 6): the colophon that closes the epilogue. It gathers
- * the cultural sources behind the story, the six documentary photographs with their full
- * credits, what the original artwork is (and is not), and how the site was built.
+ * Sources and image credits (Phase 6; "The Living Archive", Phase 8D.1D): the colophon that
+ * closes the epilogue. It gathers the cultural sources behind the story, the eight
+ * documentary photographs with their full credits, what the original artwork is (and is
+ * not), and how the site was built.
  *
  * Every source below is one the story's content files cite (story.ts, heritage.ts,
  * perakHeritage.ts, kualaLumpurHeritage.ts, photographs.ts). The photographs keep their
@@ -24,6 +25,14 @@ import {
 
 /** The colophon's id: the target of the footer's "Sources and image credits" link. */
 export const COLOPHON_ID = 'colophon';
+
+/**
+ * The archive's three parts, each a target of its index (Phase 8D.1D): their ids, in
+ * order, are the colophon's own, followed by the part.
+ */
+export const ARCHIVE_PARTS = ['sources', 'photography', 'creation'] as const;
+export type ArchivePart = (typeof ARCHIVE_PARTS)[number];
+export const archivePartId = (part: ArchivePart) => `${COLOPHON_ID}-${part}`;
 
 /**
  * A cultural source, split into its parts so the colophon can set them apart (the title
@@ -54,10 +63,13 @@ export interface SourceGroup {
   sources: readonly ColophonSource[];
 }
 
+/**
+ * A photograph's credit. Where it is shown (the opening, its chapter, the epilogue) is not
+ * written here but read from where the story places it (Colophon.tsx, photoUsage), so it
+ * cannot drift from the story (Phase 8D.1D).
+ */
 export interface PhotoCredit {
   photo: Photograph;
-  /** Where the photograph appears in the story. */
-  shown: string;
 }
 
 /** The credit entry's id for a photograph (distinct from its figures' ids). */
@@ -181,31 +193,51 @@ const sourceGroups: readonly SourceGroup[] = [
 
 /** The eight photographs in story order, then the epilogue's own. */
 const photoCredits: readonly PhotoCredit[] = [
-  { photo: penangShophouses, shown: 'Penang chapter' },
-  { photo: penangFiveFootWay, shown: 'Penang chapter' },
-  { photo: penangLimJetty, shown: 'Penang chapter' },
-  { photo: perakLenggongAerial, shown: 'Perak chapter and the epilogue' },
-  { photo: perakGuaKajang, shown: 'Perak chapter' },
-  { photo: kualaLumpurKampungBaru, shown: 'Kuala Lumpur chapter and the epilogue' },
-  { photo: kualaLumpurSkyline2023, shown: 'Kuala Lumpur chapter' },
-  { photo: penangStreetJunction, shown: 'Epilogue' },
+  { photo: penangShophouses },
+  { photo: penangFiveFootWay },
+  { photo: penangLimJetty },
+  { photo: perakLenggongAerial },
+  { photo: perakGuaKajang },
+  { photo: kualaLumpurKampungBaru },
+  { photo: kualaLumpurSkyline2023 },
+  { photo: penangStreetJunction },
 ];
 
 export const colophon = {
   eyebrow: 'Colophon',
+  /** The archive's display title, above its explicit heading (Phase 8D.1D). */
+  title: ['The Living', 'Archive.'],
   heading: 'Sources and Image Credits',
   motto: 'Behind every thread, a story.',
   intro:
     'The heritage bodies and published research behind each chapter, the documentary photographs that show its places, and a note on the original digital artwork that interprets them.',
   sources: {
-    heading: 'Cultural sources',
+    heading: 'Cultural Sources',
+    title: 'The knowledge behind the journey.',
     note: 'The histories in this volume are drawn from heritage bodies and published research. Each discovery also lists the sources it draws on.',
     groups: sourceGroups,
   },
   photography: {
-    heading: 'Documentary photography',
+    heading: 'Documentary Photography',
+    title: 'Eight photographs. Three places.',
     note: 'Eight photographs of real places, each used under its own licence and credited in full where it appears.',
     credits: photoCredits,
+  },
+  creation: {
+    heading: 'Art & Creation',
+    title: 'The making of LANDWOVEN.',
+    /**
+     * The three strands the volume is woven from, each restating what this colophon
+     * records (the sources above, the photographs above, the artwork below).
+     */
+    strands: [
+      { term: 'Cultural research', detail: 'Heritage bodies and published research.' },
+      {
+        term: 'Documentary photography',
+        detail: 'Eight real photographs, each under its own licence.',
+      },
+      { term: 'Original artwork', detail: 'Three stylised 3D environments and the gold thread.' },
+    ],
   },
   artwork: {
     heading: 'Original digital artwork',
@@ -222,7 +254,7 @@ export const colophon = {
     ],
   },
   project: {
-    heading: 'Project information',
+    heading: 'Project Information',
     body: [
       'LANDWOVEN is an independent digital heritage project. Volume 01, Threads of the Peninsula, follows Penang, Perak and Kuala Lumpur.',
       'It is not affiliated with or endorsed by UNESCO, the heritage bodies and researchers cited, or the photographers credited.',

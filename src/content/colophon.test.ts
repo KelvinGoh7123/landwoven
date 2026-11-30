@@ -3,7 +3,14 @@
  * claims it replaced, and the colophon's sources and photo credits.
  */
 import { describe, expect, it } from 'vitest';
-import { COLOPHON_ID, citation, colophon, creditId } from './colophon.ts';
+import {
+  ARCHIVE_PARTS,
+  archivePartId,
+  COLOPHON_ID,
+  citation,
+  colophon,
+  creditId,
+} from './colophon.ts';
 import { penangFeatures } from './heritage.ts';
 import { klDiscoveries } from './kualaLumpurHeritage.ts';
 import { perakDiscoveries } from './perakHeritage.ts';
@@ -58,23 +65,31 @@ describe('cultural accuracy', () => {
 });
 
 describe('colophon', () => {
-  it('has the five sections, in order', () => {
+  it('has its parts, in order, under the living archive', () => {
     expect(COLOPHON_ID).toBe('colophon');
     expect(colophon.heading).toBe('Sources and Image Credits');
+    expect(colophon.title.join(' ')).toBe('The Living Archive.');
+    expect(ARCHIVE_PARTS.map(archivePartId)).toEqual([
+      'colophon-sources',
+      'colophon-photography',
+      'colophon-creation',
+    ]);
     expect(
-      [
-        colophon.sources,
-        colophon.photography,
-        colophon.artwork,
-        colophon.development,
-        colophon.project,
-      ].map((section) => section.heading),
+      [colophon.sources, colophon.photography, colophon.creation, colophon.project].map(
+        (section) => section.heading,
+      ),
     ).toEqual([
-      'Cultural sources',
-      'Documentary photography',
+      'Cultural Sources',
+      'Documentary Photography',
+      'Art & Creation',
+      'Project Information',
+    ]);
+    expect(colophon.photography.title).toBe('Eight photographs. Three places.');
+    expect(colophon.creation.title).toBe('The making of LANDWOVEN.');
+    // Within Art & Creation, unchanged.
+    expect([colophon.artwork.heading, colophon.development.heading]).toEqual([
       'Original digital artwork',
       'Design and development',
-      'Project information',
     ]);
   });
 
@@ -121,7 +136,7 @@ describe('colophon', () => {
     }
   });
 
-  it('credits all eight photographs once, with unique ids and where each is shown', () => {
+  it('credits all eight photographs once, with unique ids', () => {
     const credits = colophon.photography.credits;
     expect(credits).toHaveLength(8);
     expect(credits.map(({ photo }) => photo.id).sort()).toEqual(
@@ -130,15 +145,19 @@ describe('colophon', () => {
     const ids = credits.map(({ photo }) => creditId(photo));
     expect(new Set(ids).size).toBe(8);
     // Distinct from the figures' own ids (the photo id, and memory-<id> in the epilogue).
-    for (const { photo, shown } of credits) {
+    for (const { photo } of credits) {
       expect(creditId(photo)).not.toBe(photo.id);
       expect(creditId(photo)).not.toBe(`memory-${photo.id}`);
-      expect(shown).not.toBe('');
     }
   });
 
   it('says the artwork is interpretive and the project independent, without owner details', () => {
-    const text = JSON.stringify([colophon.artwork, colophon.development, colophon.project]);
+    const text = JSON.stringify([
+      colophon.creation,
+      colophon.artwork,
+      colophon.development,
+      colophon.project,
+    ]);
     expect(text).toContain('stylised artistic interpretations');
     expect(text).toContain('not affiliated with or endorsed by UNESCO');
     expect(text).not.toMatch(/©|copyright|all rights reserved|MIT|@|portfolio|contact/i);

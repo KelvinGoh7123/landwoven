@@ -4666,23 +4666,46 @@
   }
 
   /*
-   * The colophon (sources and image credits): a quiet research archive after the way back.
-   * The introduction is centred like the epilogue above it; the records are set left for
-   * reading. Its layouts follow its own width (a container, so the desktop scene reserve
-   * counts) in rem, so they follow the reader's text size. Long titles and URLs wrap.
-   * Gold is kept to a short thread, the chapter numerals (large type on ink), separators and
-   * link underlines; the text is paper and bone on ink (approved AA pairs).
+   * "The Living Archive" (Phase 8D.1D; "The Collector's Edition", Phase 8D.1D.2; the Phase
+   * 6 colophon, a quiet research archive, before it): the record behind the journey, set as
+   * the closing pages of a collector's edition, between the Eternal Thread's emotional
+   * close and the footer's back cover. The introduction is centred like the epilogue above
+   * it; the records are set to the left for reading. Its layouts follow its own width (a
+   * container, so the desktop scene reserve counts) in rem, so they follow the reader's
+   * text size; the photographic catalogue's follow the window (64rem), as its sizes
+   * attributes do (photoSizes.ts). Gold is the thread: the knots, the numbers, the frames,
+   * the rules and the link underlines. Each destination's own colour marks only its short
+   * rules and dots (decorative; text stays paper and bone on ink, approved AA pairs). Long
+   * titles and URLs wrap.
    */
   .colophon {
+    --archive-gap: clamp(3.5rem, 8svh, 5.5rem);
     container-type: inline-size;
     display: grid;
-    gap: var(--space-9);
+    gap: var(--archive-gap);
     inline-size: 100%;
     margin-block-start: var(--space-9);
-    padding-block-start: var(--space-7);
+    padding-block-start: var(--space-8);
     border-block-start: var(--line-hairline) solid var(--hairline-color);
     text-align: start;
     overflow-wrap: anywhere;
+  }
+
+  /* Each destination's colour (as its epilogue memory's), and gold for the epilogue's own. */
+  :is(.colophon, .site-footer) [data-accent] {
+    --accent: var(--thread-gold);
+  }
+
+  :is(.colophon, .site-footer) [data-accent='penang'] {
+    --accent: var(--pg-terracotta);
+  }
+
+  :is(.colophon, .site-footer) [data-accent='perak'] {
+    --accent: color-mix(in oklab, var(--pk-jade) 80%, var(--bone));
+  }
+
+  :is(.colophon, .site-footer) [data-accent='kuala-lumpur'] {
+    --accent: var(--kl-glass);
   }
 
   /* Full width of the colophon (the scrim's fit-content would shrink the records). */
@@ -4691,18 +4714,56 @@
     inline-size: auto;
   }
 
+  /* The parts are focus targets for the index (tabIndex=-1), not controls: no ring. */
+  .archive-act:focus {
+    outline: none;
+  }
+
+  /* --------------------------------------------- I. Entering the archive */
+
   .colophon__head {
     display: grid;
     justify-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
     text-align: center;
   }
 
-  .colophon__heading {
+  .archive__kicker {
+    color: var(--thread-gold-bright);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .archive__kicker-sep {
+    color: var(--thread-gold);
+  }
+
+  /* The display title: two lines that arrive in turn, whole (never clipped). */
+  .archive__title {
+    margin-block-start: var(--space-2);
     font-family: var(--font-display);
-    font-size: var(--step-4);
-    line-height: var(--leading-heading);
+    font-size: clamp(var(--step-5), 7.5vw, var(--step-6));
+    font-style: italic;
+    line-height: 0.98;
     letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  .archive__title-line {
+    display: inline-block;
+  }
+
+  /* The explicit heading: what the archive is, set plainly beneath its title. */
+  .colophon__heading {
+    margin-block-start: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--step-0);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    line-height: var(--leading-heading);
+    text-transform: uppercase;
     text-wrap: balance;
   }
 
@@ -4714,75 +4775,293 @@
   }
 
   .colophon__intro {
-    max-inline-size: 44ch;
-    margin-block-start: var(--space-2);
+    max-inline-size: 46ch;
     color: var(--bone);
+    font-size: var(--step--1);
     text-wrap: pretty;
   }
 
-  /* A short length of thread, fading at both ends (quieter than the epilogue's knot rule). */
-  .colophon__rule {
-    inline-size: min(100%, 8rem);
+  /*
+   * The thread from the journey: the diamond resolves first, then a fine gold line is
+   * drawn outward from it to both sides (the line and the knot are separate layers, so
+   * drawing the line never squeezes the knot).
+   */
+  .archive__thread {
+    position: relative;
+    display: block;
+    inline-size: min(100%, 24rem);
+    block-size: 0.75rem;
+    margin-block: var(--space-4) var(--space-2);
+  }
+
+  .archive__thread::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 50%;
     block-size: var(--line-thread);
-    margin-block-start: var(--space-4);
-    border: 0;
-    background: linear-gradient(90deg, transparent, var(--thread-gold), transparent);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--thread-gold) 35%,
+      var(--thread-gold) 65%,
+      transparent
+    );
+    translate: 0 -50%;
   }
 
-  .colophon__block {
+  .archive__thread::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 0.6rem;
+    block-size: 0.6rem;
+    border: 1.5px solid var(--thread-gold-bright);
+    background-color: var(--chapter-bg);
+    translate: -50% -50%;
+    rotate: 45deg;
+  }
+
+  /* The index: the archive's three parts, as the contents page of a collector's edition. */
+  .archive__index {
+    inline-size: min(100%, 60rem);
+  }
+
+  .archive__index ol {
     display: grid;
-    align-content: start;
-    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    border-block: var(--line-hairline) solid var(--hairline-color);
+    list-style: none;
   }
 
-  /* Section labels: mono caps, with a hairline running on to the edge. */
-  .colophon__label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
+  .archive__index li + li {
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .archive__index a {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--space-4);
+    min-block-size: var(--target-min);
+    padding: var(--space-4);
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+    transition: background-color var(--dur-base) var(--ease-out-silk);
+  }
+
+  .archive__index-number {
+    grid-row: span 2;
+    color: var(--thread-gold);
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-style: italic;
+    line-height: 1;
+    transition:
+      color var(--dur-base) var(--ease-out-silk),
+      translate var(--dur-base) var(--ease-out-silk);
+  }
+
+  .archive__index-name {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: var(--leading-heading);
+  }
+
+  .archive__index-detail {
+    color: var(--bone);
     font-family: var(--font-mono);
     font-size: var(--step--1);
     letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
   }
 
-  .colophon__label::after {
+  /*
+   * Pointing at or focusing an entry: its number brightens and steps forward, and a gold
+   * line is drawn under it; pressing it, the line brightens. Feedback only: the link
+   * itself is never delayed.
+   */
+  .archive__index a::after {
     content: '';
-    flex: 1;
-    border-block-start: var(--line-hairline) solid var(--hairline-color);
+    position: absolute;
+    inset-inline: var(--space-4);
+    inset-block-end: -1px;
+    block-size: var(--line-thread);
+    background-color: var(--thread-gold);
+    scale: 0 1;
+    transform-origin: left center;
+    transition: scale var(--dur-base) var(--ease-out-silk);
+  }
+
+  .archive__index a:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--paper) 4%, transparent);
+  }
+
+  .archive__index a:is(:hover, :focus-visible) .archive__index-number {
+    color: var(--thread-gold-bright);
+    translate: 0.15em 0;
+  }
+
+  .archive__index a:is(:hover, :focus-visible)::after {
+    scale: 1 1;
+  }
+
+  .archive__index a:active {
+    background-color: color-mix(in oklab, var(--thread-gold) 10%, transparent);
+  }
+
+  .archive__index a:active::after {
+    background-color: var(--thread-gold-bright);
+  }
+
+  /* From 44rem: the three side by side. */
+  @container (width >= 44rem) {
+    .archive__index ol {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .archive__index li + li {
+      border-block-start: 0;
+      border-inline-start: var(--line-hairline) solid var(--hairline-color);
+    }
+
+    .archive__index a {
+      padding-inline: var(--space-5);
+    }
+  }
+
+  /* ------------------------------------------------------- the parts' heads */
+
+  .archive-act {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+  }
+
+  .archive-act__head {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    column-gap: var(--space-5);
+    row-gap: var(--space-2);
+    padding-block-end: var(--space-4);
+  }
+
+  /* A fine line from the number into the part: gold, fading towards the far edge. */
+  .archive-act__head::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: var(--line-hairline);
+    background: linear-gradient(90deg, var(--thread-gold), var(--hairline-color) 45%);
+    transform-origin: left center;
+  }
+
+  .archive-act__number {
+    grid-row: 1 / span 3;
+    align-self: start;
+    color: var(--thread-gold);
+    font-family: var(--font-display);
+    font-size: clamp(var(--step-5), 7vw, var(--step-6));
+    font-style: italic;
+    line-height: 0.8;
+  }
+
+  .colophon__label {
+    color: var(--thread-gold-bright);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .archive-act__title {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-style: italic;
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
   }
 
   .colophon__note {
     max-inline-size: 60ch;
     color: var(--bone);
     font-size: var(--step--1);
+    text-wrap: pretty;
   }
 
-  /* Cultural sources: a chapter index. */
+  /* Narrow (or enlarged text): the number above the heading. */
+  @container (width < 30rem) {
+    .archive-act__head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .archive-act__number {
+      grid-row: auto;
+    }
+  }
+
+  /* ---------------------------------------------- II. Cultural sources */
+
+  /*
+   * A compact research catalogue: each destination's identity (number, place, title and
+   * count, over its own short rule of colour) beside its references, divided by fine
+   * rules only. The identity's number sits level with its first reference's title.
+   */
   .colophon__index {
     display: grid;
-    margin-block-start: var(--space-4);
   }
 
   .colophon__group {
     display: grid;
-    gap: var(--space-5);
-    padding-block: var(--space-6);
+    gap: var(--space-3);
+    padding-block: var(--space-5);
     border-block-start: var(--line-hairline) solid var(--hairline-color);
   }
 
-  .colophon__chapter {
-    display: grid;
-    align-content: start;
-    gap: var(--space-2);
+  .colophon__group:first-child {
+    border-block-start: 0;
+    padding-block-start: 0;
   }
 
+  .colophon__chapter {
+    position: relative;
+    display: grid;
+    align-self: start;
+    align-content: start;
+    gap: var(--space-1);
+    padding-block-end: var(--space-3);
+  }
+
+  /* The destination's short rule of colour, beneath its identity. */
+  .colophon__chapter::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: 2.5rem;
+    block-size: 2px;
+    background-color: var(--accent);
+    transform-origin: left center;
+  }
+
+  /* The number and the place on one line. */
   .colophon__place {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-3);
     font-family: var(--font-mono);
     font-size: var(--step--1);
+    font-weight: 400;
     letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
   }
@@ -4790,35 +5069,61 @@
   .colophon__numeral {
     color: var(--thread-gold);
     font-family: var(--font-display);
-    font-size: var(--step-3);
+    font-size: clamp(var(--step-4), 6vw, var(--step-5));
     font-style: italic;
     letter-spacing: 0;
-    line-height: 1;
+    line-height: 0.9;
     text-transform: none;
   }
 
   .colophon__chapter-title {
     color: var(--bone);
     font-family: var(--font-display);
+    font-size: var(--step-1);
     font-style: italic;
+    line-height: var(--leading-heading);
+  }
+
+  .colophon__count {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--bone);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .colophon__count::before {
+    content: '';
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border-radius: 50%;
+    background-color: var(--accent);
   }
 
   .colophon__sources,
   .colophon__credits {
     display: grid;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* The references: two balanced columns where there is room, each entry above a fine rule. */
   .colophon__sources {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-    gap: var(--space-5) var(--space-7);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    column-gap: var(--space-7);
   }
 
   .colophon__source {
     display: grid;
     align-content: start;
     gap: var(--space-1);
+    padding-block: var(--space-3);
+    border-block-start: var(--line-hairline) solid
+      color-mix(in oklab, var(--paper) 14%, transparent);
   }
 
   .colophon__source-title,
@@ -4846,53 +5151,88 @@
     letter-spacing: var(--tracking-mono);
   }
 
-  /* From 44rem: each chapter's number and title beside its sources. */
+  /* From 44rem: each destination's identity in a column beside its references. */
   @container (width >= 44rem) {
     .colophon__group {
-      grid-template-columns: 11rem minmax(0, 1fr);
+      grid-template-columns: 13rem minmax(0, 1fr);
       column-gap: var(--space-7);
     }
 
-    .colophon__place {
-      flex-direction: column;
-      gap: var(--space-2);
+    /* Level with the first reference's title (below its rule and padding). */
+    .colophon__chapter {
+      padding-block-start: var(--space-3);
+    }
+
+    .colophon__sources > .colophon__source:nth-child(-n + 2) {
+      border-block-start-color: transparent;
     }
   }
 
-  /* Documentary photography: an index of credits, each beside its photograph. */
-  .colophon__credits {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+  /* ------------------------------------- III. The photographic archive */
+
+  .archive-catalogue {
     gap: var(--space-7);
-    margin-block-start: var(--space-4);
   }
 
-  .colophon__credit {
+  .archive-photo {
+    position: relative;
     display: grid;
-    grid-template-columns: 6rem minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-5);
+    align-content: start;
+    gap: var(--space-4);
   }
 
-  /* Its own ratio, reserved before the image loads, on a quiet ink-soft ground. */
-  .colophon__thumb {
+  .archive-photo:focus {
+    outline: none;
+  }
+
+  /*
+   * The photograph, whole in its own proportion (reserved before it loads) on a quiet
+   * ink-soft ground; on a short screen never taller than the screen. Its fine gold frame
+   * stands a little off it.
+   */
+  .archive-photo__frame {
+    position: relative;
     inline-size: 100%;
+    max-inline-size: min(100%, calc((100svh - 7rem) * var(--photo-r)));
+    aspect-ratio: var(--photo-ratio);
     background-color: var(--ink-soft);
   }
 
-  .colophon__thumb img {
+  .archive-photo--portrait .archive-photo__frame {
+    max-inline-size: min(100%, 20rem, calc((100svh - 7rem) * var(--photo-r)));
+  }
+
+  .archive-photo__frame img {
     display: block;
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+    transition: scale var(--dur-slow) var(--ease-out-silk);
   }
 
-  .colophon__credit-body {
+  .archive-photo__frame::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--space-2));
+    border: var(--line-hairline) solid color-mix(in oklab, var(--thread-gold) 55%, transparent);
+    pointer-events: none;
+    transition:
+      border-color var(--dur-base) var(--ease-out-silk),
+      inset var(--dur-base) var(--ease-out-silk);
+  }
+
+  /* The record: plate number, title, maker, licence, and where the story shows it. */
+  .archive-photo__record {
     display: grid;
+    align-content: start;
     gap: var(--space-2);
+    max-inline-size: 36rem;
   }
 
-  /* The plate numbers it is shown under: the catalogue's cross-reference (Phase 6G). */
   .colophon__plates {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     color: var(--thread-gold-bright);
     font-family: var(--font-mono);
     font-size: var(--step--1);
@@ -4900,14 +5240,24 @@
     text-transform: uppercase;
   }
 
-  .colophon__shown {
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-    letter-spacing: var(--tracking-mono);
-    text-transform: uppercase;
+  /* The chapter's colour: the detail that completes each entry. */
+  .colophon__plates::before {
+    content: '';
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 2px;
+    background-color: var(--accent);
+    transform-origin: left center;
+  }
+
+  .archive-photo .colophon__credit-title {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
   }
 
   .colophon__licence {
+    color: color-mix(in oklab, var(--paper) 88%, var(--bone));
     font-size: var(--step--1);
   }
 
@@ -4916,22 +5266,283 @@
     margin-block-start: var(--space-1);
   }
 
-  /* Narrow (or enlarged text): the photograph above its credit. */
-  @container (width < 22rem) {
-    .colophon__credit {
-      grid-template-columns: minmax(0, 1fr);
+  .colophon__shown {
+    margin-block-start: var(--space-1);
+    padding-block-start: var(--space-2);
+    border-block-start: var(--line-hairline) solid
+      color-mix(in oklab, var(--paper) 14%, transparent);
+    font-size: var(--step--1);
+  }
+
+  .colophon__shown-label {
+    margin-inline-end: var(--space-2);
+    color: var(--bone);
+    font-family: var(--font-mono);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  /* Pointing at or focusing an entry's links: its frame closes in, in brighter gold. */
+  .archive-photo:has(a:is(:hover, :focus-visible)) .archive-photo__frame::after {
+    inset: calc(-1 * var(--space-1));
+    border-color: var(--thread-gold-bright);
+  }
+
+  @media (hover: hover) {
+    .archive-photo:has(a:hover) .archive-photo__frame img {
+      scale: 1.015;
     }
 
-    .colophon__thumb {
-      inline-size: 7rem;
+    .archive-photo__frame {
+      overflow: clip;
+      overflow-clip-margin: var(--space-2);
     }
   }
 
-  /* The artwork and the build side by side, then what the project is. */
+  /*
+   * From 64rem, the curated gallery (ten columns, 3rem apart; photoSizes.ts,
+   * ARCHIVE_SIZES). A feature runs the full width: the photograph in three fifths, at
+   * most 37.5rem, its record beside it at its foot (facing it, for the closing one). The
+   * rows of two share one pair of tracks (subgrid): the photographs stand on one line and
+   * their captions start on the next, so a place's photographs read together.
+   */
+  @media (width >= 64rem) {
+    .archive-catalogue {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      column-gap: 3rem;
+      row-gap: 0;
+    }
+
+    .archive-photo {
+      grid-row: span 2;
+      margin-block-end: var(--space-8);
+    }
+
+    .archive-photo:last-child {
+      margin-block-end: 0;
+    }
+
+    .archive-photo--feature {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: end;
+      column-gap: 3rem;
+    }
+
+    .archive-photo--feature .archive-photo__frame {
+      max-inline-size: min(100%, 37.5rem, calc((100svh - 7rem) * var(--photo-r)));
+    }
+
+    .archive-photo--reverse {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+
+    /* The closing street (4:3): a little smaller, so it does not stand taller than a row. */
+    .archive-photo--reverse .archive-photo__frame {
+      order: 2;
+      justify-self: end;
+      max-inline-size: min(100%, 32rem, calc((100svh - 7rem) * var(--photo-r)));
+    }
+
+    .archive-photo--reverse .archive-photo__record {
+      justify-self: end;
+      text-align: end;
+    }
+
+    .archive-photo--reverse .colophon__plates {
+      justify-content: flex-end;
+    }
+
+    .archive-photo:is(.archive-photo--wide, .archive-photo--narrow, .archive-photo--portrait) {
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    :is(.archive-photo--wide, .archive-photo--narrow, .archive-photo--portrait)
+      .archive-photo__frame {
+      align-self: end;
+    }
+
+    :is(.archive-photo--wide, .archive-photo--narrow, .archive-photo--portrait)
+      .archive-photo__record {
+      margin-block-start: var(--space-5);
+    }
+
+    .archive-photo--wide {
+      grid-column: span 6;
+    }
+
+    .archive-photo--wide .archive-photo__frame {
+      max-inline-size: min(100%, 37.5rem, calc((100svh - 7rem) * var(--photo-r)));
+    }
+
+    .archive-photo:is(.archive-photo--narrow, .archive-photo--portrait) {
+      grid-column: span 4;
+    }
+  }
+
+  /* ------------------------------------------------ IV. Art & creation */
+
+  /*
+   * The three strands the volume is woven from, drawn together into one diamond: each
+   * strand's length of thread above its name; beneath them (from 44rem) three fine lines
+   * converging from the three columns to the knot.
+   */
+  .archive-strands {
+    position: relative;
+    display: grid;
+    justify-items: center;
+  }
+
+  .archive-strands__list {
+    display: grid;
+    inline-size: 100%;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .archive-strands__strand {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    padding-block-start: var(--space-4);
+  }
+
+  /* Each strand's length of thread, in the braid's three golds. */
+  .archive-strands__strand::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 2px;
+    background: linear-gradient(90deg, var(--strand-tone), transparent);
+    transform-origin: left center;
+  }
+
+  .archive-strands__strand[data-strand='0'] {
+    --strand-tone: var(--thread-gold);
+  }
+
+  .archive-strands__strand[data-strand='1'] {
+    --strand-tone: var(--thread-gold-bright);
+  }
+
+  .archive-strands__strand[data-strand='2'] {
+    --strand-tone: color-mix(in oklab, var(--thread-gold) 72%, var(--bone));
+  }
+
+  .archive-strands__term {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-style: italic;
+    line-height: var(--leading-heading);
+  }
+
+  .archive-strands__detail {
+    color: var(--bone);
+    font-size: var(--step--1);
+  }
+
+  /* The converging lines: drawn from each strand down into the diamond (from 44rem). */
+  .archive-strands__weave {
+    display: none;
+    inline-size: 100%;
+    block-size: 3rem;
+    margin-block-start: var(--space-4);
+    overflow: visible;
+    fill: none;
+    stroke: var(--thread-gold);
+    stroke-width: 1;
+  }
+
+  .archive-strands__weave path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .archive-strands__weave path:nth-child(2) {
+    stroke: var(--thread-gold-bright);
+  }
+
+  /* Where they are tied: the diamond, on one fine line across them (stacked, below 44rem). */
+  .archive-strands__knot {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    block-size: 0.75rem;
+    margin-block-start: var(--space-5);
+  }
+
+  .archive-strands__knot::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 50%;
+    block-size: var(--line-hairline);
+    background: linear-gradient(90deg, transparent, var(--thread-gold) 50%, transparent);
+  }
+
+  .archive-strands__knot::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 0.7rem;
+    block-size: 0.7rem;
+    border: 1.5px solid var(--thread-gold-bright);
+    background-color: var(--thread-gold);
+    box-shadow: inset 0 0 0 0.16rem var(--chapter-bg);
+    translate: -50% -50%;
+    rotate: 45deg;
+  }
+
+  @container (width >= 44rem) {
+    .archive-strands__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-7);
+    }
+
+    .archive-strands__weave {
+      display: block;
+    }
+
+    /* The lines meet at the diamond's top corner: no line across. */
+    .archive-strands__knot {
+      inline-size: 0.75rem;
+      margin-block-start: -1px;
+    }
+
+    .archive-strands__knot::before {
+      display: none;
+    }
+
+    .archive-strands__knot::after {
+      inset-block-start: 0.5rem;
+    }
+  }
+
   .colophon__about {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    gap: var(--space-8);
+    gap: var(--space-5) var(--space-8);
+    margin-block-start: var(--space-2);
+  }
+
+  .colophon__about-block {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+
+  .colophon__about-heading {
+    color: var(--thread-gold-bright);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 400;
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
   }
 
   .colophon__about p {
@@ -4944,24 +5555,61 @@
     font-size: var(--step--1);
   }
 
+  /* ------------------------------------------- V. Project information */
+
+  /* The publication's imprint: centred, quiet, leading into the back cover beneath. */
   .colophon__project {
+    display: grid;
     justify-items: center;
+    gap: var(--space-3);
     text-align: center;
   }
 
-  .colophon__project .colophon__label {
-    inline-size: 100%;
+  .colophon__project .archive-act__head {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    inline-size: min(100%, 36rem);
   }
 
-  .colophon__project .colophon__label::before {
-    content: '';
-    flex: 1;
-    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  .colophon__project .archive-act__head::after {
+    background: linear-gradient(90deg, transparent, var(--thread-gold), transparent);
+    transform-origin: center;
   }
 
-  .colophon__project p:first-of-type {
-    max-inline-size: 36ch;
+  .colophon__identity {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
     margin-block-start: var(--space-2);
+  }
+
+  .colophon__identity-mark {
+    color: var(--thread-gold-bright);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.22em;
+  }
+
+  .colophon__identity-title {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-style: italic;
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  .colophon__places {
+    color: var(--bone);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .colophon__places + p {
+    margin-block-start: var(--space-2);
+    max-inline-size: 38ch;
     font-family: var(--font-display);
     font-size: var(--step-1);
     font-style: italic;
@@ -4969,22 +5617,25 @@
     text-wrap: balance;
   }
 
-  .colophon__project p + p {
+  .colophon__places + p + p {
     max-inline-size: 52ch;
     color: var(--bone);
     font-size: var(--step--1);
   }
 
-  /* Links: paper text over a thin gold underline that thickens on hover. */
-  .colophon a {
+  /* ------------------------------------------------------------- links */
+
+  /* Paper text over a thin gold underline that thickens on hover or focus. */
+  .colophon :is(.colophon__source, .archive-photo__record) a {
     color: inherit;
     text-decoration-line: underline;
     text-decoration-color: color-mix(in oklab, var(--thread-gold) 70%, transparent);
     text-decoration-thickness: var(--line-hairline);
     text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--dur-base) var(--ease-out-silk);
   }
 
-  .colophon a:hover {
+  .colophon :is(.colophon__source, .archive-photo__record) a:is(:hover, :focus-visible) {
     text-decoration-color: var(--thread-gold);
     text-decoration-thickness: var(--line-thread);
   }
@@ -5000,6 +5651,309 @@
     stroke-width: 1.2;
     stroke-linecap: round;
     stroke-linejoin: round;
+    transition: translate var(--dur-base) var(--ease-out-silk);
+  }
+
+  /* The arrow leans a little further out on hover or focus. */
+  a:is(:hover, :focus-visible) > .colophon__out {
+    translate: 0.12em -0.12em;
+    stroke: var(--thread-gold-bright);
+  }
+
+  /*
+   * The archive's choreography (Phase 8D.1D, refined in 8D.1D.2), on the reader's scroll:
+   *
+   * - The archive opens: the volume label, then the title's two lines in turn, then the
+   *   heading, motto and note become readable; the diamond resolves, and only then is the
+   *   gold line drawn outward from it; the index's three entries arrive in a stagger.
+   * - The research: each part's number and heading arrive together and a fine line runs on
+   *   from them; each destination's identity settles, its rule of colour extends, and its
+   *   references appear as one group.
+   * - The gallery: each photograph's gold frame establishes itself, the photograph opens
+   *   into it (landscapes and panoramas across, the portrait down), its record settles
+   *   whole, and the chapter's colour is drawn last.
+   * - The making: the three strands are drawn, their names settle, the lines converge, and
+   *   the diamond ties them.
+   * - The imprint settles; the footer's back cover follows (below, with its own stages).
+   *
+   * Each element follows its own view (view()), so scrolling back reverses it and a jump
+   * shows what that position shows. Text only fades and rises, whole: no part of a letter
+   * is ever clipped. Nothing is pinned, waited for or left running. Anything with a link
+   * passes no pointer events until it is half revealed, and is shown at once while it has
+   * keyboard focus. Without scroll-driven animations, under reduced motion and in print,
+   * everything is complete and static.
+   */
+  @supports (animation-timeline: view()) {
+    @media screen {
+      :root:not([data-motion='reduced']) {
+        /* I. The archive opens. */
+        & .archive__kicker {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 18%;
+        }
+
+        & .archive__title-line {
+          animation: archive-settle var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 20% cover 26%;
+        }
+
+        & .archive__title-line + .archive__title-line {
+          animation-range: entry 50% cover 32%;
+        }
+
+        & :is(.colophon__heading, .colophon__motto, .colophon__intro) {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 30% cover 30%;
+        }
+
+        & .archive__thread::after {
+          animation: archive-knot var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 40% cover 26%;
+        }
+
+        & .archive__thread::before {
+          animation: archive-draw-x var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: cover 22% cover 40%;
+        }
+
+        & .archive__index li {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 40% cover 30%;
+        }
+
+        & .archive__index li + li {
+          animation-range: entry 60% cover 34%;
+        }
+
+        & .archive__index li + li + li {
+          animation-range: entry 80% cover 38%;
+        }
+
+        /* The parts' heads. */
+        & .archive-act__head > * {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 10% cover 30%;
+        }
+
+        & .archive-act__head::after {
+          animation: archive-draw-x var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 60% cover 45%;
+        }
+
+        /* II. The research. */
+        & :is(.colophon__chapter, .colophon__sources, .colophon__about-block) {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 20%;
+        }
+
+        & .colophon__sources {
+          animation-range: entry 10% cover 24%;
+        }
+
+        & .colophon__chapter::after {
+          animation: archive-draw-x var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 60% cover 30%;
+        }
+
+        /* III. The gallery: frame, photograph, record, colour. */
+        & .archive-photo__frame::after {
+          animation: archive-frame var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 20%;
+        }
+
+        & .archive-photo__frame img {
+          animation: archive-open-across var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 15% cover 28%;
+        }
+
+        & .archive-photo--portrait .archive-photo__frame img {
+          animation-name: archive-open-down;
+        }
+
+        & .archive-photo__record {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 20% cover 30%;
+        }
+
+        & .colophon__plates::before {
+          animation: archive-draw-x var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 100% cover 40%;
+        }
+
+        /* IV. The making. */
+        & .archive-strands__strand::before {
+          animation: archive-draw-x var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 20% cover 32%;
+        }
+
+        & :is(.archive-strands__term, .archive-strands__detail) {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 30% cover 34%;
+        }
+
+        & .archive-strands__weave {
+          animation: archive-converge linear both;
+          animation-timeline: view();
+          animation-range: entry 30% cover 40%;
+        }
+
+        & .archive-strands__knot::before {
+          animation: archive-draw-x var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 40% cover 40%;
+        }
+
+        & .archive-strands__knot::after {
+          animation: archive-knot var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: cover 34% cover 46%;
+        }
+
+        /* V. The imprint. */
+        & .colophon__project > :not(.archive-act__head) {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 10% cover 30%;
+        }
+
+        /* Never hidden while it holds keyboard focus (or is the target of a link). */
+        &
+          :is(
+            .archive__index li,
+            .colophon__sources,
+            .archive-photo__record,
+            .colophon__project > *
+          ):focus-within,
+        & .archive-photo:focus .archive-photo__record {
+          animation: none;
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root:not([data-motion='full'])
+        :is(
+          .archive__kicker,
+          .archive__title-line,
+          .colophon__heading,
+          .colophon__motto,
+          .colophon__intro,
+          .archive__thread::before,
+          .archive__thread::after,
+          .archive__index li,
+          .archive-act__head > *,
+          .archive-act__head::after,
+          .colophon__chapter,
+          .colophon__chapter::after,
+          .colophon__sources,
+          .colophon__about-block,
+          .archive-photo__frame::after,
+          .archive-photo__frame img,
+          .archive-photo__record,
+          .colophon__plates::before,
+          .archive-strands__strand::before,
+          .archive-strands__term,
+          .archive-strands__detail,
+          .archive-strands__weave,
+          .archive-strands__knot::before,
+          .archive-strands__knot::after,
+          .colophon__project > *
+        ) {
+        animation: none !important;
+      }
+    }
+  }
+
+  /* Whole: a fade and a short rise; no pointer events until half revealed. */
+  @keyframes archive-rise {
+    from {
+      opacity: 0;
+      translate: 0 0.9rem;
+      pointer-events: none;
+    }
+  }
+
+  /* The title's lines: a softer settle (whole lines, never clipped; no reflow). */
+  @keyframes archive-settle {
+    from {
+      opacity: 0;
+      translate: 0 0.35em;
+    }
+  }
+
+  @keyframes archive-draw-x {
+    from {
+      scale: 0 1;
+    }
+  }
+
+  @keyframes archive-draw-y {
+    from {
+      scale: 1 0;
+    }
+  }
+
+  @keyframes archive-knot {
+    from {
+      opacity: 0;
+      scale: 0.3;
+    }
+  }
+
+  /* The converging lines are drawn down from the strands into the diamond. */
+  @keyframes archive-converge {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 -1px 0);
+    }
+  }
+
+  /* The gold frame establishes itself: it closes in from the photograph's edge as it brightens. */
+  @keyframes archive-frame {
+    from {
+      opacity: 0;
+      inset: 0;
+    }
+  }
+
+  /* The photograph opens into its frame: across for landscapes and panoramas ... */
+  @keyframes archive-open-across {
+    from {
+      opacity: 0.15;
+      clip-path: inset(0 7%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  /* ... and down for the portrait. */
+  @keyframes archive-open-down {
+    from {
+      opacity: 0.15;
+      clip-path: inset(6% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
   }
 
   /* ---------------------------------------------------------- chapter title */
@@ -5224,55 +6178,397 @@
 
   /* ----------------------------------------------------------------- footer */
 
+  /*
+   * The final signature (Phase 8D.1D; "The Back Cover", Phase 8D.1D.2): the volume's back
+   * cover. A fine gold thread descends into the diamond above the wordmark; the tagline
+   * and the volume close beneath it; then the volume's contents (its chapters, numbered
+   * and marked in their colours), the sources and the way back; last, what the project
+   * is. Understated: one centred column, no second finale.
+   */
   .site-footer {
     position: relative;
     z-index: var(--z-content);
     background-color: var(--ink);
     color: var(--paper);
-    border-block-start: var(--line-thread) solid var(--thread-gold);
+    border-block-start: var(--line-hairline) solid
+      color-mix(in oklab, var(--thread-gold) 45%, transparent);
   }
 
+  /* One column that never grows past the page (even at 200% text). */
   .site-footer__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-7);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-6);
     max-inline-size: var(--container-max);
     margin-inline: auto;
-    padding: var(--space-8) var(--gutter);
+    padding: var(--space-6) var(--gutter) var(--space-7);
+    text-align: center;
   }
 
-  .site-footer__brand {
+  .site-footer__signature {
     display: grid;
-    gap: var(--space-3);
-  }
-
-  .site-footer__brand .eyebrow {
-    color: var(--bone);
-  }
-
-  .site-footer__about {
-    display: grid;
-    justify-items: start;
+    justify-items: center;
     gap: var(--space-2);
-    max-inline-size: 28rem;
+    max-inline-size: 100%;
+  }
+
+  .site-footer__thread {
+    position: relative;
+    display: block;
+    inline-size: var(--line-thread);
+    block-size: clamp(2rem, 6svh, 3.5rem);
+    margin-block-end: var(--space-4);
+    background: linear-gradient(to bottom, transparent, var(--thread-gold));
+    transform-origin: top center;
+  }
+
+  /*
+   * The diamond the thread resolves into, with its gold heart: the volume tied. Its gold
+   * is a wide gradient, so one restrained highlight can pass through it as it is tied
+   * (below); at rest it is plain gold.
+   */
+  .site-footer__thread::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 50%;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border: 1.5px solid var(--thread-gold-bright);
+    background-color: var(--thread-gold);
+    background-image: linear-gradient(
+      90deg,
+      var(--thread-gold) 40%,
+      color-mix(in oklab, var(--thread-gold-bright) 55%, var(--paper)) 50%,
+      var(--thread-gold) 60%
+    );
+    background-size: 400% 100%;
+    background-position: 0% 0;
+    box-shadow: inset 0 0 0 0.17rem var(--ink);
+    translate: -50% -50%;
+    rotate: 45deg;
+  }
+
+  /* The logotype, never wider than a phone's page (10vw), whatever the text size. */
+  .site-footer__wordmark .wordmark {
+    font-size: min(clamp(var(--step-3), 4.5vw, var(--step-5)), 10vw);
+    letter-spacing: 0.14em;
+  }
+
+  .site-footer__tagline {
+    color: var(--bone);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-style: italic;
+  }
+
+  .site-footer__volume {
+    color: var(--bone);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .site-footer__nav {
+    container-type: inline-size;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    inline-size: min(100%, 60rem);
+  }
+
+  /* The volume's contents: its three chapters. */
+  .site-footer__chapters {
+    display: grid;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border-block: var(--line-hairline) solid var(--hairline-color);
+    list-style: none;
+  }
+
+  .site-footer__chapters li + li {
+    border-block-start: var(--line-hairline) solid var(--hairline-color);
+  }
+
+  .site-footer__chapters a {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    column-gap: var(--space-3);
+    min-block-size: var(--target-min);
+    padding: var(--space-3) var(--space-4);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-base) var(--ease-out-silk);
+  }
+
+  /*
+   * Its colour, a short rule that lengthens when pointed at or focused, with a fine gold
+   * line drawn across the top; pressing it, the entry deepens.
+   */
+  .site-footer__chapters a::after {
+    content: '';
+    position: absolute;
+    inset-block-end: -1px;
+    inset-inline-start: 50%;
+    inline-size: 2rem;
+    block-size: 2px;
+    background-color: var(--accent);
+    translate: -50% 0;
+    scale: 0.5 1;
+    transition: scale var(--dur-base) var(--ease-out-silk);
+  }
+
+  .site-footer__chapters a::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline: 20%;
+    block-size: var(--line-hairline);
+    background: linear-gradient(90deg, transparent, var(--thread-gold), transparent);
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out-silk);
+  }
+
+  .site-footer__chapters a:is(:hover, :focus-visible) {
+    background-color: color-mix(in oklab, var(--paper) 4%, transparent);
+  }
+
+  .site-footer__chapters a:is(:hover, :focus-visible)::after {
+    scale: 2 1;
+  }
+
+  .site-footer__chapters a:is(:hover, :focus-visible)::before {
+    opacity: 1;
+  }
+
+  .site-footer__chapters a:is(:hover, :focus-visible) .site-footer__number {
+    color: var(--thread-gold-bright);
+  }
+
+  .site-footer__chapters a:active {
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+  }
+
+  .site-footer__number {
+    color: var(--thread-gold);
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-style: italic;
+    line-height: 1;
+    transition: color var(--dur-base) var(--ease-out-silk);
+  }
+
+  .site-footer__place {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
+  }
+
+  .site-footer__title {
+    flex-basis: 100%;
+    color: var(--bone);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-style: italic;
+  }
+
+  @container (width >= 40rem) {
+    .site-footer__chapters {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .site-footer__chapters li + li {
+      border-block-start: 0;
+      border-inline-start: var(--line-hairline) solid var(--hairline-color);
+    }
+
+    .site-footer__chapters a {
+      padding-block: var(--space-4);
+    }
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--space-7);
+    margin: 0;
+    padding: 0;
+    list-style: none;
     font-size: var(--step--1);
   }
 
   .site-footer__link {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
     min-block-size: var(--target-min);
     color: inherit;
+    font-family: var(--font-mono);
+    letter-spacing: var(--tracking-mono);
+    text-transform: uppercase;
     text-decoration-line: underline;
-    text-decoration-color: var(--thread-gold);
+    text-decoration-color: color-mix(in oklab, var(--thread-gold) 70%, transparent);
     text-decoration-thickness: var(--line-hairline);
-    text-underline-offset: 0.25em;
+    text-underline-offset: 0.35em;
+    transition: text-decoration-color var(--dur-base) var(--ease-out-silk);
   }
 
-  .site-footer__link:hover {
+  .site-footer__link:is(:hover, :focus-visible) {
+    text-decoration-color: var(--thread-gold);
     text-decoration-thickness: var(--line-thread);
+  }
+
+  .site-footer__link:active {
+    text-decoration-color: var(--thread-gold-bright);
+  }
+
+  /* The way back: led by a small knot, as the journey's calls are. */
+  .site-footer__link--back::before {
+    content: '';
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    border: 1px solid var(--thread-gold-bright);
+    rotate: 45deg;
+    transition: background-color var(--dur-base) var(--ease-out-silk);
+  }
+
+  .site-footer__link--back:is(:hover, :focus-visible)::before {
+    background-color: var(--thread-gold-bright);
+  }
+
+  .site-footer__about {
+    max-inline-size: 40ch;
+    color: var(--bone);
+    font-size: var(--step--1);
+  }
+
+  /* Phones: the back cover closer together (the chapters stay stacked, each a full target). */
+  @media (width < 40rem) {
+    .site-footer__inner {
+      gap: var(--space-5);
+      padding-block: var(--space-5) var(--space-6);
+    }
+
+    .site-footer__signature {
+      gap: var(--space-1);
+    }
+
+    .site-footer__thread {
+      margin-block-end: var(--space-3);
+    }
+
+    .site-footer__links {
+      gap: 0 var(--space-5);
+    }
+  }
+
+  /*
+   * The back cover's sequence (Phase 8D.1D.2), on the reader's scroll: the thread
+   * descends, reaches the diamond, and one restrained highlight passes through the diamond
+   * as it is tied and settles; LANDWOVEN. settles into place; the tagline and the volume
+   * follow; the three chapters arrive together; the sources, the way back and the note
+   * complete it. Each part follows its own view, reverses with the scroll and is still at
+   * rest. Links pass no pointer events until half revealed and show at once when focused;
+   * under reduced motion, without scroll-driven animations and in print it is complete.
+   */
+  @supports (animation-timeline: view()) {
+    @media screen {
+      :root:not([data-motion='reduced']) {
+        & .site-footer__thread {
+          animation: archive-draw-y var(--ease-weave) both;
+          animation-timeline: view();
+          animation-range: entry 0% cover 18%;
+        }
+
+        & .site-footer__thread::after {
+          animation:
+            archive-knot var(--ease-out-silk) both,
+            footer-glint linear both;
+          animation-timeline: view(), view();
+          animation-range:
+            cover 18% cover 28%,
+            cover 26% cover 42%;
+        }
+
+        & .site-footer__wordmark {
+          animation: footer-settle var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 40% cover 30%;
+        }
+
+        & .site-footer__tagline {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 60% cover 32%;
+        }
+
+        & .site-footer__volume {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 70% cover 34%;
+        }
+
+        /* The three together, one movement. */
+        & .site-footer__chapters {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 30% cover 26%;
+        }
+
+        /* Ends within entry, so both settle even at the document's maximum scroll. */
+        & :is(.site-footer__links, .site-footer__about) {
+          animation: archive-rise var(--ease-out-silk) both;
+          animation-timeline: view();
+          animation-range: entry 30% entry 100%;
+        }
+
+        & :is(.site-footer__chapters, .site-footer__links):focus-within {
+          animation: none;
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root:not([data-motion='full'])
+        :is(
+          .site-footer__thread,
+          .site-footer__thread::after,
+          .site-footer__wordmark,
+          .site-footer__tagline,
+          .site-footer__volume,
+          .site-footer__chapters,
+          .site-footer__links,
+          .site-footer__about
+        ) {
+        animation: none !important;
+      }
+    }
+  }
+
+  /* LANDWOVEN. settles into position: a fade and a short descent. */
+  @keyframes footer-settle {
+    from {
+      opacity: 0;
+      translate: 0 -0.4rem;
+    }
+  }
+
+  /* One highlight passes through the diamond, left to right, and is gone at rest. */
+  @keyframes footer-glint {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0% 0;
+    }
   }
 
   /* ---------------------------------------------------------- motion toggle */

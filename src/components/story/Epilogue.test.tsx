@@ -49,7 +49,8 @@ const MEMORIES = [
 describe('Epilogue', () => {
   it('closes with the headline, a reflection and the tagline', () => {
     render(<Epilogue />);
-    expect(within(region()).getByText('Epilogue')).toHaveClass('eyebrow');
+    // Its eyebrow (the archive's "Shown in" links also name the epilogue, Phase 8D.1D).
+    expect(within(region()).getByText('Epilogue', { selector: 'p' })).toHaveClass('eyebrow');
     expect(
       screen.getByRole('heading', { level: 2, name: 'Three places. One woven story.' }),
     ).toBeInTheDocument();
@@ -164,9 +165,13 @@ describe('Epilogue', () => {
     render(<App />);
     const back = within(region()).getByRole('link', { name: 'Return to the Beginning' });
     expect(back).toHaveAttribute('href', '#hero');
-    // The footer does not repeat it: its only link is to the sources and image credits.
-    const footerLinks = within(screen.getByRole('contentinfo')).getAllByRole('link');
-    expect(footerLinks.map((link) => link.getAttribute('href'))).toEqual(['#colophon']);
+    // The footer's own way back (Phase 8D.1D) is named apart, so this name stays unique.
+    expect(screen.getAllByRole('link', { name: 'Return to the Beginning' })).toEqual([back]);
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getByRole('link', { name: 'Back to the opening' })).toHaveAttribute(
+      'href',
+      '#hero',
+    );
   });
 
   it('ends with the colophon, after the way back and inside the epilogue', () => {

@@ -18,6 +18,7 @@ import {
   perakLenggongAerial,
 } from '../../content/photographs.ts';
 import { chapterContent, memoryPhotoOf } from '../../content/story.ts';
+import { photoUsage } from './Colophon.tsx';
 import { Epilogue } from './Epilogue.tsx';
 import { MEMORY_ROW, memorySizes } from './photoSizes.ts';
 import { COLUMN_WIDTHS } from './wovenMemory.ts';
@@ -67,11 +68,13 @@ describe('Epilogue photography (Phase 8C.2.6)', () => {
     const credits = colophon.photography.credits;
     expect(credits).toHaveLength(8);
     expect(new Set(credits.map(({ photo }) => photo.id)).size).toBe(8);
-    const shown = Object.fromEntries(credits.map(({ photo, shown: s }) => [photo.id, s]));
-    expect(shown[perakLenggongAerial.id]).toBe('Perak chapter and the epilogue');
-    expect(shown[perakGuaKajang.id]).toBe('Perak chapter');
-    expect(shown[kualaLumpurKampungBaru.id]).toBe('Kuala Lumpur chapter and the epilogue');
-    expect(shown[penangStreetJunction.id]).toBe('Epilogue');
+    // Where each is shown is read from the story (Colophon.tsx, photoUsage; Phase 8D.1D).
+    const shown = (photo: (typeof credits)[number]['photo']) =>
+      photoUsage(photo).map(({ label }) => label);
+    expect(shown(perakLenggongAerial)).toEqual(['Opening', 'Perak chapter', 'Epilogue']);
+    expect(shown(perakGuaKajang)).toEqual(['Perak chapter']);
+    expect(shown(kualaLumpurKampungBaru)).toEqual(['Kuala Lumpur chapter', 'Epilogue']);
+    expect(shown(penangStreetJunction)).toEqual(['Epilogue']);
     // The aerial's one credit: both its numbers, and the Pexels Licence (not Creative Commons).
     const entry = document.getElementById(creditId(perakLenggongAerial))!;
     expect(entry.querySelector('.colophon__plates')).toHaveTextContent('Plates 02·1 and E·2');

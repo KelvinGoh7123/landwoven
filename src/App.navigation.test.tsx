@@ -172,12 +172,35 @@ describe('footer', () => {
       'An independent digital heritage project about the Malay Peninsula.',
     );
     expect(footer).not.toHaveTextContent(/to be added|author|portfolio|contact|licen[cs]e|©/i);
-    // One in-page link, to the credits; the way back to the start is the epilogue's.
+    // The final signature (Phase 8D.1D): the wordmark, tagline and volume.
+    expect(footer).toHaveTextContent('Every Land Has a Story.');
+    expect(footer).toHaveTextContent('Volume 01 — Threads of the Peninsula');
+    // Its contents, all in-page links in the same tab: the three chapters, the credits and
+    // the way back, named apart from the epilogue's "Return to the Beginning".
+    const nav = within(footer).getByRole('navigation', { name: 'Volume 01' });
     const links = within(footer).getAllByRole('link');
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAccessibleName('Sources and image credits');
-    expect(links[0]).toHaveAttribute('href', '#colophon');
-    expect(links[0]).not.toHaveAttribute('target');
+    expect(within(nav).getAllByRole('link')).toEqual(links);
+    expect(links.map((link) => [link.getAttribute('href'), link.textContent])).toEqual([
+      ['#penang', '01 Penang: The Streets of Memory'],
+      ['#perak', '02 Perak: The Echoes of Time'],
+      ['#kuala-lumpur', '03 Kuala Lumpur: Between Two Worlds'],
+      ['#colophon', 'Sources and image credits'],
+      ['#hero', 'Back to the opening'],
+    ]);
+    for (const link of links) expect(link).not.toHaveAttribute('target');
+    expect(links[0]).toHaveAccessibleName('01 Penang: The Streets of Memory');
+  });
+
+  it('goes to a chapter, or back to the opening, and focuses it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const footer = screen.getByRole('contentinfo');
+    await user.click(within(footer).getByRole('link', { name: /^02 Perak:/ }));
+    expect(window.location.hash).toBe('#perak');
+    expect(document.getElementById('perak')).toHaveFocus();
+    await user.click(within(footer).getByRole('link', { name: 'Back to the opening' }));
+    expect(window.location.hash).toBe('#hero');
+    expect(document.getElementById('hero')).toHaveFocus();
   });
 
   it('moves to the colophon and focuses it', async () => {
