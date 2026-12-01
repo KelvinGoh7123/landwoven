@@ -1,6 +1,6 @@
 # LANDWOVEN — Project Status
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-01_
 
 ## Current phase: **6 — Polish, a11y, perf, deploy** in progress (documentary photography, the text-scaling accessibility correction, the signature opening and epilogue, the cultural sources and colophon, the Perak landscape enhancement, the heritage discovery interactions, the signature hero motion, the editorial scroll choreography, the mobile cinematic composition, the museum exhibition photography, the chapter transition continuity, the cinematic lighting and atmosphere, the Living Thread signature opening, the premium chapter environments, the environmental motion and the premium composition merged locally into `main`). **Phase 7 (Extended Thread Route):** the 7A technical foundation, the 7B Penang immersive journey (with the 7B.1 premium environment refinement), the 7C Kuala Lumpur immersive journey with reversible nightfall and the 7D Perak geological landscape (a proof of concept, with the 7D.1B refinement) merged locally into `main`. **Phase 8 (Documentary storytelling):** Phase 8A, documentary exhibits and guided discovery, Phase 8B, the cinematic opening and closing refinement (8B.0 exploration, 8B.1 implementation), Phase 8C.1, Natural Light & Air (after the 8C.0 exploration), and Phase 8C.2.1, the Perak geological environment (after the 8C.2.0 exploration), merged locally into `main`; Phase 8C.2.2, the cinematic photography exploration, complete; Phase 8C.2.3, the cinematic Perak documentary photography (with the 8C.2.3B refinement), merged locally into `main`; Phase 8C.2.4A, the camera journey resilience (D3), merged locally into `main`; Phase 8C.2.4B, the cinematic Penang documentary photography (Direction B), merged locally into `main`; Phase 8C.2.5, the cinematic Kuala Lumpur documentary photography, merged locally into `main`; Phase 8C.2.6, the epilogue photographic refinement, merged locally into `main`, completing the cinematic documentary photography workstream; Phase 8C.3A, the Kuala Lumpur architectural realism exploration, complete; Phase 8C.3B, the Kuala Lumpur skyline architectural realism, merged locally into `main`; Phase 8C.3C, the Kampung Baru architecture and tropical vegetation, merged locally into `main`; Phase 8C.3D, the Kuala Lumpur materials, lighting and atmospheric refinement, merged locally into `main`; Phase 8C.3E, the Kuala Lumpur cinematic journey and editorial composition, merged locally into `main`, completing Kuala Lumpur's major creative development; Phase 8C.4, the Penang architectural realism and heritage streetscape, merged locally into `main`, completing Penang's major architectural development; Phase 8D.1, the cinematic photographic opening, merged locally into `main` (implemented before 8C.5); Phase 8D.1B, the Woven Gateway and signature cinematic motion, merged locally into `main`, completing the opening's creative development; Phase 8D.1C, the Eternal Thread cinematic finale, merged locally into `main`, completing the epilogue's creative development; Phase 8D.1D + 8D.1D.2, the Living Archive Collector's Edition and cinematic footer, merged locally into `main`, completing the archive's and footer's creative development; Phase 8C.5A, the premium mobile experience audit, complete; Phase 8C.5B, the adaptive cinematic navigation, merged locally into `main`, resolving the mandatory 8D.1D.2 footer limitation in the tested configurations; Phase 8C.5C, The World Between the Words (premium mobile cinematic composition), merged locally into `main`; Phase 8C.5D.0, the late-chapter mobile creative audit, complete (read-only); Phase 8C.5D.1, the final mobile cinematic polish, merged locally into `main`; a positive initial physical-device creative review (technical device checklist outstanding); Phase 8D.2, Cinematic Experience Cohesion, complete (read-only audit, Direction A, no production source changes), closing the planned creative development. **Phase 9 (Production Readiness):** Phase 9A, the quality assurance baseline, complete (read-only); Phase 9B, functional reliability (9B.1 diagnosis, 9B.2 test and verification-configuration corrections), merged locally into `main`; Phase 9E, performance, closed with qualifications under Direction A (no production change); Phase 9C recommended next, not started (not authorised)
 
@@ -56,7 +56,8 @@ Approved on 2026-11-23 as a direction. **Status:** 7A (technical foundation), 7B
 - **Phase 8C.5D.1 — Final mobile cinematic polish:** creatively approved, implemented and merged locally at `a697283` (see the Phase 8 log). Focused automated verification only; whole-journey physical-device acceptance is pending.
 - **Phase 8D.2 — Cinematic Experience Cohesion:** complete (read-only audit; Direction A approved; no production source changes; see the Phase 8 log). The planned creative development is complete. A positive initial physical-device creative review is recorded; full physical-device and technical acceptance remain outstanding.
 - **Phase 9 — Production Readiness:** Phase 9A (quality assurance baseline), Phase 9B (functional reliability) and Phase 9E (performance; closed with qualifications, Direction A, no production change) complete; see the Phase 9 log.
-- **Recommended next (not started or authorised; requires separate approval): Phase 9C — Visual and Rendering Quality** (beginning with a read-only investigation), then 9D, 9F and publication (`PROJECT_PLAN.md` §6.1). Publication readiness is unverified.
+- **Release preparation (2026-12-01): Phase 9C closed (Direction A, no production change), performance development closed, essential 9D compatibility checks and 9F release preparation done** (see the Phase 9 log). **Publication readiness:** no release blocker found; awaiting approval of the GitHub repository and publication. Nothing has been pushed or deployed.
+- _Historical (superseded by the release preparation):_ **Recommended next (not started or authorised; requires separate approval): Phase 9C — Visual and Rendering Quality** (beginning with a read-only investigation), then 9D, 9F and publication (`PROJECT_PLAN.md` §6.1). Publication readiness is unverified.
 - _Historical (superseded by Phase 9E):_ **Recommended next (not started or authorised; requires separate approval): Phase 9E — Performance,** then 9C, 9D, 9F and publication (`PROJECT_PLAN.md` §6.1). Publication readiness is unverified.
 - _Historical (superseded by Phase 9A and 9B):_ **Recommended next (not started or authorised; requires separate approval): Phase 9 — Production Readiness,** then publication (`PROJECT_PLAN.md` §6.1).
 - _Historical (superseded by Phase 8D.2):_ **Next (subject to available devices; any correction requires separate approval): whole-journey physical-device and continuous-motion acceptance,** then 8D.2 (not started or authorised), Phase 9 and publication (`PROJECT_PLAN.md` §6.1).
@@ -151,6 +152,53 @@ Approved on 2026-11-23 as a direction. **Status:** 7A (technical foundation), 7B
   - **Decision: Direction A (approved by the user 2026-12-01).** Retain the existing production implementation: no JavaScript bundle restructuring, photography compression change, scene simplification, camera change, GSAP replacement, quality-tier algorithm change, additional prewarming, chunk-size warning threshold change or speculative performance refactoring. **No confirmed performance defect requiring production modification was established under the tested conditions.** The active performance development workstream is closed with qualified physical-device coverage; universal device performance and complete physical-hardware acceptance are **not** claimed.
   - **Inventory (`PROJECT_PLAN.md` §6.1 item 14):** 13 qualified (partially verified); 14 qualified (positive subjective observation); 19 closed as resolved and explained; 23 and 24 accepted trade-offs retained (24 reconfirmed); all other items unchanged.
 - **Next:** Phase 9C (Visual and Rendering Quality) is recommended, beginning with a read-only investigation; it is **not started or authorised**. LANDWOVEN is not production-ready.
+
+- **Phase 9C Visual and Rendering Quality (closed 2026-12-01; Direction A; no production change).** Evidence: `LANDWOVEN-Review/Production-Readiness/visual-diagnosis-9c0/`, `human-motion-9c1/`, `penang-prototype-9c2a/`.
+  - **9C.0 read-only diagnosis.**
+    - **Item 4 confirmed.** The dark Penang silhouettes near Plates 01·2 and 01·3 and at the Penang exit appear on Intel and NVIDIA. They come from depth writes by the fading near row of shophouses: the colour pass's depth write and the depth pre-pass's 0.35 alpha test.
+    - **Item 5.** The historical opening rectangle no longer reproduces (superseded by 8D.1B).
+    - **Item 16.** Distant geometry did not reproduce at any sampled position.
+    - **Continuity.** Matched forward and reverse positions were pixel-identical.
+  - **9C.1 human motion review** (the user, desktop, NVIDIA RTX 5060):
+    - all 13 general motion areas rated Good;
+    - the opening credit band accepted, so no CSS correction;
+    - both Penang silhouettes rated slightly noticeable;
+    - overall generally smooth.
+
+    Intel-specific handover comfort was not reviewed, so item 15 stays qualified for Intel.
+
+  - **9C.2A isolated prototype.**
+    - **Not adopted.** Candidate A5 (two distance layers in `PenangStreet.tsx`) removed the silhouettes but made the fading near row ghost-like and translucent, and added brighter panels.
+    - **Cost:** street draws 6 → 12 (total 10 → 16), submitted triangles +48%, and an indicative Intel render time of about 13 → 28 ms.
+    - **Preserved:** branch `experiment/phase-9c2a-penang-depth-fade`, with the change uncommitted in its worktree, and the external evidence.
+    - **Defect scope:** the prototype also established that the production **low tier** and **portrait** (around y 3,800–4,000) show the defect.
+  - **Decision:** the Penang silhouettes are a **documented known visual limitation**, not fixed.
+- **Performance development closed** (Phase 9E closure stands; no further optimisation).
+- **Phase 9D essential compatibility and 9F release preparation (2026-12-01).** External evidence: `LANDWOVEN-Review/Production-Readiness/release-9f/` (smoke script, results, screenshots, guard logs).
+  - **WebKit** (Playwright desktop, not physical Safari or iPhone): 11/11 smoke checks passed.
+    - loading under `/landwoven/` and the WebGL stage ready;
+    - the opening heading, chapter navigation to Perak, and forward scrolling to the epilogue and back;
+    - a visible keyboard focus indicator, no horizontal overflow, and no page errors or failed requests;
+    - reduced motion: loads, navigates and has no errors.
+  - **Firefox** (Playwright desktop): **partial.** It loads under `/landwoven/`, the WebGL stage is ready, and the opening heading renders (3/3 checks reached). Both full attempts were stopped by the memory guard (free memory fell below 800 MB while Firefox scrolled the journey), and a third queued run was halted by the session for low system memory. Navigation, scrolling, the epilogue and reduced motion are **not verified in Firefox**. This is not a test failure; no Firefox defect was observed.
+  - **Reused Chromium evidence (Phase 9B, 152/152 accumulated):** every request under the `/landwoven/` preview base (scripts, styles, fonts, photographs and lazy scene chunks); the no-WebGL fallback in five specs (`journeys`, `kl-journey`, `perak-journey`, `cinematic-plate`, `epilogue`); 200% text scaling (`text-scaling.spec.ts`); axe scans (`a11y.spec.ts`). The no-JavaScript, forced-colours and browser-native text-size runs were planned but **not run** (memory); items 11, 17 and 21 stay open as before.
+  - **Licences.**
+    - All eight documentary photographs map to `ASSETS_LICENSES.md` entries, with their credits shown on the site.
+    - Fonts (OFL 1.1) and runtime libraries (MIT, BSD-3-Clause, GSAP Standard no-charge) are now recorded there.
+    - Item 31: the Pexels PDFs are optional, because the existing record establishes the permission.
+  - **Public repository review** (251 tracked files and full history):
+    - no secrets, credentials, environment files, full local paths, logs, traces, prototype output or screenshots;
+    - `dist/`, `playwright-report/`, `test-results/` and `prompt.txt` are ignored;
+    - the documents mention the external `LANDWOVEN-Review/` evidence folder by relative name only.
+
+    The commit author email is the owner's personal address, recorded on all 142 commits. This is a decision for the owner before pushing, not a defect.
+
+  - **Release configuration:**
+    - the README was rewritten for public presentation;
+    - `.github/workflows/deploy.yml` was added: the full gate, then a GitHub Pages deployment of `dist/`;
+    - the base path `/landwoven/` requires the repository to be named `landwoven`.
+
+    The production source, `vite.config.ts`, the tests and `dist/` are unchanged.
 
 ## Phase 8 log: Documentary storytelling (from 2026-11-24)
 

@@ -163,3 +163,15 @@ The location is the photographer's own statement. The caption, "Lenggong, Perak,
 **ShareAlike.** These crops are adaptations of a CC BY-SA 4.0 work, so the adapted photograph (the exported files above) is itself licensed under CC BY-SA 4.0. The site says so beside the photograph and in the colophon ("This adapted image is licensed under CC BY-SA 4.0"), with the author, the source link, the licence link and the changes. ShareAlike covers this adapted photograph only. It does not extend to the rest of the website, its text, code or other images.
 
 The caption, "Lim Jetty, George Town, Penang, from the air, December 2023.", says only what the source states. It makes no claim about the jetty's clan, age or history; Beat 03 tells the clan jetties' history from its own cited sources.
+
+## Fonts and runtime libraries (release review, Phase 9F)
+
+These are not photographs, but they are third-party works that ship in the published build.
+
+| Work                                                   | Licence                           | Notes                                                                                                                    |
+| ------------------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Fraunces, Inter, JetBrains Mono (variable, Latin)      | SIL Open Font License 1.1         | Self-hosted from `@fontsource-variable/*` 5.3.0. The packages carry the licence text. The fonts are not sold or renamed. |
+| three.js 0.187, React 19, React DOM, React Three Fiber | MIT                               | Includes the runtime dependency tree: 17 MIT packages and `ieee754` (BSD-3-Clause), per `npm ls --omit=dev`.             |
+| GSAP 3.15 (ScrollTrigger)                              | GSAP Standard "no charge" licence | Free use, including commercial websites (https://gsap.com/standard-license).                                             |
+
+**Pexels record (inventory item 31).** The Lenggong photograph's permission is established by the record above: the source page, the licence page and the reconfirmation date. Archived PDF copies of those pages are optional, not required for publication.
