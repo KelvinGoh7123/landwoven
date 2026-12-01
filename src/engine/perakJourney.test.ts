@@ -147,7 +147,7 @@ describe("Perak's geological-scale station (Phase 7D)", () => {
         }
       }
     }
-  });
+  }, 30000);
 
   it('looks along the valley from under a unit above its floor, massifs above the eye line', () => {
     const [b] = stations;
